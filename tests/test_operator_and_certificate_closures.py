@@ -281,6 +281,10 @@ def test_v06_v07_v08_h01_h03_and_wo4(tmp_path: Path) -> None:
     red_p.write_text(json.dumps(red_rows), encoding="utf-8")
     assert g.run_g4(g4_tree)["rc"] == 1
 
+    # The G6 negative control corrupts a manuscript figure PDF; the public code
+    # repo ships the .tex sources but not paper/scipost_codebases/figures/.
+    if not (REPO_ROOT / "paper/scipost_codebases/figures").is_dir():
+        pytest.skip("Manuscript figures (paper/scipost_codebases/figures) are not bundled in the public code repo")
     g6_tree = tmp_path / "g6_tree"
     shutil.copytree(REPO_ROOT / "paper", g6_tree / "paper")
     shutil.copytree(REPO_ROOT / "scripts", g6_tree / "scripts")

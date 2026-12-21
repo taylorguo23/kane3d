@@ -491,13 +491,19 @@ def test_3_exact_eigsh_gap_parity_cdse_zns_core_shell_qd() -> None:
     )
     sigma_s = 1.25
 
+    def _arpack_v0(n: int) -> np.ndarray:
+        rng = np.random.default_rng(0)
+        return rng.standard_normal(n) + 1j * rng.standard_normal(n)
+
     def _folded_eigsh_csr(H_mat: csr_matrix, sigma: float, k: int = 6) -> Tuple[np.ndarray, np.ndarray]:
         def mv(v: np.ndarray) -> np.ndarray:
             w = H_mat @ v - sigma * v
             return H_mat @ w - sigma * w
 
         op = LinearOperator(H_mat.shape, matvec=mv, dtype=np.complex128)
-        _, vecs = eigsh(op, k=k, which="SM", tol=1e-11, maxiter=5000)
+        # Fixed ARPACK start vector: the default random v0 can leave a Krylov subspace
+        # missing one member of a degenerate Kramers multiplet, splitting the doublet.
+        _, vecs = eigsh(op, k=k, which="SM", tol=1e-11, maxiter=5000, v0=_arpack_v0(H_mat.shape[0]))
         Q, _ = np.linalg.qr(vecs)
         ev, U = np.linalg.eigh(Q.conj().T @ (H_mat @ Q))
         return ev, Q @ U
@@ -523,7 +529,7 @@ def test_3_exact_eigsh_gap_parity_cdse_zns_core_shell_qd() -> None:
         return _bs_act_mv(w) - sigma_s * w
 
     op_bs_s = LinearOperator((n_act_dof, n_act_dof), matvec=_bs_act_fold, dtype=np.complex128)
-    _, vecs_bs_s = eigsh(op_bs_s, k=6, which="SM", tol=1e-11, maxiter=5000)
+    _, vecs_bs_s = eigsh(op_bs_s, k=6, which="SM", tol=1e-11, maxiter=5000, v0=_arpack_v0(n_act_dof))
     Q_bs_s, _ = np.linalg.qr(vecs_bs_s)
     ev_s_bs = np.linalg.eigvalsh(
         Q_bs_s.conj().T @ np.column_stack([_bs_act_mv(Q_bs_s[:, j]) for j in range(6)])

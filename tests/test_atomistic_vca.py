@@ -413,8 +413,9 @@ def test_sp3d5s_star_algebra_symmetry_and_bulk_diagnostics() -> None:
         ev_x = np.linalg.eigvalsh(bulk_primitive_hamiltonian(HGTE_CDTE_SP3D5S_STAR_JANCU_STYLE, cat, (0.2, 0.0, 0.0)))
         ev_y = np.linalg.eigvalsh(bulk_primitive_hamiltonian(HGTE_CDTE_SP3D5S_STAR_JANCU_STYLE, cat, (0.0, 0.2, 0.0)))
         ev_z = np.linalg.eigvalsh(bulk_primitive_hamiltonian(HGTE_CDTE_SP3D5S_STAR_JANCU_STYLE, cat, (0.0, 0.0, 0.2)))
-        assert float(np.max(np.abs(ev_x - ev_y) / np.maximum(1.0, np.abs(ev_x)))) < 1e-14
-        assert float(np.max(np.abs(ev_x - ev_z) / np.maximum(1.0, np.abs(ev_x)))) < 1e-14
+        # 1e-13 (not 1e-14): dense eigvalsh residuals of ~1e-14 vary slightly with the BLAS/CPU platform.
+        assert float(np.max(np.abs(ev_x - ev_y) / np.maximum(1.0, np.abs(ev_x)))) < 1e-13
+        assert float(np.max(np.abs(ev_x - ev_z) / np.maximum(1.0, np.abs(ev_x)))) < 1e-13
 
         # Time-reversal E(k) == E(-k) at generic low-symmetry k
         k_gen = (0.17, 0.29, 0.41)
