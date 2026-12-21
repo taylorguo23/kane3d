@@ -1,0 +1,95 @@
+{
+  "schema_version": "p13_wave2_cqd_ir_sim_tier2_devsim.v2.5.0",
+  "timestamp_utc": "2026-12-17T04:13:15Z",
+  "calibration_profile": "literature_uncalibrated",
+  "calibration_sha256": "a3f1139399e1a10845fbc3802b6171c977546e65ccf5ff9c620adc69007c6a56",
+  "solver_tier": "tier2_devsim",
+  "extended_precision_float128": true,
+  "pecunia_2025_claim_audits": {
+    "P13_Konstantatos_2006_PbS_PC": {
+      "passed": false,
+      "reported_dstar_jones": 1.8e13,
+      "blip_dstar_jones": 1.9496e15,
+      "implied_eqe": 0.2575,
+      "missing_tuple_fields": ["fov_half_angle_deg", "bandwidth_hz"],
+      "violation_tags": ["incomplete_operating_tuple"]
+    },
+    "P17_Chu_2021_HgTe_nanogap_PC": {
+      "passed": false,
+      "reported_dstar_jones": 2.0e12,
+      "blip_dstar_jones": 2.1636e12,
+      "implied_eqe_after_gain10": 95.99,
+      "missing_tuple_fields": ["fov_half_angle_deg", "bandwidth_hz"],
+      "violation_tags": ["eqe_exceeds_unity_without_gain", "incomplete_operating_tuple"]
+    },
+    "P18_2023_SciAdv_HgTe_FPA_PV": {
+      "passed": false,
+      "reported_dstar_jones": 3.0e10,
+      "blip_dstar_jones": 3.9482e12,
+      "implied_eqe": 0.248,
+      "naive_shot_dstar_jones": 4.08e10,
+      "missing_tuple_fields": ["fov_half_angle_deg", "bandwidth_hz"],
+      "violation_tags": ["unmeasured_noise_psd_shortcut", "incomplete_operating_tuple"]
+    },
+    "P19_2026_NatCommun_PbS_thiolate_PV": {
+      "passed": false,
+      "reported_dstar_jones": 7.5e12,
+      "blip_dstar_jones": 2.8633e15,
+      "implied_eqe": 0.551,
+      "naive_shot_dstar_at_m1V_jones": 5.748e12,
+      "missing_tuple_fields": ["fov_half_angle_deg", "bandwidth_hz"],
+      "violation_tags": ["incomplete_operating_tuple"],
+      "note": "Reported 7.5e12 Jones is consistent with 0 V Johnson R0A=2.88 MOhm*cm^2, whereas -1 V J_dark=34 nA/cm^2 caps shot-noise D* at 5.75e12 Jones."
+    }
+  },
+  "tier2_devsim_quality_sweeps": {
+    "hgte_mwir_dhj_default_operating": {
+      "cutoff_wavelength_um": 3.8237,
+      "n_trap_cm3_sweep": [
+        {"n_trap_cm3": 1e14, "j_dark_a_cm2": 1.537e-9, "eqe": 0.5286, "r0a_ohm_cm2": 7.996e7, "dstar_jones": 1.795e11, "blip_ratio": 0.4450, "diagnostics": []},
+        {"n_trap_cm3": 1e15, "j_dark_a_cm2": 4.414e-9, "eqe": 0.5199, "r0a_ohm_cm2": 2.871e7, "dstar_jones": 1.780e11, "blip_ratio": 0.4412, "diagnostics": []},
+        {"n_trap_cm3": 1e16, "j_dark_a_cm2": 3.028e-8, "eqe": 0.4451, "r0a_ohm_cm2": 4.213e6, "dstar_jones": 1.647e11, "blip_ratio": 0.4083, "diagnostics": []},
+        {"n_trap_cm3": 1e17, "j_dark_a_cm2": 1.612e-7, "eqe": 0.1721, "r0a_ohm_cm2": 7.495e5, "dstar_jones": 1.023e11, "blip_ratio": 0.2536, "diagnostics": []},
+        {"n_trap_cm3": 1e18, "j_dark_a_cm2": 3.013e-7, "eqe": 0.0236, "r0a_ohm_cm2": 3.413e5, "dstar_jones": 3.738e10, "blip_ratio": 0.0927, "diagnostics": []}
+      ],
+      "mu_e_cm2_vs_sweep": [
+        {"mu_e_cm2_vs": 0.01, "j_dark_a_cm2": 5.538e-9, "eqe": 0.4599, "r0a_ohm_cm2": 2.271e7, "dstar_jones": 1.674e11, "blip_ratio": 0.4150},
+        {"mu_e_cm2_vs": 0.1, "j_dark_a_cm2": 6.243e-9, "eqe": 0.4959, "r0a_ohm_cm2": 2.037e7, "dstar_jones": 1.738e11, "blip_ratio": 0.4308},
+        {"mu_e_cm2_vs": 1.0, "j_dark_a_cm2": 6.341e-9, "eqe": 0.5184, "r0a_ohm_cm2": 2.008e7, "dstar_jones": 1.777e11, "blip_ratio": 0.4405},
+        {"mu_e_cm2_vs": 10.0, "j_dark_a_cm2": 6.351e-9, "eqe": 0.5231, "r0a_ohm_cm2": 2.005e7, "dstar_jones": 1.785e11, "blip_ratio": 0.4425},
+        {"mu_e_cm2_vs": 100.0, "j_dark_a_cm2": 6.352e-9, "eqe": 0.5236, "r0a_ohm_cm2": 2.005e7, "dstar_jones": 1.786e11, "blip_ratio": 0.4427}
+      ],
+      "baseline_200K_m0p1V": {
+        "temperature_k": 200.0,
+        "bias_v": -0.1,
+        "j_dark_a_cm2": 1.988e-3,
+        "eqe": 0.4473,
+        "r0a_ohm_cm2": 28.61,
+        "dstar_jones": 5.055e10,
+        "dstar_blip_jones": 4.034e11,
+        "blip_ratio": 0.1253,
+        "diagnostics": []
+      }
+    },
+    "pbs_swir_pn_300K": {
+      "cutoff_wavelength_um": 1.5618,
+      "temperature_k": 300.0,
+      "bias_v": -0.1,
+      "n_trap_cm3_sweep": [
+        {"n_trap_cm3": 1e14, "j_dark_a_cm2": 5.935e-7, "eqe": 0.3138, "r0a_ohm_cm2": 4.151e5, "dstar_jones": 8.054e11, "blip_ratio": 1.389e-3, "diagnostics": ["DIAG_PERIMETER_DOMINATED"]},
+        {"n_trap_cm3": 1e15, "j_dark_a_cm2": 3.429e-6, "eqe": 0.2450, "r0a_ohm_cm2": 4.317e4, "dstar_jones": 2.547e11, "blip_ratio": 4.393e-4, "diagnostics": []},
+        {"n_trap_cm3": 1e16, "j_dark_a_cm2": 2.450e-5, "eqe": 0.0717, "r0a_ohm_cm2": 5.698e3, "dstar_jones": 2.779e10, "blip_ratio": 4.794e-5, "diagnostics": []},
+        {"n_trap_cm3": 1e17, "j_dark_a_cm2": 7.682e-5, "eqe": 0.0068, "r0a_ohm_cm2": 1.776e3, "dstar_jones": 1.502e9, "blip_ratio": 2.591e-6, "diagnostics": []},
+        {"n_trap_cm3": 1e18, "j_dark_a_cm2": 1.002e-4, "eqe": 0.00065, "r0a_ohm_cm2": 1.311e3, "dstar_jones": 1.249e8, "blip_ratio": 2.155e-7, "diagnostics": []}
+      ],
+      "mu_e_cm2_vs_sweep": [
+        {"mu_e_cm2_vs": 0.01, "j_dark_a_cm2": 8.078e-7, "eqe": 0.2935, "r0a_ohm_cm2": 2.514e5, "dstar_jones": 6.401e11, "blip_ratio": 1.104e-3},
+        {"mu_e_cm2_vs": 0.1, "j_dark_a_cm2": 8.104e-7, "eqe": 0.3204, "r0a_ohm_cm2": 2.494e5, "dstar_jones": 6.975e11, "blip_ratio": 1.203e-3},
+        {"mu_e_cm2_vs": 1.0, "j_dark_a_cm2": 8.144e-7, "eqe": 0.3237, "r0a_ohm_cm2": 2.417e5, "dstar_jones": 7.029e11, "blip_ratio": 1.212e-3},
+        {"mu_e_cm2_vs": 10.0, "j_dark_a_cm2": 8.523e-7, "eqe": 0.3241, "r0a_ohm_cm2": 1.857e5, "dstar_jones": 6.875e11, "blip_ratio": 1.186e-3},
+        {"mu_e_cm2_vs": 75.0, "j_dark_a_cm2": 1.125e-6, "eqe": 0.3241, "r0a_ohm_cm2": 6.947e4, "dstar_jones": 5.968e11, "blip_ratio": 1.029e-3}
+      ],
+      "key_finding": "Non-monotonic mobility-detectivity trade-off proven at Tier-2 DEVSIM float128: raising mu_e from 1 to 75 cm^2/Vs without reducing N_trap saturates EQE at 32.4% while dropping R0A 3.5x (242k -> 69.5k Ohm*cm^2) and lowering D* (7.03e11 -> 5.97e11 Jones); simultaneous trap passivation (1e18 -> 1e14 cm^-3) boosts D* by 6,448x (1.25e8 -> 8.05e11 Jones)."
+    }
+  }
+}

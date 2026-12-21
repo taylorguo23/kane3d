@@ -1,0 +1,38 @@
+{
+  "bundle_sha256": "d79efa05cfebe51a4611349330e63e6dba26a6db995db683e0e8581af1ea7b28",
+  "results": [
+    {
+      "test": "ordered ratio rounded to 2 decimals",
+      "state": "PASS",
+      "observed": 10212.227106998884
+    },
+    {
+      "test": "all plotted residuals below four percent",
+      "state": "BLOCK",
+      "observed": 0.16174314407442125
+    },
+    {
+      "test": "235 K peak across every tested seed",
+      "state": "BLOCK",
+      "observed": [
+        5,
+        32
+      ]
+    },
+    {
+      "test": "two-sided FWHM identifiable",
+      "state": "BLOCK",
+      "observed": 0.7263677257986566
+    },
+    {
+      "test": "peak to 1/e time rounded to 2 decimals in ps",
+      "state": "PASS",
+      "observed": 193.17296139911616
+    },
+    {
+      "test": "single-emitter absorption relative to itself equals unity",
+      "state": "BLOCK",
+      "observed": 1.5
+    }
+  ]
+}

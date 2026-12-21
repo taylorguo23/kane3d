@@ -1,0 +1,183 @@
+{
+  "card_sha256": "dad88888f8bf815f2f3604856c739db00ba2d67b031a3280700015a3b64b7af2",
+  "cases": {
+    "passivated": {
+      "kpm_ldos": {
+        "bridge_only_neck_gap_eV": 1.082337,
+        "bridge_only_neck_gap_se_eV": 0.009716,
+        "case_intrinsic_midgap_eV": 0.1225,
+        "core_interior_subgap_states_per_atom": 0.012869,
+        "cpu_fallback": false,
+        "dot_center_gap_eV": 1.02461,
+        "dot_center_gap_se_eV": 0.030317,
+        "dtype": "c128",
+        "elapsed_s": 5.169,
+        "fermi_reference_eV": 0.1225,
+        "full_gap_resolved": true,
+        "full_ldos_gap_eV": 1.111196,
+        "full_ldos_gap_se_eV": 0.008529,
+        "gap_collapsed": false,
+        "gap_resolved": true,
+        "kpm_effective_sigma_eV": 0.072199,
+        "kpm_leakage_floor_states_per_atom": 0.005523,
+        "matvec_count": 12288,
+        "subgap_integrated_se_states_per_atom": 0.000516,
+        "subgap_integrated_states_per_atom": 0.011275,
+        "subgap_window_eV": [
+          -0.21086,
+          0.45586
+        ],
+        "surface_subgap_states_per_atom": 0.003456,
+        "surface_to_core_subgap_ratio": 0.2685
+      },
+      "kubo_optics": {
+        "dtype": "c128",
+        "elapsed_s": 61.415,
+        "n_subbatches": 2,
+        "optical_cutoff_wavelength_um": 0.787,
+        "optical_onset_50pct_eV": 1.575343,
+        "optical_onset_se_eV": 0.004719,
+        "optical_peak_alpha_cm1": 251061.97,
+        "optical_peak_energy_eV": 2.049076,
+        "optical_peak_sheet_conductance_S": 0.001055615,
+        "optical_peak_sheet_conductance_se_S": 2.949848e-05,
+        "optical_peak_z_score": 35.785,
+        "peak_positive_resolved": true,
+        "probes_per_subbatch_per_k": 2,
+        "resolution_status": "resolved",
+        "resolved": true,
+        "statistically_significant_negative_count_2sigma": 0,
+        "total_probe_k_evaluations": 8
+      },
+      "surface_mode": "passivated",
+      "surface_shifts_eV": [
+        -15.0,
+        15.0
+      ],
+      "wall_s": 89.823
+    },
+    "unpassivated_dangling": {
+      "kpm_ldos": {
+        "bridge_only_neck_gap_eV": 0.861167,
+        "bridge_only_neck_gap_se_eV": 0.008261,
+        "case_intrinsic_midgap_eV": -0.245,
+        "core_interior_subgap_states_per_atom": 0.045555,
+        "cpu_fallback": false,
+        "dot_center_gap_eV": 1.124777,
+        "dot_center_gap_se_eV": 0.012644,
+        "dtype": "c128",
+        "elapsed_s": 4.346,
+        "fermi_reference_eV": 0.1225,
+        "full_gap_resolved": false,
+        "full_ldos_gap_eV": 0.0,
+        "full_ldos_gap_se_eV": 0.0,
+        "gap_collapsed": true,
+        "gap_resolved": false,
+        "kpm_effective_sigma_eV": 0.03271,
+        "kpm_leakage_floor_states_per_atom": 0.0,
+        "matvec_count": 12288,
+        "subgap_integrated_se_states_per_atom": 0.002777,
+        "subgap_integrated_states_per_atom": 0.310215,
+        "subgap_window_eV": [
+          -0.21086,
+          0.45586
+        ],
+        "surface_subgap_states_per_atom": 1.608883,
+        "surface_to_core_subgap_ratio": 35.3171
+      },
+      "kubo_optics": {
+        "dtype": "c128",
+        "elapsed_s": 25.972,
+        "n_subbatches": 2,
+        "optical_cutoff_wavelength_um": 0.8696,
+        "optical_onset_50pct_eV": 1.425813,
+        "optical_onset_se_eV": 0.089882,
+        "optical_peak_alpha_cm1": 240010.71,
+        "optical_peak_energy_eV": 2.049076,
+        "optical_peak_sheet_conductance_S": 0.001009149,
+        "optical_peak_sheet_conductance_se_S": 4.958781e-05,
+        "optical_peak_z_score": 20.351,
+        "peak_positive_resolved": true,
+        "probes_per_subbatch_per_k": 2,
+        "resolution_status": "resolved",
+        "resolved": true,
+        "statistically_significant_negative_count_2sigma": 0,
+        "total_probe_k_evaluations": 8
+      },
+      "surface_mode": "unpassivated",
+      "surface_shifts_eV": [
+        0.0,
+        0.0
+      ],
+      "wall_s": 44.703
+    }
+  },
+  "environment": {
+    "backend_executed": "gpu",
+    "cupy_version": "14.0.1",
+    "device_name": "Tesla T4",
+    "gpu_available": true,
+    "precision_dtype": "c128",
+    "total_vram_mb": 14912.69
+  },
+  "example_id": "04_gpu_hgte_inverted_superlattice",
+  "geometry": {
+    "active_atoms": 3237,
+    "active_spin_orbitals": 32370,
+    "assumed_slab_thickness_nm": 4.8,
+    "core_diameter_nm": 4.8,
+    "dot_shape": "cube",
+    "mask_sha256": "47dbb9c82a90ebdd228aaf6de69843694a22eba6d7931a912d24ba65b81900c7",
+    "neck_diameter_nm": 2.4,
+    "neck_over_core_ratio": 0.5,
+    "periodic_winding_ranks": [
+      2
+    ],
+    "pitch_nm": 5.1692,
+    "region_atom_counts": {
+      "active_full_atoms": 3237,
+      "bridge_neck_strictly_inside_epitaxial_bridge": true,
+      "bridge_only_neck_atoms": 566,
+      "core_interior_atoms": 2689,
+      "dot_and_bridge_neck_disjoint": true,
+      "dot_center_atoms": 47,
+      "surface_atoms": 548
+    },
+    "repeat": [
+      8,
+      8,
+      8
+    ],
+    "topology": "square_2d",
+    "vacuum_z_nm": 0.35
+  },
+  "kane3d_version": "1.0.0",
+  "material": "HgTe",
+  "material_card_id": "HgTe_halasz2012_sp3s_star",
+  "passivation_collapse_comparison": {
+    "passivated_full_gap_eV": 1.111196,
+    "passivated_kpm_leakage_floor_states_per_atom": 0.005523,
+    "passivated_subgap_states_per_atom": 0.011275,
+    "subgap_contrast_report": {
+      "clean_gap_resolved": true,
+      "exceeds_kpm_leakage_floor": true,
+      "gap_collapsed": true,
+      "gap_resolved": false,
+      "kpm_leakage_floor_states_per_atom": 0.0055226330052320985,
+      "note": "Full band gap collapsed/unresolved; sub-gap LDOS reflects gap closure or band shift, not a localized sub-gap ratio.",
+      "subgap_delta_se_states_per_atom": 0.0028245643017921797,
+      "subgap_delta_states_per_atom": 0.29893966168824787,
+      "subgap_ldos_ratio": null,
+      "subgap_ldos_ratio_se": null,
+      "surface_to_core_subgap_ratio": 35.31710587237325
+    },
+    "unpassivated_full_gap_resolved": false,
+    "unpassivated_subgap_over_passivated_kpm_leakage_floor": 56.172,
+    "unpassivated_subgap_states_per_atom": 0.310215
+  },
+  "telemetry": {
+    "peak_vram_mb": 118.875,
+    "total_wall_s": 134.526
+  },
+  "timestamp_utc": "2026-12-21T05:22:52Z"
+}

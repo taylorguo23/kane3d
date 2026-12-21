@@ -1,0 +1,189 @@
+\section{How \texttt{kane3d} works: Physical models and observable-routed architecture}
+\label{sec:how_it_works}
+
+\texttt{kane3d} strictly separates declarative physical specifications from numerical linear-algebra engines across modular subpackages under \texttt{src/kane3d/}.
+The \texttt{schema} package validates crystal geometry, surface chemistry, and ensemble quality contracts; \texttt{materials} and \texttt{hamiltonians} supply DOI-traceable continuum and tight-binding parameterizations; \texttt{geometry} and \texttt{gpu\_tb.qd\_geometries} build composition fields and compact 2-bit site masks; \texttt{mechanics} and \texttt{electrostatics} solve 3D strain and Poisson boundary-value problems; and \texttt{solvers}, \texttt{gpu\_tb}, and \texttt{multiscale} execute certified CPU and GPU calculations exposed identically through the Python API, command-line interface, and web Studio.
+
+\subsection{Unified physical representation, continuum 8-band Kane model, and 19-card atomistic registry}
+\label{sec:crystal_spec}
+
+Every atomistic tight-binding calculation begins from an immutable \texttt{RealizedCrystalSpec} (\texttt{schema.\allowbreak crystal\_\allowbreak contract}) bound to one of $19$ primary-literature Slater-Koster parameter cards in \texttt{hamiltonians.\allowbreak materials\_\allowbreak library} (\texttt{ALL\_\allowbreak MATERIAL\_\allowbreak CARDS}).
+Each card serializes its orbital basis metadata, bulk lattice constant $a_0$, atomic onsite energies, two-center Slater-Koster hopping integrals \cite{SlaterKoster1954,Vogl1983,Jancu1998}, and intra-atomic spin-orbit coupling constants \cite{Chadi1977} into a canonical 64-character hexadecimal SHA-256 digest via \texttt{compute\_\allowbreak material\_\allowbreak card\_\allowbreak sha256}.
+The 19-card registry spans three crystal families: zincblende II-VI and III-V semiconductors ($\mathrm{HgTe}$, $\mathrm{CdTe}$, $\mathrm{HgSe}$, $\mathrm{CdSe}$, $\mathrm{ZnSe}$, $\mathrm{ZnS}$, $\mathrm{InAs}$, and $\mathrm{GaAs}$ across relativistic $sp^3s^*$, $sp^3d^5s^*$, and explicitly documented spinless $sp^3d^5$ cards) \cite{Vogl1983,Jancu1998,Sapra2002,Nestoklon2004,Usman2011,HalaszBalents2012,AllanDelerue2012HgTe,Tan2013,Malkoc2025}; rock-salt IV-VI chalcogenides ($\mathrm{PbS}$, $\mathrm{PbSe}$, and $\mathrm{PbTe}$) \cite{Lent1986,AllanDelerue2004,Poddubny2012PbS,Bukala2012PbTe} contextualized by size-dependent optical sizing curves \cite{Murphy2006,Moreels2007,Moreels2009,Weidman2014}; and cubic $Pm\bar{3}m$ lead-halide perovskites ($\mathrm{CsPbBr}_3$, $\mathrm{CsPbI}_3$, and $\mathrm{CsPbCl}_3$) \cite{Protesescu2015,BoyerRichard2016,Brennan2017,Becker2018,Nestoklon2018,Nestoklon2021,Kirstein2022,Nestoklon2023}.
+For superlattices, \texttt{RealizedCrystalSpec} requires an explicit \texttt{neck\_mode} (\texttt{isolated\_cluster}, \texttt{epitaxial\_contact}, or \texttt{bridged\_neck}), pitch, core shape and Wulff truncation $q$, facet orientation ($[001]$ or $\langle 111\rangle$), passivation rule, stoichiometric electron count $N_{\mathrm{occ}}$, and energy-zero reference.
+To eliminate silent fallback behavior, configuration parsing rejects any unrecognized or unconsumed input key (\texttt{unused\_config\_fields == 0}) and distinguishes missing parameters from numeric zeros (\texttt{None != 0}).
+
+For core/shell heterostructures and wide-envelope quantum dots spanning multiple lattice constants, \texttt{hamiltonians.\allowbreak kane8\_pw} and \texttt{solvers.\allowbreak pw\_mffft\_gpu} discretize the three-dimensional 8-band Kane $\mathbf{k}\cdot\mathbf{p}$ Hamiltonian in a spherical plane-wave basis $|\mathbf{k} + \mathbf{G}\rangle$ ($|\mathbf{n}| \le M$) spanning the $\Gamma_6$ conduction doublet, $\Gamma_8$ heavy- and light-hole quartet, and $\Gamma_7$ spin-orbit split-off doublet \cite{Hansen1982,Novik2005,Konig2008,Beugeling2025}.
+Expanding envelope functions in plane waves avoids the spurious Nyquist-frequency zero of centered first-difference operators on real-space grids, although plane-wave expansion alone does not prevent high-$k$ wing-inversion roots when multiband parameters violate ellipticity.
+Across spatially varying material interfaces, \texttt{kane3d} enforces the block-ordered Burt-Foreman operator \cite{Burt1992,Foreman1993},
+\begin{align}
+    H_{\mathrm{BF}}(\mathbf{k}) &= \sum_{\alpha,\beta \in \{x,y,z\}} \bigl( -i\nabla_\alpha + k_\alpha \bigr)\, \mathcal{D}_{\alpha\beta}(\mathbf{r})\, \bigl( -i\nabla_\beta + k_\beta \bigr) \nonumber \\
+    &\quad + \frac{1}{2}\sum_{\alpha \in \{x,y,z\}} \Bigl[ \mathcal{P}_\alpha(\mathbf{r}) (-i\nabla_\alpha + k_\alpha) + (-i\nabla_\alpha + k_\alpha)\mathcal{P}_\alpha^\dagger(\mathbf{r}) \Bigr] + V_0(\mathbf{r}) + H_{\mathrm{PB}}\bigl(\boldsymbol{\varepsilon}(\mathbf{r})\bigr),
+    \label{eq:burt_foreman}
+\end{align}
+where $\mathcal{D}_{\alpha\beta}^\dagger(\mathbf{r}) = \mathcal{D}_{\beta\alpha}(\mathbf{r})$ retains position-dependent antisymmetric valence-conduction interface commutators, $V_0(\mathbf{r})$ is the Hermitian band-edge and electrostatic profile, and the two first-order interband momentum terms are exact Hermitian adjoints ($\mathcal{P}_\alpha$ and $\mathcal{P}_\alpha^\dagger$) rather than a naive scalar symmetrization.
+Parameter ingestion screens for positive conduction curvature ($1 + 2F > 0$) and positive directional valence margins ($\gamma_1 - 2|\gamma_2| > 0$ and $\gamma_1 - 2|\gamma_3| > 0$); these directional checks catch common wing-inversion pathologies while remaining distinct from a full multiband ellipticity proof \cite{Veprek2007}.
+Coherent 3D lattice-mismatch strain $\boldsymbol{\varepsilon}(\mathbf{r})$ is evaluated in Fourier space via the Khachaturyan-Eshelby elastic Green's tensor \cite{Khachaturyan1983} (\texttt{mechanics.elasticity}) and coupled into Eq.~\eqref{eq:burt_foreman} through the Bir-Pikus deformation-potential operator $H_{\mathrm{PB}}(\boldsymbol{\varepsilon})$ \cite{BirPikus1974} (\texttt{mechanics.pikus\_bir}).
+On GPUs and CPUs, \texttt{pw\_mffft\_gpu} applies $H_{\mathrm{BF}}(\mathbf{k})$ matrix-free via 3D fast Fourier transforms without $\mathcal{O}(N_{\mathrm{PW}}^2)$ dense storage, and \texttt{jax\_backend} supports Kramers- and quartet-degeneracy-safe custom-VJP reverse-mode automatic differentiation.
+
+Resolving $1.4\text{--}4.1\,\mathrm{nm}$ epitaxial necks, atomic biplane parity, $\langle 111\rangle$ versus $[001]$ facet truncations, and surface dangling-bond states requires full atomic granularity.
+In \texttt{hamiltonians.\allowbreak atomistic\_sk} and \texttt{gpu\_tb}, the second-quantized Bloch tight-binding Hamiltonian over active unit-cell atoms $i, j \in \{1, \dots, N_{\mathrm{atoms}}\}$ and spin-orbitals $\mu, \nu$ takes the form
+\begin{equation}
+    H(\mathbf{k}) = \sum_{i,\mu,\nu} \Bigl[ \bigl( E_{i\mu} + \xi_i \bigr)\delta_{\mu\nu} + V^{\mathrm{pass}}_{i,\mu\nu} + H^{\mathrm{SOC}}_{i,\mu\nu} \Bigr] c_{i\mu}^\dagger(\mathbf{k})\, c_{i\nu}(\mathbf{k})
+    + \sum_{\langle i,j\rangle, \boldsymbol{\Delta}\mathbf{R}} e^{i\mathbf{k}\cdot\boldsymbol{\Delta}\mathbf{R}} \sum_{\mu,\nu} t_{i\mu, j\nu}\bigl(\mathbf{d}_{ij}\bigr)\, c_{i\mu}^\dagger(\mathbf{k})\, c_{j\nu}(\mathbf{k}),
+    \label{eq:tb_bloch}
+\end{equation}
+where the inter-atomic sum runs over every directed bond $(i, j, \boldsymbol{\Delta}\mathbf{R})$ together with its Hermitian reverse $(j, i, -\boldsymbol{\Delta}\mathbf{R})$ carrying conjugate-transposed hopping matrices and opposite integer cell shift $\boldsymbol{\Delta}\mathbf{R} \in \mathbb{Z}^3$.
+Here $t_{i\mu, j\nu}(\mathbf{d}_{ij})$ denotes two-center Slater-Koster hopping blocks \cite{SlaterKoster1954,Jancu1998} scaled under bond-length deformation by Harrison power-law exponents; bond strain enters either from CPU L-BFGS-B Keating valence-force-field (VFF) relaxation \cite{Martin1970} in \texttt{mechanics.\allowbreak vff\_and\_ligands} or from explicitly labeled GPU \texttt{int8}-quantized analytic Eshelby radial strain fields.
+The intra-atomic Chadi spin-orbit operator is $H^{\mathrm{SOC}}_i = \lambda_p \mathbf{L}_p\cdot\mathbf{S} + \lambda_d \mathbf{L}_d\cdot\mathbf{S}$ \cite{Chadi1977}, $V^{\mathrm{pass}}_{i,\mu\nu}$ shifts under-coordinated surface dangling hybrids away from the bandgap \cite{LeeOyafuso2004} using a 2-bit site mask (\texttt{vacuum}, \texttt{core}, \texttt{shell}, \texttt{ligand}), and $\xi_i$ introduces optional site-resolved core or surface Anderson disorder.
+For the three primary infrared CQD platforms studied here, rock-salt $\mathrm{PbSe}$ and $\mathrm{PbS}$ use 20-spin-orbital $sp^3d^5s^*+\mathrm{SOC}$ parameterizations on the face-centered cubic lattice ($6$ nearest-neighbor and $12$ next-nearest-neighbor bonds in \texttt{gpu\_tb.\allowbreak stencil\_rocksalt\_cuda}) \cite{Lent1986,AllanDelerue2004,Poddubny2012PbS}, reproducing the four direct $L$-point valleys and anisotropic effective masses, whereas zincblende $\mathrm{HgTe}$ supports both the 20-spin-orbital $sp^3d^5s^*+\mathrm{SOC}$ basis \cite{AllanDelerue2012HgTe} and the 10-spin-orbital $sp^3s^*+\mathrm{SOC}$ inverted-gap basis \cite{HalaszBalents2012} on $4$ tetrahedral nearest neighbors (\texttt{gpu\_tb.\allowbreak stencil\_cuda}).
+
+\subsection{Quotient hopping-graph winding certification and spin-orbit rotational symmetry}
+\label{sec:winding_and_symmetry}
+
+Because discrete atomic carving inside a periodic bounding box can silently sever a narrow neck or wrap bonds across vacuum, \texttt{certify\_\allowbreak hopping\_\allowbreak graph} inspects the realized quotient graph $G = (V, E)$ of nonzero hopping blocks $H_{ij}(\boldsymbol{\Delta}\mathbf{R}) \neq 0$ before any eigensolver runs.
+For each connected atomic component $c$, let $B_c$ be the oriented edge-vertex incidence matrix with one row per oriented bond and one column per active vertex, and let $S_c \in \mathbb{Z}^{|E_c|\times 3}$ record the three integer unit-cell shift coordinates $\boldsymbol{\Delta}\mathbf{R}$ of each oriented bond.
+Projecting the lattice translations onto the graph cycle space determines the realized periodic dimensionality of component $c$ via the cycle-space winding rank
+\begin{equation}
+    r_c = \mathrm{rank}\bigl([B_c,\; S_c]\bigr) - \mathrm{rank}(B_c) \in \{0, 1, 2, 3\}.
+    \label{eq:winding_rank}
+\end{equation}
+Equation~\eqref{eq:winding_rank} rigorously distinguishes 0D isolated clusters ($r_c = 0$, whose Bloch spectrum is strictly $\mathbf{k}$-independent up to a gauge transformation), 1D chains ($r_c = 1$), 2D superlattice slabs isolated by out-of-plane vacuum ($r_c = 2$ with \texttt{vacuum\_axis\_rank == 0}), and 3D bulk-connected supercrystals ($r_c = 3$).
+In parallel, \texttt{HoppingGraphCertificate} verifies gauged $\mathbf{k} = \mathbf{0}$ Bloch consistency ($< 10^{-12}$) alongside axis-resolved $\partial H(\mathbf{k})/\partial k_\alpha$ perturbation checks (requiring $< 10^{-11}\,\mathrm{eV}$ spectral variation along declared vacuum axes and nonzero dispersion along connected axes), halting execution immediately if geometric carving disconnects a declared \texttt{epitaxial\_contact} neck or wraps hoppings across vacuum.
+
+Crystallographic reorientation, such as constructing $\langle 111\rangle$-oriented silicene-type buckled honeycomb superlattices \cite{Kalesaki2014,DelerueVanmaekelbergh2015}, requires rotating real-space bond vectors and spin-orbital basis states together rather than rotating spatial coordinates alone.
+In \texttt{hamiltonians.\allowbreak layer0\_symmetry}, proper orthogonal rotations $R \in SO(3)$ ($\det R = +1$) act through the exact block-diagonal spin-orbital Wigner-$D$ operator $U_{\mathrm{rot}}(R) = \bigoplus_{a=1}^{N_{\mathrm{atoms}}} \bigl(D^{(1/2)}(R) \otimes D^{(\mathrm{orb})}(R)\bigr)$, coupling the $SU(2)$ spin-$1/2$ representation with the cubic-harmonic orbital representations of the $s$, $p$, $d$, and $s^*$ shells.
+Across both 10-band and 20-band bases, the intra-atomic spin-orbit Hamiltonian satisfies exact rotational covariance,
+\begin{equation}
+    \bigl\| H_{\mathrm{SOC}}\, U_{\mathrm{rot}}(R) - U_{\mathrm{rot}}(R)\, H_{\mathrm{SOC}} \bigr\|_{\max} = \claimVal{wo1_soc_commutator_eV}\,\mathrm{eV} < 10^{-13}\,\mathrm{eV},
+    \label{eq:soc_comm}
+\end{equation}
+while the full Bloch Hamiltonian preserves anti-unitary time-reversal symmetry ($U_{\mathcal{T}} H^*(\mathbf{k}) U_{\mathcal{T}}^\dagger \allowbreak = \allowbreak H(-\mathbf{k})$) to $< 10^{-12}\,\mathrm{eV}$.
+Across generic Bloch wavevectors $\mathbf{k}$, the matrix-free GPU and CPU stencil operators match the reference compressed-sparse-row (CSR) matrix-vector product to a maximum relative discrepancy of \claimVal{wo1_csr_stencil_parity}, ensuring that all solver paths act on the identical physical operator.
+
+\subsection{Three observable-routed atomistic solver paths (Paths P1--P3)}
+\label{sec:three_paths}
+
+Table~\ref{tab:three_paths} summarizes how \texttt{kane3d} routes electronic, optical, and multiscale observables across its three certified atomistic solver paths and its companion mesoscopic transport and device-coupling engine.
+
+\begin{table}[tbp]
+\centering
+\caption{Observable-routed solver architecture in \texttt{kane3d}, binding every numerical engine to canonical SHA-256 material-card provenance and hopping-graph certification.}
+\label{tab:three_paths}
+{\footnotesize
+\setlength{\tabcolsep}{4.2pt}
+\begin{tabular}{@{}l p{3.0cm} p{4.2cm} p{4.7cm}@{}}
+\toprule
+Path / Engine & Target observable & Primary numerical engine & Mathematical certification / guard \\
+\midrule
+\textbf{Path P1} & Superlattice minibands $E_n(\mathbf{k})$ \& energy diagrams & Sparse Contact Block Reduction (CBR) \cite{Mamaluy2005} + block $LDL^H$ interior elimination (\texttt{zhetrf}/\texttt{zhetrs}) & Exact Sylvester inertia count $\nu(b)-\nu(a)$ (\texttt{count\_match=True}), shift \texttt{rcond} guard, full-space residual $<10^{-8}\,\mathrm{eV}$ \\
+\addlinespace[3pt]
+\textbf{Path P2} & Spatially projected LDOS $\rho_R(E)$, Kubo $\alpha(\hbar\omega)$, \& band edges & Matrix-free 2-bit GPU/CPU \texttt{Pos-KB2} KPM \cite{Weisse2006,Joao2020}, \texttt{complex128} multi-$k$ Kubo, and \texttt{ChebFD} \texttt{OF-RR} \cite{ZhouSaad2006,Pieper2016} & Strict $\rho_R(E) \ge 0$, KPM leakage-floor guard, unclipped signed $\alpha \pm \mathrm{SE}$, CPU/GPU parity \claimVal{wo3_cpu_gpu_parity_meV}$\,\mathrm{meV}$ \\
+\addlinespace[3pt]
+\textbf{Path P3} & Multi-query sweeps, 3D neck-trap downfolding, \& 3D Poisson & Multi-pivot Krylov-bordered Schur reduction + 3D $(2,2,2)$ Wannier-patch \& open/periodic Poisson & Full-window err.\ \claimVal{wo4_multipivot_err_meV}$\,\mathrm{meV}$, 3D winding rank~$3$ ($24$ edges), \claimVal{wo4_lrn_s3_fallback_pct}\% foreign-card fallback, break-even pruning check \texttt{PRUNED\_FAILED\_BREAKEVEN} \\
+\addlinespace[3pt]
+\textbf{Multiscale} & 3D mesoscopic quality phase maps, 20-paper audit, \& photodiode coupling & 3D Peierls TB + Kirchhoff percolation, CRN envelope audit, \& \texttt{cqd-ir-sim} Tier-2 \texttt{float128} DEVSIM & Peierls $f$-sum err.\ $<10^{-4}$, KCL residual $<10^{-13}\,\mathrm{A}$, OOD masking, Pecunia-2025 / BLIP \& closed-world FPA parser guards \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+\paragraph{Path P1: Boundary-interior Contact Block Reduction and Sylvester $LDL^H$ inertia.}
+Under the periodic Bloch gauge where intracell bonds carry unit phase and only unit-cell-crossing bonds carry phase factors $e^{i\mathbf{k}\cdot\boldsymbol{\Delta}\mathbf{R}}$, both endpoints of every cell-crossing bond belong to a compact contact boundary spin-orbital set $\mathcal{B}$ of dimension $B = |\mathcal{B}|$ (for example, $B = \claimVal{wo1_pbse_on_contact_B}$ contact spin-orbitals versus $I = \claimVal{wo1_pbse_on_interior_I}$ interior spin-orbitals in the \claimVal{wo1_pbse_on_orbitals}-orbital necked $\mathrm{PbSe}$ cell).
+Because neither the interior block $H_{II}$ nor the coupling block $H_{IB} = H_{BI}^\dagger$ depends on $\mathbf{k}$, eliminating the interior amplitude $\psi_I = (E I_I - H_{II})^{-1} H_{IB}\psi_B$ at any energy $E$ outside $\mathrm{spec}(H_{II})$ yields the exact nonlinear Contact Block Reduction equation \cite{Lowdin1951,Mamaluy2005}:
+\begin{equation}
+    \bigl[ H_{BB}(\mathbf{k}) + \Sigma_B(E) - E I_B \bigr] \psi_B = 0,
+    \qquad
+    \Sigma_B(E) = H_{BI} \bigl(E I_I - H_{II}\bigr)^{-1} H_{IB}.
+    \label{eq:cbr_self_energy}
+\end{equation}
+Path~P1 computes sparse interior anchor factorizations of $(s_j I_I - H_{II})$ once per geometry and amortizes them across all $N_k$ Brillouin-zone wavevectors (finishing in \claimVal{wo3_p1_cpu_med_s}$\,\mathrm{s}$ at $N_k=1$ on CPU and overtaking uncertified shift-invert ARPACK at \claimVal{wo3_arpack_cpu_med_s}$\,\mathrm{s}$ above $N_k^* = \claimVal{wo3_nk_breakeven_arpack}$, extrapolated from affine fits over $N_k \in \{1,2,4,6\}$), accelerated by thread-safe Thick-Restart Hermitian Lanczos and LAPACK \texttt{zhetrf}/\texttt{zhecon}/\texttt{zhetrs} solvers with immutable right-hand-side buffers.
+Because small eigenpair residuals alone cannot detect missed Kramers doublets or valley-folded states in iterative window solvers such as ARPACK \cite{SaadSchultz1986} or contour-integral FEAST \cite{Polizzi2009}, Path~P1 certifies completeness via Sylvester's law of inertia.
+Let $\nu(A)$ count the strictly negative eigenvalues of a Hermitian matrix $A$ with multiplicity, and write $\nu(\mu) = \nu(H(\mathbf{k}) - \mu I)$.
+For any real shift $\mu \notin \mathrm{spec}(H_{II})$, block elimination is a nonsingular congruence transformation, giving
+\begin{equation}
+    \nu\bigl(H(\mathbf{k}) - \mu I\bigr) = \nu\bigl(H_{II} - \mu I_I\bigr) + \nu\bigl(H_{BB}(\mathbf{k}) + \Sigma_B(\mu) - \mu I_B\bigr).
+    \label{eq:schur_inertia}
+\end{equation}
+Path~P1 evaluates the negative-eigenvalue count from the $1\times 1$ and $2\times 2$ Bunch-Kaufman pivot blocks of $LDL^H$ at the window endpoints, using reciprocal condition estimates (\texttt{rcond}) to nudge shifts away from interior poles without crossing full-system eigenvalues, and sets \texttt{count\_match = True} only when the number of independent eigenpairs in $[a, b)$ with full-space residual $< 10^{-8}\,\mathrm{eV}$ equals $\nu(b) - \nu(a)$ identically.
+
+\paragraph{Path P2: Matrix-free \texttt{Pos-KB2} KPM, unclipped \texttt{complex128} Kubo optics, and \texttt{ChebFD} \texttt{OF-RR}.}
+When superlattice unit cells reach $3\times 10^4\text{--}1.1\times 10^5$ physical spin-orbitals (or $>10^8$ orbitals in disordered multi-dot solids, where oversized dense allocations fail closed with \texttt{SKIPPED\_MEM\_GUARD}), sparse $LDL^H$ factorizations incur substantial fill-in (already \claimVal{wo3_p1_fill_in_ratio_x}$\times$ on the \claimVal{wo1_pbse_on_orbitals}-orbital cell).
+Experimental tunneling and infrared optical measurements instead probe the spatially projected local density of states $\rho_R(E)$ and linear-response absorption coefficient $\alpha(\hbar\omega)$.
+Path~P2 (\texttt{gpu\_tb} and \texttt{solvers.\allowbreak atomistic\_optical\_extractor}) evaluates $H(\mathbf{k})$ and the velocity operator $v_\alpha = \hbar^{-1}\partial H(\mathbf{k})/\partial k_\alpha$ directly from 2-bit site masks on GPU and CPU without assembling CSR matrices \cite{Yuan2010,Garcia2015}.
+In an orthogonal basis with diagonal site positions and position-gauge Peierls phase factors, $\hbar^{-1}\partial_{k_\alpha}H(\mathbf{k})$ incorporates the full inter-atomic bond displacement vector including unit-cell shifts, equivalent to $(i/\hbar)[H, r_\alpha]$ on the unwrapped crystal.
+For any spatial atom subset $R \subset \{1, \dots, N_{\mathrm{atoms}}\}$ with spin-orbital projector $P_R$ and normalized Brillouin-zone weights $\sum_{\mathbf{k}} w_{\mathbf{k}} = 1$, the regional LDOS per atom is
+\begin{equation}
+    \rho_R(E) = \frac{1}{|R|} \sum_{\mathbf{k}} w_{\mathbf{k}}\, \mathrm{Tr}\!\left[ P_R\, \delta\bigl(E I - H(\mathbf{k})\bigr)\, P_R \right].
+    \label{eq:regional_ldos}
+\end{equation}
+Undamped Chebyshev truncations can produce Gibbs ringing and unphysical negative spectral weight inside a bandgap \cite{Weisse2006,Joao2020}.
+Path~P2 guarantees spectral nonnegativity via the Bochner-positive squared Kaiser-Bessel autocorrelation kernel (\texttt{Pos-KB2}): letting $w_j$ denote the real Kaiser-Bessel window ($\beta = 6.0$) extended by zero outside its support and normalized by $C = \sum_j w_j^2$, its autocorrelation weights and trigonometric kernel satisfy
+\begin{equation}
+    g_n = C^{-1}\sum_j w_j w_{j+n}, \qquad
+    K(\theta) = 1 + 2\sum_{n>0} g_n \cos(n\theta) = C^{-1}\left|\sum_j w_j e^{ij\theta}\right|^2 \ge 0.
+    \label{eq:poskb}
+\end{equation}
+After affine rescaling $\tilde{H} = (H - bI)/a$ via padded Lanczos spectral bounds inside $(-1, 1)$, the Chebyshev numerator $[K(\theta-\phi) + K(\theta+\phi)]/2$ for scaled energies $\cos\theta$ and $\cos\phi$ together with nonnegative probe weights yields $\rho_R(E) \ge 0$ everywhere in exact arithmetic (executing in \claimVal{wo3_kavrik_kpm_gpu_med_s}$\,\mathrm{s}$ for a $106{,}660$-orbital $\Gamma$-point GPU telemetry pass in $288\,\mathrm{MiB}$ VRAM).
+Leave-one-out jackknife resampling across random probes provides stochastic trace standard errors (excluding Hamiltonian parameter uncertainty and kernel broadening), while an analytical KPM leakage floor estimates finite-polynomial tail transfer from band edges into the gap and leaves sub-gap ratios undefined (\texttt{null}) whenever a bandgap collapses.
+
+For angular frequency $\omega > 0$, Path~P2 evaluates the interband Kubo-Greenwood optical conductivity over explicit spin states \cite{Yuan2010,Fan2021},
+\begin{equation}
+    \mathrm{Re}\,\sigma_{xx}^{\mathrm{inter}}(\omega) =
+    \frac{\pi e^2}{\mathcal{V}\omega}\sum_{\mathbf{k}} w_{\mathbf{k}}
+    \sum_{E_m > E_n} (f_n - f_m)\,\bigl|\langle n | v_x | m \rangle\bigr|^2\, \delta\bigl(E_m - E_n - \hbar\omega\bigr),
+    \label{eq:kg}
+\end{equation}
+where $f_n$ is the Fermi-Dirac occupation at wavevector $\mathbf{k}$ and $\mathcal{V}$ is the supercell volume (dividing 2D sheet conductance by the declared slab thickness to obtain bulk conductivity in $\mathrm{S\,m^{-1}}$ with $0.06\,\mathrm{eV}$ Gaussian time-propagation broadening).
+Under weak-loss conversion for a real background refractive index $n_{\mathrm{eff}}$, the signed absorption coefficient in $\mathrm{cm}^{-1}$ is
+\begin{equation}
+    \alpha_{\mathrm{signed}}(\hbar\omega) = \frac{\mathrm{Re}\,\sigma_{xx}(\omega)}{100\,\varepsilon_0\, c\, n_{\mathrm{eff}}}.
+    \label{eq:kubo_alpha}
+\end{equation}
+To prevent positive rectification bias in sub-gap absorption tails, \texttt{kane3d} reports $\alpha_{\mathrm{signed}}(\hbar\omega)$ unclipped alongside sub-batch standard errors $\mathrm{SE}[\alpha(\hbar\omega)]$ and returns \texttt{optical\_\allowbreak onset\_\allowbreak 50pct\_\allowbreak eV\allowbreak =\allowbreak null} if peak positivity is not statistically resolved.
+When discrete interior band-edge eigenstates are required without sparse $LDL^H$ factorization, matrix-free Chebyshev-filtered subspace iteration (\texttt{ChebFD} \texttt{OF-RR}) \cite{ZhouSaad2006,Pieper2016} achieves an \claimVal{wo3_chebfd_gpu_speedup_x}$\times$ speedup on an NVIDIA L4 GPU over CPU (\claimVal{wo3_chebfd_gpu_med_s}$\,\mathrm{s}$ versus \claimVal{wo3_chebfd_cpu_med_s}$\,\mathrm{s}$, $272\,\mathrm{MiB}$ VRAM) with \claimVal{wo3_cpu_gpu_parity_meV}$\,\mathrm{meV}$ CPU-versus-GPU eigenvalue parity.
+
+\paragraph{Path P3: Multi-pivot Schur downfolding, break-even surrogate guards, and periodic 3D defect cells.}
+Single-pivot Schur linearization anchored at the valence-band maximum ($E_{\mathrm{VBM}}$) reaches \claimVal{wo4_single_pivot_err_meV}$\,\mathrm{meV}$ error at the opposite conduction edge because $(E I_I - H_{II})^{-1}$ varies nonlinearly across the bandgap.
+Path~P3 overcomes this limitation by building a multi-pivot Krylov-bordered Schur subspace across $P = 6$ energy pivots and Krylov order $k = 3$ while rotating coupled orbital and spin degrees of freedom simultaneously under spin-orbit coupling.
+This deterministic reduction lowers the maximum full-window error to \claimVal{wo4_multipivot_err_meV}$\,\mathrm{meV}$ (and \claimVal{wo4_det_s2_err_meV}$\,\mathrm{meV}$ on out-of-distribution strong-neck geometries) with $0.0\,\mathrm{eV}$ Hermiticity and time-reversal defects.
+Optional machine-learned reduced-order decoders are governed by two fail-closed runtime guards: first, \texttt{card\_sha256} provenance verification detects unseen materials such as $\mathrm{InAs}$ and triggers \claimVal{wo4_lrn_s3_fallback_pct}\% deterministic fallback; second, a cold-charged break-even competition charges active-learning label generation, training, and verification overhead against the deterministic baseline.
+Even when a learned decoder achieves \claimVal{wo4_lrn_s1_err_meV}$\,\mathrm{meV}$ in-distribution error and \claimVal{wo4_lrn_s2_err_meV}$\,\mathrm{meV}$ strong-neck error, its cold-charged runtime over $6$ queries (\claimVal{wo4_lrn_total_6q_s}$\,\mathrm{s}$) exceeds the deterministic multi-pivot Schur solver (\claimVal{wo4_det_total_6q_s}$\,\mathrm{s}$), so \texttt{kane3d} automatically assigns \texttt{PRUNED\_FAILED\_BREAKEVEN} and retains the deterministic solver by default.
+
+Path~P3 also implements three-dimensional defect-cell downfolding on a periodic \texttt{grid\_\allowbreak shape\allowbreak =\allowbreak (2,2,2)} cubic superlattice of $8$ quantum dots built from the 10-band $sp^3s^*+\mathrm{SOC}$ $\mathrm{HgTe}$ card \cite{HalaszBalents2012}.
+In a $2\times 2\times 2$ periodic supercell, naively collapsing parallel periodic images along an axis merges forward and backward boundary hoppings and destroys cycle-space winding; \texttt{kane3d} instead retains each positive-axis link together with its signed cell shift so the $8$ dots contribute $3$ links each, yielding $24$ distinct periodic bonds before Hermitian reversal.
+Evaluating Eq.~\eqref{eq:winding_rank} certifies \texttt{periodic\_\allowbreak winding\_\allowbreak rank\allowbreak =\allowbreak 3} on the periodic $(2,2,2)$ network versus \texttt{open\_\allowbreak cube\_\allowbreak winding\_\allowbreak rank\allowbreak =\allowbreak 0} on its paired open-boundary control ($12$ non-wrapping edges, \texttt{periodic=False}), while injecting a resonant mid-window neck-throat defect state on active neck index $12$ shifts the full-space superlattice eigenspectrum by \texttt{trap\_\allowbreak spectral\_\allowbreak shift\_\allowbreak eV\allowbreak =\allowbreak 0.190708}$\,\mathrm{eV}$.
+The companion 3D electrostatics module (\texttt{electrostatics.\allowbreak poisson\_3d}) supports periodic, variable-permittivity \texttt{dirichlet\_z}, and three-axis open boundary conditions \texttt{(False, False, False)} with integer-validated point-defect potentials (\texttt{defect\_site\_idx}, \texttt{defect\_dv\_eV}), matching an independent 3D reference solver to $0.0\,\mathrm{eV}$ across all cyclic axis permutations.
+
+\subsection{Mesoscopic 3D superlattice transport, photodiode coupling, and zero-fit audit methodology}
+\label{sec:multiscale_and_audit_engine}
+
+To map film-level transport and infrared absorption across thousands of disorder realizations on $2^3$ and $3^3$ three-dimensional periodic supercells, \texttt{solvers.\allowbreak cqd\_superlattice\_transport} constructs a \texttt{complex128} position-gauge Peierls effective tight-binding Hamiltonian $H(\mathbf{k})$ together with the pre-diagonalization diamagnetic curvature operator $M_x(\mathbf{k}) = \partial^2 H(\mathbf{k})/\partial k_x^2$.
+Every mesoscopic solve verifies gauge-consistent current conservation against the exact Peierls optical $f$-sum rule over angular frequency $\omega$,
+\begin{equation}
+    \int_0^\infty \mathrm{Re}\,\sigma_{xx}(\omega)\,d\omega
+    = \frac{\pi e^2}{2\hbar^2 \mathcal{V}}\sum_{\mathbf{k}} w_{\mathbf{k}}\,\mathrm{Tr}\!\left[ f\bigl(H(\mathbf{k})\bigr)\, M_x(\mathbf{k}) \right],
+    \label{eq:peierls}
+\end{equation}
+where the frequency integral includes half of any zero-frequency Drude delta weight and achieves relative errors below $10^{-4}$.
+Grand-canonical charge neutrality determines $E_F$ self-consistently across Fermi-Dirac occupations of quantum-dot miniband states and mid-gap donor/acceptor traps ($N_{\mathrm{trap}}$), combining coherent Kubo-Greenwood miniband transport (broadening $\hbar/\tau$) with a 3D periodic Miller-Abrahams Kirchhoff resistor network (nodal current-conservation residual $< 10^{-13}\,\mathrm{A}$) and explicit out-of-domain masking when size disorder causes shell overlap or carrier filling exceeds the single-manifold capacity ($8$ electrons per dot in $\mathrm{PbSe}$/$\mathrm{PbS}$ and $2$ in $\mathrm{HgTe}$).
+Bruggeman local-field screening ($\kappa_{\mathrm{matrix}} = 3.2$) extracts the infrared absorption spectrum $\alpha(\lambda)$, 50\% cutoff wavelength $\lambda_c$, and Urbach tail energy $E_U$ relative to a matched zero-hopping ($t_c = t_v = 0$) isolated-dot baseline, emitting structured transport payloads for Tier-2 \texttt{float128} 1D Poisson-drift-diffusion photodiode simulations in \texttt{cqd-ir-sim} (\texttt{calibration\_profile="literature\_uncalibrated"}).
+
+For literature validation without parameter fitting, \texttt{solvers.\allowbreak literature\_\allowbreak envelope\_\allowbreak audit} evaluates each in-domain experimental study across three Common-Random-Number (CRN) quality scenarios over fixed ensemble seeds $\{0, 1, 3, 42, 123\}$: \texttt{pessimistic\_disorder} ($\sigma_D/D \ge 8\%$, elevated broken-neck fraction, $N_{\mathrm{trap}} = 10^{17}\,\mathrm{cm}^{-3}$), \texttt{nominal\_reported} (exact reported geometry and temperature with fixed defaults $\sigma_D/D = 5\%$ and $N_{\mathrm{trap}} = 10^{16}\,\mathrm{cm}^{-3}$ applied solely to omitted parameters), and \texttt{clean\_single\_grain\_ceiling} ($\sigma_D/D = 1.5\%$, $p_{\mathrm{broken}} = 0$, $N_{\mathrm{trap}} = 10^{14}\,\mathrm{cm}^{-3}$, well-screened matrix), guaranteeing $\mu_{\mathrm{pess}} \le \mu_{\mathrm{nom}} \le \mu_{\mathrm{clean}}$ on every complete scenario triple.
+For infrared photodetectors, \texttt{kane3d} implements the noise-normalization principles of Pecunia et al.\ \cite{Pecunia2025} alongside an eight-item operating-tuple completeness score and step-response BLIP diagnostics developed specifically for this audit.
+Given responsivity $\mathcal{R}$ and root-mean-square noise current $i_n$ at the same operating point near the noise-equivalent power ($D^* = \mathcal{R}\sqrt{A\Delta f}/i_n$), the white-noise single-source zero-bias Johnson-Nyquist and unity-gain Poisson shot-noise limits are
+\begin{equation}
+    D^*_{\mathrm{J}} = \mathcal{R}\sqrt{\frac{R_0 A}{4 k_B T}}, \qquad
+    D^*_{\mathrm{shot}} = \frac{\mathcal{R}}{\sqrt{2 q |J_{\mathrm{dark}}|}},
+    \label{eq:noise}
+\end{equation}
+where independent noise currents at a shared bias combine in quadrature of noise power and photoconductive gain devices require explicit gain and excess-noise models.
+Against a $T_{\mathrm{bg}} = 300\,\mathrm{K}$ blackbody background subtending cone half-angle $\theta_{1/2}$, the projected background photon flux over an ideal step-response cutoff $\lambda_c$ and the corresponding BLIP detectivity limit are
+\begin{align}
+    \Phi_{\mathrm{bg}} &= \pi\sin^2\theta_{1/2}\int_0^{\lambda_c}
+    \frac{2c\,d\lambda}{\lambda^4\bigl[\exp\bigl(hc/(\lambda k_B T_{\mathrm{bg}})\bigr) - 1\bigr]}, \nonumber \\
+    D^*_{\mathrm{BLIP}} &= \frac{\lambda_{\mathrm{sig}}}{hc}\sqrt{\frac{\eta}{b\,\Phi_{\mathrm{bg}}}},
+    \label{eq:blip}
+\end{align}
+evaluated with wavelengths in meters and $\Phi_{\mathrm{bg}}$ converted to $\mathrm{photons\,cm^{-2}\,s^{-1}}$ for $\mathrm{Jones}$, generation-recombination factor $b = 2$ (photovoltaic) or $b = 4$ (photoconductive), and shared primary quantum efficiency $\eta$ for signal and background (substituting the modeled cutoff when $\lambda_{\mathrm{sig}}$ is omitted and comparing $180^\circ$ and $60^\circ$ full cones across unity and thin-film or reported efficiencies).
+Finally, two deterministic closed-world provenance parsers prevent attribution errors in multi-device papers \cite{Qin2023_P18,Park2026_P20}: an array-versus-single-pixel classifier that separates readout-coupled focal-plane-array noise measurements from modeled single-pixel bounds without coercing inequalities into exact numbers, and an exact rational-arithmetic bandwidth parser that separates chopper modulation frequency $f_{\mathrm{mod}}$ from integrated noise bandwidth $\Delta f$.

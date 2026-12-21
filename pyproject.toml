@@ -1,0 +1,79 @@
+[build-system]
+requires = ["hatchling>=1.24"]
+build-backend = "hatchling.build"
+
+[project]
+name = "kane3d"
+version = "1.0.0"
+description = "Spurious-free 3D 8-band Kane k.p and 19-card relativistic tight-binding platform with hopping-graph winding certification, observable-routed solvers (Paths P1/P2/P3), 3D mesoscopic quality phase maps, and zero-fit literature envelope auditing for infrared colloidal quantum-dot superlattices."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { file = "LICENSE" }
+authors = [
+  { name = "Tianle Guo" },
+]
+keywords = [
+  "k.p",
+  "8-band Kane",
+  "tight-binding",
+  "HgTe",
+  "CdTe",
+  "quantum dots",
+  "topological insulator",
+  "Pikus-Bir strain",
+  "Burt-Foreman",
+  "FFT-VCA",
+  "KPM",
+  "FEAST",
+  "GPU",
+]
+dependencies = [
+  "numpy>=2.0",
+  "scipy>=1.14",
+  "matplotlib>=3.8",
+  "PyYAML>=6.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/taylorguo23/kane3d"
+Repository = "https://github.com/taylorguo23/kane3d"
+Documentation = "https://taylorguo23.github.io/kane3d/"
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.0",
+  "openpyxl>=3.1",
+]
+jax = [
+  "jax>=0.4.30",
+]
+gpu = [
+  "cupy-cuda12x>=13.0",
+]
+docs = [
+  "mkdocs>=1.6",
+  "mkdocs-material>=9.5",
+  "mkdocstrings[python]>=0.26",
+]
+io = [
+  "h5py>=3.11",
+]
+web = [
+  "streamlit>=1.38",
+  "plotly>=5.24",
+]
+
+[project.scripts]
+kane3d = "kane3d.cli.main:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/kane3d"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+  "loop1: Loop 1 analytical, symmetry, and toy-limit gates (fast, <30s)",
+  "loop2: Loop 2 convergence, conservation, Hermiticity, and spurious-mode gates",
+  "loop3: Loop 3 cross-code and experimental bench-anchor gates",
+  "slow: Large-scale 3D/atomistic integration benchmarks",
+]

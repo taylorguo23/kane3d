@@ -1,0 +1,24 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+type: software
+title: "kane3d: Connectivity-Certified 3D Tight-Binding, Quality-Conditioned Phase Diagrams, and Zero-Fit Literature Envelope Auditing for Infrared Colloidal Quantum-Dot Superlattices"
+abstract: "Open-source Python, JAX, and CuPy simulation and verification platform for 3D colloidal quantum dots, core-shell nanocrystals, and 2D/3D coupled quantum-dot superlattices, uniting spurious-free 3D plane-wave Burt-Foreman 8-band Kane k.p, a 19-card relativistic Slater-Koster tight-binding registry with hopping-graph winding certification, observable-routed Paths P1/P2/P3 (sparse contact-block reduction with Sylvester inertia, matrix-free 2-bit GPU/CPU Pos-KB2 KPM, ChebFD OF-RR and complex128 Kubo optics, and 6-pivot Schur 3D defect/Poisson multiscale), 3D mesoscopic CQD superlattice transport and quality phase maps, and zero-fit literature envelope auditing with Pecunia-2025 BLIP verification."
+version: 1.0.0
+authors:
+  - family-names: Guo
+    given-names: Tianle
+repository-code: "https://github.com/taylorguo23/kane3d"
+license: MIT
+keywords:
+  - 8-band Kane k.p
+  - Burt-Foreman
+  - 3D Eshelby strain
+  - atomistic tight-binding
+  - hopping-graph winding certification
+  - contact-block reduction
+  - GPU KPM
+  - Kubo-Greenwood optics
+  - colloidal quantum-dot superlattices
+  - HgTe
+  - PbSe
+  - PbS

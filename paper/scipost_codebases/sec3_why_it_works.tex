@@ -1,0 +1,130 @@
+\section{Why it works: Mathematical guarantees and controlled physics validation}
+\label{sec:why_it_works}
+
+Before applying \texttt{kane3d} to disordered quality phase diagrams or published device datasets, each solver path is tested against controlled atomistic benchmarks where exact algebraic invariants, independent published tight-binding predictions, blind experimental local tunneling spectra, or dense matrix diagonalizations provide falsifiable ground truth.
+
+\subsection{Restoring exact neck minibands where static monomer truncation and single-pivot Schur fail}
+\label{sec:val_neck_connectivity}
+
+Figure~\ref{fig:neck_connectivity} isolates the physical and numerical effect of epitaxial neck fusion on a $4\times 4\times 4$ rock-salt $\mathrm{PbSe}$ superlattice cell parameterized by the 20-spin-orbital \texttt{PbSe} card \cite{Poddubny2012PbS}.
+When epitaxial necks are disabled (\texttt{isolated\_cluster}), the carved nanocrystal contains \claimVal{wo1_pbse_off_atoms} active atoms ($3{,}580$ spin-orbitals) with zero unit-cell-crossing bonds.
+Evaluating Eq.~\eqref{eq:winding_rank} certifies periodic winding rank $r = 0$, and the energy levels remain flat across the $\Gamma$--$X$--$M$--$\Gamma$ Brillouin-zone path with apparent dispersion below $10^{-9}\,\mathrm{meV}$ ($1.06\times 10^{-10}\,\mathrm{meV}$ in the conduction band and $3.64\times 10^{-11}\,\mathrm{meV}$ in the valence band).
+Activating epitaxial neck fusion (\texttt{epitaxial\_contact}) introduces $18$ bridging atoms and $18$ cell-crossing bonds, expanding the active cell to \claimVal{wo1_pbse_on_atoms} atoms and \claimVal{wo1_pbse_on_orbitals} spin-orbitals partitioned into $B = \claimVal{wo1_pbse_on_contact_B}$ contact boundary spin-orbitals and $I = \claimVal{wo1_pbse_on_interior_I}$ interior spin-orbitals.
+This crystalline bridge elevates the certified in-plane winding rank to $r = 2$ (while maintaining out-of-plane vacuum rank~$0$) and opens dispersive superlattice minibands of width $W_c = \claimVal{wo1_pbse_on_cb_span_meV}\,\mathrm{meV}$ in the conduction manifold and $W_v = \claimVal{wo1_pbse_on_vb_span_meV}\,\mathrm{meV}$ in the valence manifold around the $\Gamma$-point gap $E_g = \claimVal{wo1_pbse_on_gap_eV}\,\mathrm{eV}$ (Figure~\ref{fig:neck_connectivity}a,b).
+Companion 3D nine-cell zincblende $\mathrm{HgTe}$ supercells verify analogous topological transitions from $r = 0$ at $d_{\mathrm{neck}} = 0.0\,\mathrm{nm}$ ($2{,}484$ atoms) to $r = 3$ across $d_{\mathrm{neck}} \in \{1.5, 2.5, 3.5\}\,\mathrm{nm}$ ($2{,}559\text{--}3{,}459$ atoms).
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=0.99\textwidth]{figures/fig1_neck_connectivity_and_gate0.pdf}
+\caption{\textbf{Epitaxial neck connectivity, static truncation breakdown, and exact boundary-interior restoration.}
+(a)~Realized periodic hopping graph of the $4\times 4\times 4$ rock-salt $\mathrm{PbSe}$ cell switching from isolated winding rank~$0$ (\claimVal{wo1_pbse_off_atoms} atoms) to bridged 2D winding rank~$2$ (\claimVal{wo1_pbse_on_atoms} atoms, $B=\claimVal{wo1_pbse_on_contact_B}$ contact and $I=\claimVal{wo1_pbse_on_interior_I}$ interior spin-orbitals).
+(b)~Transition from flat isolated levels ($<10^{-9}\,\mathrm{meV}$ span) to dispersive conduction ($W_c=\claimVal{wo1_pbse_on_cb_span_meV}\,\mathrm{meV}$) and valence ($W_v=\claimVal{wo1_pbse_on_vb_span_meV}\,\mathrm{meV}$) minibands around $E_g = \claimVal{wo1_pbse_on_gap_eV}\,\mathrm{eV}$.
+(c)~Inter-dot neck-coupling sweep $\lambda \in [0.1, 1.0]$ comparing bare $m=16$ and $m=240$ static isolated-dot projections (with leaked wave-function norm reaching \claimVal{wo2_static_m16_leak_pct}\%) against Path~P1 sparse CBR with Sylvester inertia certification.
+(d)~Strong-necking ($\lambda=1.0$) accuracy comparison: single-pivot Schur linearization reaches \claimVal{wo4_single_pivot_err_meV}$\,\mathrm{meV}$ opposite-edge error, static $m=16$ reaches \claimVal{wo2_static_m16_err_max_meV}$\,\mathrm{meV}$, and static $m=240$ reaches \claimVal{wo2_static_m240_err_max_meV}$\,\mathrm{meV}$, whereas 6-pivot Krylov-bordered Schur achieves \claimVal{wo4_multipivot_err_meV}$\,\mathrm{meV}$ full-window error and Path~P1 recovers \claimVal{wo2_gate0_matched_roots} reference roots within \claimVal{wo2_gate0_max_err_eV}$\,\mathrm{eV}$.}
+\label{fig:neck_connectivity}
+\end{figure}
+
+Scaling the cell-crossing neck hoppings continuously across $\lambda \in [0.1, 1.0]$ demonstrates why exact interior elimination is physically essential (Figure~\ref{fig:neck_connectivity}c,d).
+Projecting the coupled Hamiltonian onto $m = 16$ static isolated-dot eigenstates degrades monotonically from \claimVal{wo2_static_m16_err_min_meV}$\,\mathrm{meV}$ error at $\lambda = 0.1$ to \claimVal{wo2_static_m16_err_max_meV}$\,\mathrm{meV}$ at $\lambda = 1.0$, where \claimVal{wo2_static_m16_leak_pct}\% of the exact band-edge wave-function norm leaks into neck-hybridized interior modes outside the monomer subspace.
+Increasing the static basis to $m = 240$ modes still leaves \claimVal{wo2_static_m240_err_max_meV}$\,\mathrm{meV}$ error, and single-pivot Schur linearization anchored at the valence edge fails by \claimVal{wo4_single_pivot_err_meV}$\,\mathrm{meV}$ at the conduction edge.
+By contrast, Path~P1 sparse CBR certified by Sylvester $LDL^H$ inertia (Eqs.~\eqref{eq:cbr_self_energy}--\eqref{eq:schur_inertia}) recovers \claimVal{wo2_gate0_matched_roots} reference eigenvalues within \claimVal{wo2_gate0_max_err_eV}$\,\mathrm{eV}$, while Path~P3 six-pivot Krylov-bordered Schur reduction restores \claimVal{wo4_multipivot_err_meV}$\,\mathrm{meV}$ accuracy across the entire two-band window.
+
+\subsection{Rock-salt biplane-parity valley reversal, \texorpdfstring{$\langle 111\rangle$}{<111>} honeycomb symmetry, and basis sensitivity}
+\label{sec:val_kalesaki}
+
+Figure~\ref{fig:kalesaki_parity} tests Path~P1 and the crystallographic symmetry operators against published atomistic tight-binding theory.
+In square rock-salt $\mathrm{PbSe}$ superlattices with Wulff facet truncation $q = 0.45$, Kalesaki et al.\ \cite{Kalesaki2013} showed that folding the four bulk $L$-point valleys into the 2D superlattice Brillouin zone reverses the momentum-space location of the fundamental gap between odd and even numbers of atomic biplanes per superlattice period $P = n a_0$.
+Path~P1 reproduces this exact biplane-parity valley reversal without adjustable parameters (Figure~\ref{fig:kalesaki_parity}a,b):
+\begin{itemize}
+    \item At odd $n = 7$ ($P = \claimVal{wo2_kalesaki_n7_pitch_nm}\,\mathrm{nm}$, $1{,}535$ active atoms, $30{,}700$ spin-orbitals), the minimum direct gap occurs at the $M$ point, with $E_g(M) = \claimVal{wo2_kalesaki_n7_Eg_M_eV}\,\mathrm{eV} < E_g(\Gamma) = \claimVal{wo2_kalesaki_n7_Eg_Gamma_eV}\,\mathrm{eV}$ and $\Gamma$--$X$ valence-edge splitting $|E_{\mathrm{VB1}}(\Gamma) - E_{\mathrm{VB1}}(X)| = \claimVal{wo2_kalesaki_n7_vsplit_meV}\,\mathrm{meV}$.
+    \item At even $n = 8$ ($P = \claimVal{wo2_kalesaki_n8_pitch_nm}\,\mathrm{nm}$, $2{,}153$ active atoms, $43{,}060$ spin-orbitals), the minimum direct gap reverses to the $\Gamma$ point, with $E_g(\Gamma) = \claimVal{wo2_kalesaki_n8_Eg_Gamma_eV}\,\mathrm{eV} < E_g(M) = \claimVal{wo2_kalesaki_n8_Eg_M_eV}\,\mathrm{eV}$ and $\Gamma$--$X$ valence-edge splitting $|E_{\mathrm{VB1}}(\Gamma) - E_{\mathrm{VB1}}(X)| = \claimVal{wo2_kalesaki_n8_vsplit_meV}\,\mathrm{meV}$.
+\end{itemize}
+Across all $8/8$ sampled wavevectors ($\Gamma$, $(0.25, 0)$, $X$, and $M$ for both $n = 7$ and $n = 8$), Sylvester $LDL^H$ inertia counts $\nu(b) - \nu(a)$ match the recovered CBR root counts identically ($2, 4, 4, 14$ for $n = 7$ and $12, 12, 12, 4$ for $n = 8$), with full-space eigenpair residuals $\le 5.02\times 10^{-9}\,\mathrm{eV}$.
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=0.99\textwidth]{figures/fig2_kalesaki_parity_and_honeycomb.pdf}
+\caption{\textbf{Rock-salt biplane-parity valley reversal, $\langle 111\rangle$ honeycomb symmetry, and parameterization sensitivity.}
+(a)~Reproduction of the Kalesaki et al.\ (2013) \cite{Kalesaki2013} $\Gamma$--$M$ biplane-parity reversal in square $\mathrm{PbSe}$ superlattices ($q=0.45$): odd $n=7$ ($P=\claimVal{wo2_kalesaki_n7_pitch_nm}\,\mathrm{nm}$) satisfies $E_g(M)=\claimVal{wo2_kalesaki_n7_Eg_M_eV} < E_g(\Gamma)=\claimVal{wo2_kalesaki_n7_Eg_Gamma_eV}\,\mathrm{eV}$, whereas even $n=8$ ($P=\claimVal{wo2_kalesaki_n8_pitch_nm}\,\mathrm{nm}$) satisfies $E_g(M)=\claimVal{wo2_kalesaki_n8_Eg_M_eV} > E_g(\Gamma)=\claimVal{wo2_kalesaki_n8_Eg_Gamma_eV}\,\mathrm{eV}$.
+(b)~Exact agreement between Sylvester $LDL^H$ inertia counts $\nu(b)-\nu(a)$ and Path~P1 recovered roots across all sampled wavevectors.
+(c)~Commensurate $24\times 42\times 6$ $\langle 111\rangle$-oriented buckled honeycomb $\mathrm{PbSe}$ slab (\claimVal{wo1_honeycomb_111_atoms} atoms, certified winding rank~$2$) alongside its $[001]$-oriented companion slab (\claimVal{wo1_honeycomb_001_atoms} atoms) \cite{Kalesaki2014,DelerueVanmaekelbergh2015}.
+(d)~Side-by-side 20-band $sp^3d^5s^*$ \cite{AllanDelerue2012HgTe} and 10-band $sp^3s^*$ \cite{HalaszBalents2012} spherical $\mathrm{HgTe}$ quantum-dot gaps across $D=3.0\text{--}10.0\,\mathrm{nm}$.}
+\label{fig:kalesaki_parity}
+\end{figure}
+
+Figure~\ref{fig:kalesaki_parity}c verifies the commensurate $24\times 42\times 6$ orthorhombic supercell tiling for $\langle 111\rangle$-oriented silicene-type buckled honeycomb $\mathrm{PbSe}$ slabs \cite{Kalesaki2014,DelerueVanmaekelbergh2015}, certifying \claimVal{wo1_honeycomb_111_atoms} active atoms, periodic winding rank~$2$, zero $z$-crossing vacuum bonds, proper rotation $\det R = +1$, and exact spin-orbit rotational covariance (Eq.~\eqref{eq:soc_comm}), paired with the $[001]$-oriented companion slab (\claimVal{wo1_honeycomb_001_atoms} atoms).
+Figure~\ref{fig:kalesaki_parity}d compares spherical $\mathrm{HgTe}$ quantum-dot bandgaps across $D = 3.0\text{--}10.0\,\mathrm{nm}$ ($417$ to $15{,}507$ atoms) between the 20-band $sp^3d^5s^*+\mathrm{SOC}$ card (\claimVal{wo2_hgte_20b_d3_eV} to \claimVal{wo2_hgte_20b_d10_eV}$\,\mathrm{eV}$) \cite{AllanDelerue2012HgTe} and the 10-band $sp^3s^*+\mathrm{SOC}$ card (\claimVal{wo2_hgte_10b_d3_eV} to \claimVal{wo2_hgte_10b_d10_eV}$\,\mathrm{eV}$) \cite{HalaszBalents2012}.
+Because distinct empirical tight-binding bases and fitting targets yield substantially different absolute confinement energies across this diameter range, \texttt{kane3d} binds every result to its explicit \texttt{card\_sha256} rather than claiming universal cross-basis agreement.
+
+\subsection{Blind scanning tunneling spectroscopy holdout on fused PbSe superlattices}
+\label{sec:val_kavrik}
+
+To test local spectral predictions without post-hoc parameter adjustment, all geometric, material-card, spatial-projector, KPM broadening, and band-onset extraction settings were locked before evaluating Path~P2 against the scanning tunneling spectroscopy (STS) measurements of Kavrik et al.\ \cite{Kavrik2022} on epitaxially fused $\mathrm{PbSe}$ superlattices.
+In the experiment, $5.7 \pm 0.5\,\mathrm{nm}$ $\mathrm{PbSe}$ nanocrystals fused by $3.5 \pm 0.6\,\mathrm{nm}$ epitaxial necks at the surface of a 3D superlattice exhibit a rounded local tunneling gap of $\approx 1.1\,\mathrm{eV}$ over the neck region versus $\approx 0.7\,\mathrm{eV}$ over the dot center, corresponding to an experimental spatial contrast of $+0.4\,\mathrm{eV}$.
+Our locked calculation approximates the probed surface layer as a 2D square truncated-cube slab ($10\times 10\times 10$ unit cells, $q = 0.45$, pitch $6.10\,\mathrm{nm}$) containing \claimVal{wo3_kavrik_atoms} active atoms and \claimVal{wo3_kavrik_orbitals} spin-orbitals, certified periodic winding rank~$[2]$, and a \claimVal{wo3_kavrik_throat_atoms}-atom minimum neck-throat cross-section ($242$ crossing bonds; Figure~\ref{fig:kavrik_holdout}a).
+Path~P2 evaluates Eq.~\eqref{eq:regional_ldos} with the \texttt{Pos-KB2} kernel ($M = 3{,}072$ Chebyshev moments, $\beta = 6.0$, $R = 24$ Rademacher probes, $2\times 2$ Brillouin-zone mesh, $103.06\,\mathrm{s}$ total wall time) across strictly disjoint spatial projectors sampling $251$ atoms at the dot center and $726$ atoms in the neck under a locked $\alpha = 0.10$ fractional peak-onset threshold.
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=0.99\textwidth]{figures/fig3_kavrik_holdout_ldos.pdf}
+\caption{\textbf{Blind $\mathrm{PbSe}$ scanning tunneling spectroscopy holdout against Kavrik et al.\ (2022).}
+(a)~Locked $5.7\,\mathrm{nm}$ dot and $3.5\,\mathrm{nm}$ neck $\mathrm{PbSe}$ supercell (\claimVal{wo3_kavrik_atoms} atoms, \claimVal{wo3_kavrik_orbitals} spin-orbitals, \claimVal{wo3_kavrik_throat_atoms}-atom minimum throat) showing disjoint dot-center ($251$ atoms) and neck ($726$ atoms) spatial probes.
+(b)~Path~P2 \texttt{Pos-KB2} regional LDOS ($M=3{,}072$, $\beta=6.0$, $R=24$ probes) with $\pm 1\,\mathrm{SE}$ leave-one-out jackknife bands and locked $\alpha=0.10$ fractional peak-onset extraction.
+(c)~Single-shot comparison against Kavrik et al.\ (2022) \cite{Kavrik2022}: the untuned neutral 20-band model matches the experimental neck gap within $+9.6\,\mathrm{meV}$ (\claimVal{wo3_kavrik_neck_gap_eV}${}\pm{}$\claimVal{wo3_kavrik_neck_se_eV}$\,\mathrm{eV}$ versus $1.1\,\mathrm{eV}$) while leaving a $+0.398\,\mathrm{eV}$ dot-center offset (\claimVal{wo3_kavrik_dot_gap_eV}${}\pm{}$\claimVal{wo3_kavrik_dot_se_eV}$\,\mathrm{eV}$ versus $0.7\,\mathrm{eV}$; spatial contrast \claimVal{wo3_kavrik_contrast_eV}${}\pm{}$\claimVal{wo3_kavrik_contrast_se_eV}$\,\mathrm{eV}$).}
+\label{fig:kavrik_holdout}
+\end{figure}
+
+Evaluated in a single pass without retuning (Figure~\ref{fig:kavrik_holdout}b,c), the neutral, uniformly passivated 20-band tight-binding model predicts $E_{\mathrm{gap}}^{\mathrm{neck}} = \claimVal{wo3_kavrik_neck_gap_eV} \pm \claimVal{wo3_kavrik_neck_se_eV}\,\mathrm{eV}$ ($\Delta = +9.6\,\mathrm{meV}$ relative to the rounded $1.1\,\mathrm{eV}$ measurement) and $E_{\mathrm{gap}}^{\mathrm{dot}} = \claimVal{wo3_kavrik_dot_gap_eV} \pm \claimVal{wo3_kavrik_dot_se_eV}\,\mathrm{eV}$ ($\Delta = +0.398\,\mathrm{eV}$ relative to the rounded $0.7\,\mathrm{eV}$ measurement), yielding a purely geometric neutral contrast of $\Delta E_{\mathrm{neck-dot}} = \claimVal{wo3_kavrik_contrast_eV} \pm \claimVal{wo3_kavrik_contrast_se_eV}\,\mathrm{eV}$ (where quoted standard errors reflect stochastic trace sampling alone).
+Because a broad \claimVal{wo3_kavrik_throat_atoms}-atom ($3.5\,\mathrm{nm}$) neck generates only $+11.9\,\mathrm{meV}$ of zero-field confinement contrast in an unstrained neutral monolayer, the $\approx 0.388\,\mathrm{eV}$ contrast deficit indicates that pure geometric confinement in this neutral, unrelaxed monolayer model does not account for the measured STS contrast, leaving the contributions of three-dimensional coupling, relaxation, passivation and tip electrostatics unresolved.
+Instead, it isolates physical mechanisms absent from a neutral unrelaxed slab Hamiltonian, including facet-selective surface dipoles, tip-induced dielectric image-charge screening across the thicker $5.7\,\mathrm{nm}$ core relative to the $3.5\,\mathrm{nm}$ neck \cite{Benchamekh2014}, subsurface 3D superlattice coupling, and interfacial bond relaxation, although this single-height comparison cannot separate their individual magnitudes.
+
+\subsection{Exact-trace GPU \texttt{complex128} Kubo parity and atomistic superlattice anchors}
+\label{sec:val_gpu_anchors}
+
+To certify the matrix-free GPU time-propagation Kubo-Greenwood and \texttt{Pos-KB2} KPM kernels prior to large-scale quality ablations, we benchmarked \texttt{solvers.\allowbreak atomistic\_\allowbreak optical\_\allowbreak extractor} on an NVIDIA L4 GPU ($22{,}563.12\,\mathrm{MiB}$ device memory, CuPy \texttt{14.0.1}, $1{,}199.74\,\mathrm{s}$ total anchor runtime, zero CPU fallback).
+First, \texttt{run\_\allowbreak kubo\_\allowbreak precision\_\allowbreak parity\_\allowbreak check} evaluates the complete deterministic 20-DOF basis trace on a dimer against exact dense matrix diagonalization, eliminating stochastic probe variance and establishing three numerical bounds:
+\begin{itemize}
+    \item The \texttt{complex128} NVIDIA L4 GPU backend matches exact dense Kubo diagonalization to a maximum relative error of $1.47\times 10^{-8}$ (\texttt{c128\_exact\_parity\_passed = true}).
+    \item The \texttt{complex128} CPU and NVIDIA L4 GPU backends agree to a maximum relative difference of $0.0$ at recorded precision, with an identical $1.47\times 10^{-8}$ CPU-versus-dense relative error.
+    \item Switching to single-precision \texttt{complex64} on the 20-DOF dimer increases the dense-reference discrepancy to $5.5056\times 10^{-6}$, while truncating the Gaussian-damped time integral at $75\%$ rather than $100\%$ of $t_{\max}$ shifts the spectrum by $1.222\times 10^{-5}$.
+\end{itemize}
+Second, on a 160-DOF zincblende stencil benchmark evaluated with $16$ stochastic probes, the stochastic \texttt{complex128} Kubo spectrum achieves a correlation of $0.989647$ with exact dense diagonalization: the dense 50\% absorption onset is $0.428973\,\mathrm{eV}$, while independent random seeds $1729$ and $20261217$ yield $0.422209\,\mathrm{eV}$ and $0.435221\,\mathrm{eV}$, respectively (differing by $0.013012\,\mathrm{eV}$, each within $6.8\,\mathrm{meV}$ of the dense reference).
+At fixed random seed on this 160-DOF system, single-precision \texttt{complex64} time propagation accumulates phase and cancellation errors reaching a $0.3097$ maximum relative discrepancy against \texttt{complex128}, motivating our strict use of \texttt{complex128} precision for all production atomistic anchors and quality ablations.
+
+\begin{table}[tbp]
+\centering
+\caption{Full-cell NVIDIA L4 \texttt{complex128} GPU atomistic superlattice anchors across 2D square layers of $\mathrm{HgTe}$, $\mathrm{PbSe}$, and $\mathrm{PbS}$. Regional \texttt{Pos-KB2} KPM uses $1{,}536$ moments and $8$ probes ($12{,}288$ matrix-vector products). Multi-$k$ Kubo-Greenwood optics samples $\Gamma$ and $X$ with $0.06\,\mathrm{eV}$ broadening and $16$ probe-wavevector evaluations across $4$ sub-batches, with zero CPU fallback.}
+\label{tab:gpu_anchors}
+{\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}l rrr@{}}
+\toprule
+Quantity & $\mathrm{HgTe}$ (\texttt{cube}) & $\mathrm{PbSe}$ (\texttt{trunc.\ cube}) & $\mathrm{PbS}$ (\texttt{trunc.\ cube}) \\
+\midrule
+Supercell repeat / pitch ($\mathrm{nm}$) & $8\times 8\times 8$ / $5.1692$ & $10\times 10\times 10$ / $6.1000$ & $9\times 9\times 9$ / $5.3100$ \\
+Core $D$ / neck $d_{\mathrm{neck}}$ / vacuum $z$ ($\mathrm{nm}$) & $4.80$ / $2.20$ / $0.35$ & $5.70$ / $3.50$ / $0.90$ & $5.00$ / $2.50$ / $0.65$ \\
+Active atoms / physical spin-orbitals & $3{,}181$ / $31{,}810$ & $5{,}333$ / $106{,}660$ & $3{,}995$ / $79{,}900$ \\
+Dot-center / bridge-neck / surface atoms & $47$ / $470$ / $564$ & $81$ / $2{,}814$ / $934$ & $81$ / $810$ / $706$ \\
+Certified periodic winding rank & $[2]$ & $[2]$ & $[2]$ \\
+\midrule
+Full LDOS gap $E_g^{\mathrm{full}}$ ($\mathrm{eV}$) & $1.1181 \pm 0.0075$ & $1.0958 \pm 0.0096$ & $1.0439 \pm 0.0244$ \\
+Bridge-only neck gap $E_g^{\mathrm{bridge}}$ ($\mathrm{eV}$) & $1.0950 \pm 0.0160$ & $1.0909 \pm 0.0195$ & $1.0612 \pm 0.0292$ \\
+Dot-center gap $E_g^{\mathrm{dot}}$ ($\mathrm{eV}$) & $0.9830 \pm 0.0209$ & $1.0808 \pm 0.0187$ & $0.9070 \pm 0.0312$ \\
+Bridge-minus-dot contrast $\Delta E_{\mathrm{bridge-dot}}$ ($\mathrm{meV}$) & $+112.00 \pm 26.38$ & $+10.04 \pm 27.04$ & $+154.21 \pm 42.70$ \\
+KPM leakage floor ($\mathrm{states\,atom^{-1}}$) / $\sigma_{\mathrm{eff}}$ ($\mathrm{eV}$) & $0.008105$ / $0.0543$ & $0.000146$ / $0.0819$ & $0.000501$ / $0.0928$ \\
+KPM GPU wall time ($\mathrm{s}$) & $4.382$ & $9.664$ & $9.583$ \\
+\midrule
+Unclipped Kubo 50\% onset $\hbar\omega_{50\%}$ ($\mathrm{eV}$) & $1.5503 \pm 0.0045$ & $1.4323 \pm 0.1321$ & $1.6428 \pm 0.1536$ \\
+Optical 50\%-onset wavelength $\lambda_{\mathrm{opt}}$ ($\mu\mathrm{m}$) & $0.7997$ & $0.8657$ & $0.7547$ \\
+Peak absorption $\alpha_{\mathrm{peak}}$ ($\mathrm{cm}^{-1}$) / peak $z$-score & $234{,}375.8$ / $41.95$ & $214{,}527.8$ / $30.13$ & $128{,}849.7$ / $11.35$ \\
+Significant negative $\alpha$ points ($>2\sigma$) & $0$ & $0$ & $0$ \\
+Kubo GPU wall time ($\mathrm{s}$) & $69.876$ & $433.309$ & $487.647$ \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+Table~\ref{tab:gpu_anchors} reports the resulting full-cell NVIDIA L4 \texttt{complex128} superlattice anchors across 2D square layers of $\mathrm{HgTe}$ ($31{,}810$ spin-orbitals), $\mathrm{PbSe}$ ($106{,}660$ spin-orbitals), and $\mathrm{PbS}$ ($79{,}900$ spin-orbitals), each certified at periodic winding rank~$[2]$ with strictly disjoint dot-center and epitaxial-bridge atom masks.
+In the more strongly constricted $\mathrm{HgTe}$ ($d_{\mathrm{neck}}/D = 0.458$) and $\mathrm{PbS}$ ($d_{\mathrm{neck}}/D = 0.500$) superlattices, transverse neck confinement widens the bridge-only LDOS gap above the dot-center gap by $+112.00 \pm 26.38\,\mathrm{meV}$ and $+154.21 \pm 42.70\,\mathrm{meV}$, respectively.
+In the wider-necked Kavrik-scale $\mathrm{PbSe}$ superlattice ($d_{\mathrm{neck}}/D = 0.614$, $2{,}814$ bridge atoms), neutral geometric contrast drops to $+10.04 \pm 27.04\,\mathrm{meV}$, independently corroborating the holdout in Section~\ref{sec:val_kavrik}.
+Across all three anchors, the unclipped multi-$k$ Kubo-Greenwood spectra resolve strong positive absorption peaks ($z = 11.35\text{--}41.95$) with zero statistically significant ($>2\sigma$) negative samples.

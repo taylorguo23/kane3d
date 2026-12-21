@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
+dist/
+build/
+.DS_Store
+site/
+paper/scipost_codebases/*.aux
+paper/scipost_codebases/*.bbl
+paper/scipost_codebases/*.blg
+paper/scipost_codebases/*.log
+paper/scipost_codebases/*.out
+paper/scipost_codebases/*.toc

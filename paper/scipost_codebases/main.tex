@@ -1,0 +1,155 @@
+% =========================================================================
+% kane3d: SciPost Physics Codebases Submission
+% Built on the official SciPost LaTeX template.
+% =========================================================================
+
+\documentclass{SciPost}
+
+% Prevent all line breaks in inline equations.
+\binoppenalty=10000
+\relpenalty=10000
+
+\hypersetup{
+    colorlinks,
+    linkcolor={red!50!black},
+    citecolor={blue!50!black},
+    urlcolor={blue!80!black}
+}
+
+\usepackage[bitstream-charter]{mathdesign}
+\urlstyle{same}
+
+% Fix \cal and \mathcal characters look
+\DeclareSymbolFont{usualmathcal}{OMS}{cmsy}{m}{n}
+\DeclareSymbolFontAlphabet{\mathcal}{usualmathcal}
+
+\usepackage{amsmath}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{listings}
+\usepackage{multirow}
+\usepackage{tabularx}
+\usepackage{xcolor}
+\usepackage{microtype}
+\setlength{\emergencystretch}{2.5em}
+
+\definecolor{codebg}{RGB}{247,249,252}
+\definecolor{codeframe}{RGB}{208,218,229}
+\definecolor{codekw}{RGB}{0,90,156}
+\definecolor{codestr}{RGB}{163,21,21}
+\definecolor{codecmt}{RGB}{90,105,120}
+
+\lstset{
+    basicstyle=\ttfamily\footnotesize,
+    backgroundcolor=\color{codebg},
+    frame=single,
+    rulecolor=\color{codeframe},
+    frameround=tttt,
+    breaklines=true,
+    breakatwhitespace=true,
+    columns=fullflexible,
+    keepspaces=true,
+    showstringspaces=false,
+    keywordstyle=\color{codekw}\bfseries,
+    stringstyle=\color{codestr},
+    commentstyle=\color{codecmt}\itshape,
+    xleftmargin=4pt,
+    xrightmargin=4pt,
+    aboveskip=6pt,
+    belowskip=6pt,
+}
+
+\fancypagestyle{SPstyle}{
+\fancyhf{}
+\lhead{\colorbox{scipostblue}{\bf \color{white} ~SciPost Physics Codebases }}
+\rhead{{\bf \color{scipostdeepblue} ~Codebase \& Methods Submission }}
+\renewcommand{\headrulewidth}{1pt}
+\fancyfoot[C]{\textbf{\thepage}}
+}
+
+\input{claims_macros}
+
+\begin{document}
+
+\pagestyle{SPstyle}
+
+\begin{center}{\Large \textbf{\color{scipostdeepblue}{
+\texttt{kane3d}: Connectivity-certified 3D tight-binding, quality-conditioned phase diagrams, and zero-fit literature envelope auditing for infrared colloidal quantum-dot superlattices\\
+}}}\end{center}
+
+\begin{center}\textbf{
+Tianle Guo\textsuperscript{1$\star$}
+}\end{center}
+
+\begin{center}
+{\bf 1} Independent Research Group, Infrared Semiconductor Nanostructures
+\\[\baselineskip]
+$\star$ \href{https://github.com/taylorguo23/kane3d}{\small https://github.com/taylorguo23/kane3d}
+\end{center}
+
+\section*{\color{scipostdeepblue}{Abstract}}
+\textbf{\boldmath{%
+\texttt{kane3d} is an open-source Python, SciPy, JAX, and CuPy simulation and verification framework for three-dimensional epitaxially fused infrared colloidal quantum-dot superlattices (CQDSLs) across $\mathrm{HgTe}$, $\mathrm{PbSe}$, and $\mathrm{PbS}$.
+Rather than relying on unverified periodic bounding boxes, fixed isolated-monomer basis projections, or single-device parameter fitting, \texttt{kane3d} binds an immutable crystal and material-quality specification to topological hopping-graph certification, three observable-routed atomistic tight-binding solver paths, a 3D mesoscopic transport engine, and zero-fit literature metrology.
+Path~P1 combines sparse Contact Block Reduction (CBR) with exact Sylvester $LDL^H$ inertia state counting (\claimVal{wo2_gate0_matched_roots} matched roots within \claimVal{wo2_gate0_max_err_eV}$\,\mathrm{eV}$).
+Path~P2 pairs the matrix-free positivity-preserving \texttt{Pos-KB2} Kernel Polynomial Method (KPM) and unclipped \texttt{complex128} Kubo-Greenwood optics with Chebyshev-filtered subspace iteration (\texttt{ChebFD} \texttt{OF-RR}); evaluated once without parameter tuning against scanning tunneling spectroscopy of fused $\mathrm{PbSe}$ superlattices by Kavrik et al.\ (2022), the neutral atomistic model matches the experimental neck gap within $+9.6\,\mathrm{meV}$ while exposing a $+0.398\,\mathrm{eV}$ dot-center offset. The neutral, unrelaxed monolayer model reproduces the approximate neck gap but substantially underestimates the measured spatial contrast, leaving the contributions of three-dimensional coupling, relaxation, passivation and tip electrostatics unresolved.
+Path~P3 performs multi-pivot Krylov-bordered Schur reduction (\claimVal{wo4_multipivot_err_meV}$\,\mathrm{meV}$ maximum full-window error) and periodic 3D defect-cell downfolding on a $(2,2,2)$ eight-dot network of $24$ oriented image edges (certified winding rank~$3$ versus $0$ for the open cube, with a $0.190708\,\mathrm{eV}$ resonant neck-trap shift).
+On an NVIDIA L4 GPU in \texttt{complex128} precision, $3$ full-cell atomistic superlattice anchors and $24$ quality ablations ($31{,}170\text{--}112{,}740$ spin-orbitals) demonstrate that pinching epitaxial necks from $0.72\,D$ to $0.30\,D$ widens bridge-neck gaps by $+50.92\text{--}79.57\,\mathrm{meV}$, whereas unpassivated surface dangling bonds collapse the inverted $\mathrm{HgTe}$ bandgap while rock-salt $\mathrm{PbSe}$ and $\mathrm{PbS}$ retain resolved gaps ($1.3649\times$ and $1.2478\times$ sub-gap local-density-of-states ratios under added disorder).
+Three-dimensional mesoscopic quality phase maps coupling Peierls tight-binding transport with Kirchhoff bond percolation span in-domain mobility gains of $945.67\times$ for $\mathrm{HgTe}$ ($200\,\mathrm{K}$), $112.26\times$ for $\mathrm{PbSe}$ ($300\,\mathrm{K}$), and $152.94\times$ for $\mathrm{PbS}$ ($300\,\mathrm{K}$).
+Coupling to Tier-2 \texttt{float128} DEVSIM photodiode drift-diffusion (\texttt{cqd-ir-sim}, \texttt{calibration\_profile="literature\_uncalibrated"}) for $\mathrm{PbS}$ at $300\,\mathrm{K}$, $V=-0.1\,\mathrm{V}$, and $\lambda_c=1.5618\,\mu\mathrm{m}$ shows that raising electron mobility from $1.0$ to $75.0\,\mathrm{cm^2\,V^{-1}\,s^{-1}}$ at fixed trap density reduces $R_0A$ by $3.48\times$ and lowers specific detectivity $D^*$ from $7.029\times 10^{11}$ to $5.968\times 10^{11}\,\mathrm{Jones}$ ($D^*/D^*_{\mathrm{BLIP}}$ from $1.212\times 10^{-3}$ to $1.029\times 10^{-3}$), whereas passivating traps from $10^{18}$ to $10^{14}\,\mathrm{cm}^{-3}$ boosts $D^*$ by $6{,}448\times$.
+Finally, a zero-fit envelope audit across $20$ published studies finds $5$ consistent with reported quality, $1$ requiring higher unstated quality, $7$ untestable from omitted inputs, $4$ theory or review works, $3$ outside the model domain, and $0$ exceeding the clean ceiling, alongside Pecunia-2025 and background-limited infrared photodetection (BLIP) checks across $6$ detector studies.
+Release verification passes $1{,}697/1{,}697$ unit and integration tests, $242/242$ stress-test matches, and $3{,}210+$ adversarial parser and matrix probes with $0$ false finite limits.
+}}
+
+\vspace{\baselineskip}
+
+%%%%%%%%%% BLOCK: Copyright information
+\noindent\textcolor{white!90!black}{%
+\fbox{\parbox{0.975\linewidth}{%
+\textcolor{white!40!black}{\begin{tabular}{@{}lr@{}}%
+  \begin{minipage}{0.60\linewidth}%
+    {\small Copyright attribution to authors. \newline
+    This work is a submission to SciPost Physics Codebases. \newline
+    License information to appear upon publication. \newline
+    Publication information to appear upon publication.}
+  \end{minipage} & \begin{minipage}{0.36\linewidth}%
+    {\small Received Date \newline Accepted Date \newline Published Date}%
+  \end{minipage}
+\end{tabular}}
+}}
+}
+%%%%%%%%%% BLOCK: Copyright information
+
+\linenumbers
+
+\vspace{10pt}
+\noindent\rule{\textwidth}{1pt}
+\tableofcontents
+\noindent\rule{\textwidth}{1pt}
+\vspace{10pt}
+
+\input{sec1_intro}
+\input{sec2_how_it_works}
+\input{sec3_why_it_works}
+\input{sec4_performance_and_applications}
+\input{sec5_working_examples}
+\input{sec6_design_rules_and_outlook}
+
+\section*{Acknowledgements}
+The author thanks the developers of the open-source NumPy, SciPy, JAX, CuPy, \texttt{Kwant} \cite{Groth2014}, \texttt{pybinding} \cite{Moldovan2020}, \texttt{KITE} \cite{Joao2020}, \texttt{TBPLaS} \cite{Li2023TBPLaS,TBPLaS2_2026}, \texttt{GPUQT} \cite{GPUQT2018,Fan2021}, and \texttt{kdotpy} \cite{Beugeling2025} ecosystems, as well as the teams behind \texttt{nextnano} \cite{nextnano_2007}, \texttt{NEMO 3-D} \cite{Klimeck2007}, \texttt{NEMO5} \cite{NEMO5_2011,Fonseca2013}, \texttt{OMEN} \cite{OMEN_2006}, and \texttt{PESCAN} \cite{PESCAN_2000} whose numerical methods and benchmarks helped define the verification standards adopted in this codebase. The photodetector evaluation guidelines of Pecunia et al.\ \cite{Pecunia2025} informed the infrared noise and operating-condition checks.
+
+\paragraph{Code and data availability}
+The initial open-source release \texttt{v1.0.0} of \texttt{kane3d} distributes all Python, JAX, and CuPy source modules, programmatic verification checks (\texttt{scripts/\allowbreak verify\_\allowbreak release\_\allowbreak gates.py}), the machine-bound claims ledger (\texttt{claims.yaml}), the Crossref DOI verification cache (\texttt{paper/\allowbreak scipost\_\allowbreak codebases/\allowbreak crossref\_\allowbreak cache.json}), locked benchmark and audit datasets (\texttt{benchmarks/\allowbreak results/\allowbreak gpu\_\allowbreak atomistic\_\allowbreak anchors/} and \texttt{benchmarks/\allowbreak results/\allowbreak quality\_\allowbreak maps\_\allowbreak and\_\allowbreak audit/}), and figure-generation scripts under the MIT license at \url{https://github.com/taylorguo23/kane3d}. The release tag \texttt{v1.0.0} binds the \texttt{src/kane3d} source-tree manifest digest \texttt{2bc18d57\allowbreak 22321054\allowbreak dd2f27a5\allowbreak 6d2d1cca\allowbreak 8fac8e0c\allowbreak 3b4b86fe\allowbreak a7fa77dc\allowbreak 6184e79e} and the \texttt{claims.yaml} ledger digest \texttt{19ef91b6\allowbreak 57a0ee56\allowbreak f4c0db39\allowbreak 424ec1c2\allowbreak 159849b4\allowbreak e7e0e66e\allowbreak 0852869c\allowbreak 3a3e340c}.
+\par To prevent verification runs or cached bytecode from mutating tracked source files, release verification exports the repository into an isolated read-only snapshot executed under an unprivileged worker environment via \texttt{scripts/\allowbreak verify\_\allowbreak release\_\allowbreak gates.py}. Across the locked release tree, automated verification records $1{,}697/1{,}697$ passing tests across $9$ test suites ($70.81\,\mathrm{s}$), $242/242$ stress-test matches, $10/10$ isolated inter-process verification closures, $0$ embargoed-string hits, and $0$ false finite limits across $3{,}210+$ adversarial parser and matrix probes.
+\par Every quantitative benchmark dataset is bound to an immutable canonical SHA-256 digest: \texttt{a522532f\allowbreak dbfbe0f4\allowbreak 952962b7\allowbreak 59a9695d\allowbreak 8264d814\allowbreak 5b00b5f4\allowbreak 457b7f65\allowbreak 98b7ec21} for the NVIDIA L4 \texttt{complex128} atomistic superlattice anchors, \texttt{edee80c6\allowbreak 50291335\allowbreak a3797578\allowbreak 061869b9\allowbreak a39013c2\allowbreak 876581e2\allowbreak 4ad959ad\allowbreak 2ad7300d} for the 3D mesoscopic quality phase maps (paired with atomistic quality-ablation GPU parent digest \texttt{6f5d4f73\allowbreak 52658788\allowbreak 4a6e2bed\allowbreak 3c7f9faf\allowbreak f8a5a6a4\allowbreak 4c56d77f\allowbreak fce539d6\allowbreak 5b5637b0}), and \texttt{a3f11393\allowbreak 99e1a108\allowbreak 45fbc380\allowbreak 2b6171c9\allowbreak 77546e65\allowbreak ccf5ff9c\allowbreak 620adc69\allowbreak 007c6a56} for the \texttt{cqd-ir-sim} \texttt{literature\_uncalibrated} Tier-2 DEVSIM profile.
+
+\paragraph{Author contributions}
+T.~G.\ formulated the connectivity-certified solver architecture and zero-fit audit methodology, implemented the \texttt{kane3d} software and verification suite, executed the CPU and GPU benchmarks, and wrote the manuscript.
+
+\paragraph{Funding information}
+This work received no external commercial sponsorship. All GPU benchmarks and working-example validations were executed on standard single-GPU Google Colab NVIDIA L4 and Tesla T4 cloud instances ($418.96\,\mathrm{CU}$ total compute usage) so that independent researchers can reproduce the calculations on widely accessible hardware.
+
+\bibliography{references}
+
+\end{document}

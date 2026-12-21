@@ -1,0 +1,231 @@
+{
+  "card_sha256": "3a1beaa429cb27415da96d5396a376e62fa9dd922be721044b9e588e0558ec67",
+  "environment": {
+    "backend_executed": "gpu",
+    "cupy_version": "14.0.1",
+    "device_name": "Tesla T4",
+    "gpu_available": true,
+    "precision_dtype": "c128",
+    "total_vram_mb": 14912.69
+  },
+  "example_id": "03_gpu_pbse_rocksalt_superlattice",
+  "geometry": {
+    "active_atoms": 5333,
+    "active_spin_orbitals": 106660,
+    "assumed_slab_thickness_nm": 5.7,
+    "core_diameter_nm": 5.7,
+    "dot_shape": "truncated_cube",
+    "mask_sha256": "613231896566d1945d63a60669d82d81039ecac86fdb6b695d27aa28c8bb75bc",
+    "neck_diameter_nm": 3.5,
+    "periodic_winding_ranks": [
+      2
+    ],
+    "pitch_nm": 6.1,
+    "region_atom_counts": {
+      "active_full_atoms": 5333,
+      "bridge_neck_strictly_inside_epitaxial_bridge": true,
+      "bridge_only_neck_atoms": 2814,
+      "core_interior_atoms": 4399,
+      "dot_and_bridge_neck_disjoint": true,
+      "dot_center_atoms": 81,
+      "surface_atoms": 934
+    },
+    "repeat": [
+      10,
+      10,
+      10
+    ],
+    "topology": "square_2d",
+    "vacuum_z_nm": 0.9
+  },
+  "kane3d_version": "1.0.0",
+  "kpm_ldos": {
+    "bridge_neck_minus_dot_contrast_meV": 10.04,
+    "bridge_neck_minus_dot_contrast_se_meV": 27.04,
+    "bridge_only_neck_gap_eV": 1.090859,
+    "bridge_only_neck_gap_se_eV": 0.019498,
+    "cpu_fallback": false,
+    "dot_center_gap_eV": 1.080817,
+    "dot_center_gap_se_eV": 0.018734,
+    "dtype": "c128",
+    "elapsed_s": 13.368,
+    "fermi_reference_eV": 0.1125,
+    "full_ldos_gap_eV": 1.095749,
+    "full_ldos_gap_se_eV": 0.00955,
+    "gap_collapsed": false,
+    "gap_resolved": true,
+    "gpu_kernel_ms": 13315.324,
+    "kpm_effective_sigma_eV": 0.081891,
+    "kpm_leakage_floor_states_per_atom": 0.000152,
+    "matvec_count": 12288,
+    "spectral_bounds_eV": [
+      -25.191,
+      45.3537
+    ]
+  },
+  "kpm_settings": {
+    "dtype": "c128",
+    "k_points": [
+      [
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.5,
+        0.0,
+        0.0
+      ]
+    ],
+    "k_weights": [
+      0.5,
+      0.5
+    ],
+    "kernel": "pos_kb2",
+    "kernel_beta": 6.0,
+    "n_moments": 1536,
+    "n_probes": 8
+  },
+  "kubo_optics": {
+    "alpha_se_sample_cm1": [
+      1756.51,
+      1851.1,
+      2207.82,
+      3671.95,
+      4332.56,
+      1683.86,
+      5793.53,
+      5310.21,
+      4585.71,
+      6227.22,
+      5527.66,
+      13969.96,
+      7201.59,
+      4196.52,
+      7319.99,
+      17625.58,
+      4204.19,
+      10519.74
+    ],
+    "alpha_signed_sample_cm1": [
+      32.51,
+      18.7,
+      370.09,
+      4441.77,
+      13528.13,
+      4167.17,
+      4679.27,
+      20583.47,
+      42874.96,
+      41258.78,
+      46222.13,
+      100397.81,
+      110094.01,
+      128298.91,
+      192127.74,
+      186719.33,
+      171575.72,
+      255677.45
+    ],
+    "assumed_slab_thickness_nm": 5.7,
+    "dtype": "c128",
+    "elapsed_s": 290.573,
+    "k_points": [
+      [
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.5,
+        0.0,
+        0.0
+      ]
+    ],
+    "k_weights": [
+      0.5,
+      0.5
+    ],
+    "n_subbatches": 2,
+    "negative_sample_count": 4,
+    "omega_sample_eV": [
+      0.08,
+      0.1988,
+      0.3176,
+      0.4365,
+      0.5553,
+      0.6741,
+      0.7929,
+      0.9118,
+      1.0306,
+      1.1494,
+      1.2682,
+      1.3871,
+      1.5059,
+      1.6247,
+      1.7435,
+      1.8624,
+      1.9812,
+      2.1
+    ],
+    "optical_cutoff_wavelength_um": 0.8912,
+    "optical_onset_50pct_eV": 1.391194,
+    "optical_onset_se_eV": 0.032904,
+    "optical_peak_alpha_cm1": 204585.56,
+    "optical_peak_energy_eV": 1.794454,
+    "optical_peak_sheet_conductance_S": 0.001145305,
+    "optical_peak_sheet_conductance_se_S": 5.14998e-05,
+    "optical_peak_z_score": 22.239,
+    "peak_positive_resolved": true,
+    "probes_per_subbatch_per_k": 2,
+    "raw_max_alpha_cm1": 255677.45,
+    "raw_min_alpha_cm1": -116.66,
+    "refractive_index": 3.7,
+    "resolution_status": "resolved",
+    "resolved": true,
+    "statistically_significant_negative_count_2sigma": 0,
+    "total_probe_k_evaluations": 8
+  },
+  "kubo_settings": {
+    "broadening_eV": 0.06,
+    "dtype": "c128",
+    "k_points": [
+      [
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.5,
+        0.0,
+        0.0
+      ]
+    ],
+    "k_weights": [
+      0.5,
+      0.5
+    ],
+    "n_subbatches": 2,
+    "probes_per_subbatch_per_k": 2,
+    "total_probe_k_evaluations": 8
+  },
+  "material": "PbSe",
+  "material_card_id": "PbSe_poddubny2012_sp3d5s_star",
+  "mesoscopic_parity_comparison": {
+    "atomistic_pitch_nm": 6.1,
+    "mesoscopic_conduction_bw_meV": 103.09,
+    "mesoscopic_local_field_factor_sq": 0.456848,
+    "mesoscopic_optical_gap_with_exciton_eV": 0.869441,
+    "mesoscopic_peak_sheet_conductance_screened_S": 4.148993e-05,
+    "mesoscopic_peak_sheet_conductance_unscreened_S": 9.081771e-05,
+    "mesoscopic_pitch_nm": 6.1,
+    "mesoscopic_quasiparticle_gap_eV": 0.886188,
+    "mesoscopic_valence_bw_meV": 106.79,
+    "pitch_mismatch_nm": 0.0
+  },
+  "telemetry": {
+    "peak_vram_mb": 160.875,
+    "wall_s": 358.042
+  },
+  "timestamp_utc": "2026-12-21T05:20:35Z"
+}

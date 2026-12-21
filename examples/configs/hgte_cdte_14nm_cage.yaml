@@ -1,0 +1,62 @@
+# kane3d v1.0.0 reference specification: 14 nm {100} HgTe/CdTe nanocrystal cage
+#
+# Physics highlights:
+# - Burt-Foreman asymmetric operator ordering (including modified kappa
+#   interface commutators) on a spurious-free 3D spherical Plane-Wave basis
+#   (M = 4, ||n|| <= 4 => 257 plane waves, dim = 2,056) — zero collocated-FD
+#   fermion doubling.
+# - Full 3D anisotropic cubic Eshelby / Khachaturyan elasticity coupled to the
+#   exact 8x8 Novik-basis Pikus-Bir strain Hamiltonian.
+# - Mixed-precision c64_ritz128 solver (complex64 eigensolve + 1-step
+#   complex128 Rayleigh-Ritz polish to <1e-12 eV accuracy).
+# - Loop-2 hard high-k spurious weight gate enforced at <2% (0.02).
+
+name: hgte_cdte_14nm_cage
+
+# DOI-tracked material parameter pair:
+#   HgTe & CdTe, Novik et al., Phys. Rev. B 72, 035321 (2005), Table I
+#   (alternative: hgte_cdte_beugeling_2026 for kdotpy 2026 Ep=21.0 eV, VBO=-0.620 eV)
+material_preset: hgte_cdte_novik_2005
+
+geometry:
+  morphology: "200_cage"     # 3D {100} cubic HgTe cavity enclosed by CdTe walls
+  a_nm: 14.0                 # Supercell periodicity (nm)
+  xbar: 0.25                 # Volume-averaged CdTe wall fraction
+  w_inter_nm: 0.6            # Periodic Gaussian interface diffusion width (nm)
+  lam: 1.0                   # Composition contrast scaling (1.0 = full contrast)
+  eta: 0.6                   # Unused for 200_cage (neck parameter for triple_neck)
+  grid_n: 48                 # 3D real-space voxel grid (48^3) for strain & localization
+
+solver:
+  backend: kane8_pw          # "kane8_pw" | "kane8_pw_mffft" | "kane8_pw_feast" | "atomistic_sk_vca"
+  ordering: burt_foreman     # Exact Burt-Foreman ordering (prevents interface kappa mismatch)
+  include_strain: true       # Couple 3D elastic strain via 8x8 Pikus-Bir Hamiltonian
+  strain_mode: eshelby_3d    # Full 3D FFT cubic Eshelby / Khachaturyan elasticity
+  include_bia: false         # Keep inversion symmetry (set true to include zincblende BIA)
+  pw_cutoff_M: 4             # Spherical plane-wave cutoff ||n|| <= M -> 257 PWs, dim = 2056
+  num_bands: 16              # Number of eigenstates near sigma_eV (8 Kramers doublets)
+  sigma_eV: 0.07             # Shift-invert target at mid-gap of (-0.0315, +0.1664) eV
+  e_window_eV: [-0.25, 0.35] # Target energy window for FEAST / band selection (eV)
+  precision: c64_ritz128     # complex64 solve + complex128 Rayleigh-Ritz polish (<1e-12 eV)
+  workers: 0                 # 0 => auto-select min(n_k, physical_cores)
+  tol: 1.0e-8                # Eigensolver residual tolerance
+  feast_contour_points: 8    # Gauss-Legendre contour nodes (used if backend == kane8_pw_feast)
+  feast_max_iters: 3         # Max FEAST subspace iterations
+  max_spurious_weight_gate: 0.02  # Loop-2 hard gate: high-k spurious weight MUST stay < 2%
+
+# High-symmetry cubic Brillouin-zone path (fractional reciprocal lattice units)
+k_path_labels: ["G", "X", "M", "R", "G"]
+k_path_points:
+  - [0.0, 0.0, 0.0]          # Gamma
+  - [0.5, 0.0, 0.0]          # X
+  - [0.5, 0.5, 0.0]          # M
+  - [0.5, 0.5, 0.5]          # R
+  - [0.0, 0.0, 0.0]          # Gamma
+points_per_segment: 4
+
+# Post-processing observables & topological diagnostics
+compute_optics: true         # Analytic velocity operator + Kubo-Greenwood alpha(omega)
+compute_topology: true       # TRIM inversion parity, Kramers splitting & Z2 invariants
+
+# Output directory for SHA-256-verified run bundle (manifest.json + arrays.npz)
+output_dir: runs/hgte_cdte_14nm_cage

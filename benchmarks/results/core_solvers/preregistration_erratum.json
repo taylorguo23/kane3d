@@ -1,0 +1,24 @@
+{
+  "schema_version": "v2.4-wo3-preregistration-erratum",
+  "immutable_preregistration_path": "benchmarks/v2_4_preregistration.yaml",
+  "immutable_preregistration_sha256": "f70c785013b0d39ff2dd688a43ee81b08761c1403afc3a66e95ab95ecec5bd75",
+  "preregistration_lock_commit": "20eccd04c63f277c8132cc86eb8a53ccad9b0f3b",
+  "single_shot_holdout_artifact_path": "benchmarks/v2_4_outputs/kavrik_2022_holdout.json",
+  "single_shot_holdout_artifact_sha256": "15c48d0644e52564d1fb0486b0595c3e83ff690e4edf9e1dadfed1fdd67a9737",
+  "single_shot_holdout_outbox_receipt": "outbox/wo3-v24-l4/20261214T201126",
+  "zero_post_hoc_retuning": true,
+  "errata": [
+    {
+      "field": "kavrik_2022_holdout.experimental_comparator.doi",
+      "recorded_in_immutable_yaml": "10.1038/s41467-022-34231-3",
+      "canonical_doi": "10.1038/s41467-022-33955-w",
+      "canonical_citation": "Kavrik, M. S., Hachtel, J. A., Ko, W. et al., Emergence of distinct electronic states in epitaxially-fused PbSe quantum dot superlattices, Nat. Commun. 13, 6802 (2022)",
+      "note": "Bibliographic DOI erratum only; benchmarks/v2_4_preregistration.yaml is kept byte-for-byte immutable after lock commit 20eccd0 so preregistration_sha256 remains locked."
+    },
+    {
+      "field": "kavrik_2022_holdout.git_head",
+      "recorded_in_single_shot_artifact": "unknown",
+      "explanation": "colab_job.py uploads a git-free tarball to Colab (/content/repo has no .git directory), so git rev-parse returned 'unknown' during the single-shot blind evaluation in session p13-wo3-v24-l4 (20261214T201126). The locked preregistration commit was 20eccd04c63f277c8132cc86eb8a53ccad9b0f3b and the single-shot holdout artifact SHA-256 (15c48d0644e52564d1fb0486b0595c3e83ff690e4edf9e1dadfed1fdd67a9737) is preserved byte-for-byte without re-evaluating the holdout."
+    }
+  ]
+}

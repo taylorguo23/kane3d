@@ -1,0 +1,152 @@
+preregistration_version: "v2.4-wo3-checkpoint-a"
+locked_at_utc: "2026-12-14T11:00:00Z"
+base_git_commit: "a3ac658"
+policy:
+  blind_holdout: true
+  zero_post_hoc_retuning: true
+  root_claims_yaml_absent_until_wo5: true
+
+material_card:
+  material_id: "PbSe"
+  card_name: "PbSe_poddubny2012_sp3d5s_star"
+  lattice_type: "rocksalt"
+  basis: "sp3d5s*"
+  spin_orbitals_per_atom: 20
+  a0_A: 6.1
+  provenance_doi: "10.1103/PhysRevB.86.035324"
+  card_sha256: "3a1beaa429cb27415da96d5396a376e62fa9dd922be721044b9e588e0558ec67"
+  bulk_L_vbm_eV: 0.0005615040250219406
+  bulk_L_cbm_eV: 0.21407273492427656
+  bulk_L_midgap_eV: 0.10731711947464925
+
+kavrik_2022_holdout:
+  experimental_comparator:
+    citation: "Kavrik et al., Nat. Commun. 13, 6802 (2022), Figs. 1 and 2"
+    doi: "10.1038/s41467-022-34231-3"
+    target_dot_diameter_nm: 5.7
+    target_dot_diameter_tol_nm: 0.5
+    target_neck_diameter_nm: 3.5
+    target_neck_diameter_tol_nm: 0.6
+    exp_E_gap_dot_eV: 0.7
+    exp_E_gap_neck_eV: 1.1
+    exp_Delta_E_neck_minus_dot_eV: 0.4
+  geometry_builder:
+    builder_fn: "kane3d.gpu_tb.qd_geometries.build_2d_qdsl_mask"
+    geometry: "square_2d"
+    lattice: "rocksalt"
+    a_ref_A: 6.1
+    n: [10, 10, 10]
+    n_dots_xy: [1, 1]
+    core_diameter_nm: 5.7
+    neck_diameter_nm: 3.5
+    dot_shape: "truncated_cube"
+    truncation_q: 0.45
+    facet_orientation: "[001]"
+    neck_mode: "epitaxial_contact"
+    vacuum_z_nm: 0.8
+  expected_graph_certificate:
+    mask_sha256: "613231896566d1945d63a60669d82d81039ecac86fdb6b695d27aa28c8bb75bc"
+    periodic_winding_ranks: [2]
+    vacuum_axis_rank: 0
+    min_neck_cross_section_atoms: 121
+    active_atoms: 5333
+    active_spin_orbitals: 106660
+    n_occ: 26686
+    exposed_rod_length_nm: 0.0
+  spatial_probes:
+    dot_center:
+      description: "Active atoms inside sphere r <= r_probe_nm around dot core center [3.05, 3.05, 3.05] nm"
+      center_nm: [3.05, 3.05, 3.05]
+      r_probe_nm: 1.20
+      expected_active_atoms: 251
+      expected_pb_atoms: 135
+      expected_se_atoms: 116
+    neck:
+      description: "Active atoms in [100]/[010] epitaxial bridge slabs within periodic boundary distance <= 0.46 nm, transverse half-width <= 1.75 nm, and radial distance from dot center >= 2.40 nm"
+      boundary_half_slab_nm: 0.46
+      transverse_half_width_nm: 1.75
+      min_distance_from_dot_center_nm: 2.40
+      expected_active_atoms: 726
+      expected_pb_atoms: 362
+      expected_se_atoms: 364
+    disjointness_required: true
+    expected_overlap_atoms: 0
+  kpm_ldos_protocol:
+    solver: "compute_region_projected_ldos"
+    kernel: "pos_kb2"
+    n_moments: 3072
+    pos_kb2_beta: 6.0
+    nominal_sigma_eV_at_23p8_halfwidth: 0.02762
+    bounds_method: "lanczos"
+    lanczos_steps: 48
+    safety_pad_frac: 0.02
+    dtype: "c64"
+    probe_type: "rademacher"
+    n_probes_R: 24
+    uncertainty_estimator: "leave_one_out_jackknife_M07"
+    seed: 20260301
+    k_mesh_2d_frac:
+      - [0.0, 0.0, 0.0]
+      - [0.5, 0.0, 0.0]
+      - [0.0, 0.5, 0.0]
+      - [0.5, 0.5, 0.0]
+    k_weights: [0.25, 0.25, 0.25, 0.25]
+    e_grid_min_eV: -2.000
+    e_grid_max_eV: 2.200
+    e_grid_step_eV: 0.001
+    e_grid_points: 4201
+    normalization: "states_per_eV_per_region_atom"
+  onset_extraction_rule:
+    fermi_reference_eV: 0.10731711947464925
+    edge_reference_window_span_eV: 1.20
+    alpha_threshold: 0.10
+    interpolation: "linear_subgrid_first_crossing_from_fermi_reference"
+    observables:
+      - "E_v_onset_eV"
+      - "E_c_onset_eV"
+      - "E_gap_dot_eV"
+      - "E_gap_neck_eV"
+      - "Delta_E_neck_minus_dot_eV"
+
+paired_benchmark_target4:
+  certified_superlattice_cell:
+    geometry: "square_2d"
+    lattice: "rocksalt"
+    a_ref_A: 6.1
+    n: [4, 4, 4]
+    n_dots_xy: [1, 1]
+    core_diameter_nm: 1.9
+    neck_diameter_nm: 1.0
+    dot_shape: "truncated_cube"
+    neck_mode: "epitaxial_contact"
+    vacuum_z_nm: 0.8
+    expected_active_atoms: 197
+    expected_active_physical_orbitals: 3940
+    expected_contact_dim_B: 720
+    expected_interior_dim_I: 3220
+    expected_periodic_winding_ranks: [2]
+    energy_window_eV: [-0.50, 0.90]
+    shift_sigma_eV: 0.11
+    k_points_frac:
+      - [0.0, 0.0, 0.0]
+      - [0.25, 0.0, 0.0]
+      - [0.5, 0.0, 0.0]
+      - [0.5, 0.25, 0.0]
+      - [0.5, 0.5, 0.0]
+      - [0.25, 0.25, 0.0]
+    nk_sweep_points: [1, 2, 4, 6]
+  compared_solvers:
+    - "path_p1_contact_slicing"
+    - "sparse_shift_invert_arpack"
+    - "matrix_free_chebfd_ofrr"
+  protocol:
+    interleaved_cold_warm_pairs: 5
+    total_interleaved_runs_per_operation: 10
+    summary_statistics: ["median_ms", "iqr_ms"]
+    cpu_gpu_band_edge_parity_max_meV: 1.0
+    p1_vs_p2_small_cell_max_orbitals: 10000
+    oversized_dense_mem_guard:
+      label: "dense_eigh_n320_mem_guard"
+      n_cubic: 320
+      active_physical_orbitals: 2621440000
+      sentinel: "SKIPPED_MEM_GUARD"
