@@ -43,6 +43,7 @@ Documentation = "https://taylorguo23.github.io/kane3d/"
 dev = [
   "pytest>=8.0",
   "openpyxl>=3.1",
+  "pypdf>=4.0",
 ]
 jax = [
   "jax>=0.4.30",

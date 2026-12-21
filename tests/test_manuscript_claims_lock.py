@@ -7,12 +7,29 @@ import re
 import sys
 from pathlib import Path
 
-import pypdf
+import pytest
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 PAPER = ROOT / "paper" / "scipost_codebases"
 FIG_DIR = PAPER / "figures"
+CROSSREF_CACHE = PAPER / "crossref_cache.json"
+MAIN_PDF = PAPER / "main.pdf"
+
+# The public GitHub code repo ships the manuscript .tex sources but not the
+# rendered build artifacts (figures/, crossref_cache.json, main.pdf).
+requires_manuscript_figures = pytest.mark.skipif(
+    not FIG_DIR.is_dir(),
+    reason="Manuscript figures (paper/scipost_codebases/figures) are not bundled in the public code repo",
+)
+requires_crossref_cache = pytest.mark.skipif(
+    not CROSSREF_CACHE.is_file(),
+    reason="Manuscript crossref cache (paper/scipost_codebases/crossref_cache.json) is not bundled in the public code repo",
+)
+requires_main_pdf = pytest.mark.skipif(
+    not MAIN_PDF.is_file(),
+    reason="Compiled manuscript PDF (paper/scipost_codebases/main.pdf) is not bundled in the public code repo",
+)
 
 if str(ROOT / "src") not in sys.path:
     sys.path.insert(0, str(ROOT / "src"))
@@ -78,6 +95,7 @@ def test_claims_yaml_sha256_parity_and_macro_bijection(tmp_path: Path) -> None:
     assert g5["details"]["claims"] == g5["details"].get("macros", g5["details"]["claims"])
 
 
+@requires_manuscript_figures
 def test_figure_generators_one_to_one_mapping_and_no_stale_figures() -> None:
     required_core_files = {
         f"{stem}.{ext}"
@@ -101,6 +119,7 @@ def test_figure_generators_one_to_one_mapping_and_no_stale_figures() -> None:
         assert stem in src, f"{gen_script.name} must reference {stem}"
 
 
+@requires_crossref_cache
 def test_crossref_cache_completeness_and_g6_compliance() -> None:
     cache_path = PAPER / "crossref_cache.json"
     assert cache_path.is_file()
@@ -128,6 +147,7 @@ def test_crossref_cache_completeness_and_g6_compliance() -> None:
     assert g6["status"] == "PASS"
 
 
+@requires_manuscript_figures
 def test_zero_forbidden_strings_and_quarantine_note_present() -> None:
     rep = lint_manuscript_vs_json.run_lint(ROOT / "benchmarks" / "results" / "core_solvers")
     assert rep["passed"] is True, f"Manuscript linter failed: {rep}"
@@ -144,8 +164,10 @@ def test_zero_forbidden_strings_and_quarantine_note_present() -> None:
     assert "SKIPPED\\_MEM\\_GUARD" in combined_tex
 
 
+@requires_main_pdf
 def test_main_pdf_pypdf_readability_rendered_claims_and_zero_embargo() -> None:
-    pdf_path = PAPER / "main.pdf"
+    pypdf = pytest.importorskip("pypdf")
+    pdf_path = MAIN_PDF
     assert pdf_path.is_file() and pdf_path.stat().st_size > 200_000
     reader = pypdf.PdfReader(str(pdf_path))
     assert len(reader.pages) >= 18
