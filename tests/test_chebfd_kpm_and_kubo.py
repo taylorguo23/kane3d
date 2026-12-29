@@ -930,6 +930,11 @@ def test_kubo_optical_exact_prefactor_and_gpu_4vec_parity(monkeypatch: pytest.Mo
         assert rel_alpha < 1e-5, f"T={temp_k}K: alpha max_rel = {rel_alpha:.3e}"
 
     # 3. GPU shim 4-vector parity & strict 4-vector VRAM allocation check
+    from kane3d.gpu_tb import kubo_optical_gpu as kubo_mod
+
+    # A preceding native Kubo test may have cached a CuPy-only kernel.
+    # Isolate both caches for the mock backend and restore them on exit.
+    monkeypatch.setattr(kubo_mod, "_KUBO_GPU_KERNELS", {})
     fake_cp = _MockCuPy(free_vram_bytes=8 * 1024**3, total_vram_bytes=16 * 1024**3)
     monkeypatch.setattr(kpm_mod, "_try_import_cupy", lambda: fake_cp)
     monkeypatch.setattr(kpm_mod, "_CUPY_KERNELS", {})
