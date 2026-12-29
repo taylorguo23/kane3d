@@ -606,7 +606,9 @@ export default function StudioTab({
           </div>
 
           <div className="telemetry-card">
-            <span className="telemetry-label">CSR c128 vs kane3d 2-Vec</span>
+            <span className="telemetry-label">
+              {sceneData?.source === "offline_procedural" ? "v2.1.0 memory examples" : "Memory estimates · CSR vs 2-Vec"}
+            </span>
             <span className="telemetry-value">
               {formatGib(t.csr_c128_gib)} {"->"} {formatGib(t.kane3d_two_vec_gib)}
             </span>
@@ -621,7 +623,7 @@ export default function StudioTab({
               {t.recommended_solver || activePreset?.solver}
             </span>
             <span className="telemetry-sub" style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-              {isUploadScene ? "No archived benchmark for uploaded structures" : t.verified_summary}
+              {isUploadScene ? "No archived benchmark for uploaded structures" : t.verified_summary && `v2.1.0 archive · ${t.verified_summary}`}
             </span>
           </div>
         </div>

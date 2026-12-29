@@ -996,8 +996,7 @@ def compute_kubo_optical_conductivity(
     """Compute linear-response Kubo-Greenwood optical conductivity with strictly 4 state vectors.
 
     Allocates **strictly 4 state vectors** (``v_a``, ``v_b``, ``v_work1``, ``v_work2``)
-    throughout the entire Fermi-Dirac projection and Chebyshev-Bessel time evolution,
-    scaling cleanly to >100M atoms on a single GPU.
+    throughout the Fermi-Dirac projection and Chebyshev-Bessel time evolution.
 
     Parameters
     ----------

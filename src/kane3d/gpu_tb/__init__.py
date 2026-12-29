@@ -1,4 +1,4 @@
-"""Matrix-free GPU atomistic tight-binding engine (>100 million atoms on 1 GPU).
+"""Matrix-free GPU atomistic tight-binding engine.
 
 Unifies zero-CSR, zero-inv_k algorithms on the native primitive-FCC layout
 ``(2*nx, 2*ny, nz, 2, local_dim)`` for Zincblende (4-NN tetrahedral) and
@@ -11,11 +11,11 @@ superlattices:
 - ``stencil_rocksalt_cuda``: matching 1-bit/2-bit rocksalt (PbS/PbSe/PbTe)
   6-NN (+ optional 12 2nd-NN) GPU stencil with octahedral passivation.
 - ``qd_geometries``: O(1)-RAM slice-by-slice builders for single vacuum/shell
-  QDs, periodic necked QDSLs, and disordered 100M+ atom CQD supercrystals.
+  QDs, periodic necked QDSLs, and disordered CQD supercrystals.
 - ``kpm_and_chefsi``: tight Lanczos spectral bounds, fused float64 Jackson KPM
   DOS, simultaneous multi-region LDOS, and legacy streamed CheFSI.
 - ``chebfd_gpu``: Pieper-style high-degree batched GPU Chebyshev Filter
-  Diagonalization (ChebFD) for converged multi-million-atom interior eigenstates,
+  Diagonalization (ChebFD) for interior eigenstates,
   optical transition dipoles, and 3D localization metrics (IPR / xi).
 - ``kubo_optical_gpu``: strictly 4-vector TBPM linear-response Kubo-Greenwood
   optical conductivity Re sigma_xx(omega) and absorption alpha(hbar*omega).

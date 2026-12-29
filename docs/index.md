@@ -1,4 +1,4 @@
-# Kane3D 2.6.1rc2
+# Kane3D 2.6.1rc3
 
 Kane3D models electronic states in semiconductor nanostructures and charge transport through arrays of quantum dots. This release includes an eight-band continuum solver, an atomistic tight-binding solver and a reduced transport model. Each uses a different basis and a different physical input.
 

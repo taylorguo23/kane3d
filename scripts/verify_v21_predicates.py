@@ -1371,7 +1371,7 @@ def verify_p10(outputs_dir: Path) -> Dict[str, Any]:
     checks.append(
         _check(
             "release_v21_gate_linter_and_zero_embargo",
-            ver in ("2.1.0", "2.3.0", "2.4.0", "2.6.0", "2.6.1rc2") and has_v21_sh and has_linter and len(embargo_hits) == 0,
+            ver in ("2.1.0", "2.3.0", "2.4.0", "2.6.0", "2.6.1rc2", "2.6.1rc3") and has_v21_sh and has_linter and len(embargo_hits) == 0,
             {
                 "version": ver,
                 "verify_release_v21_sh": has_v21_sh,

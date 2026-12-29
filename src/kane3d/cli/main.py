@@ -384,7 +384,13 @@ def _print_run_summary(summary: Dict[str, Any]) -> None:
 def _cmd_run(args: argparse.Namespace) -> int:
     from kane3d.schema.spec import SimulationSpec
 
-    spec = SimulationSpec.from_file(args.spec)
+    import yaml
+
+    try:
+        spec = SimulationSpec.from_file(args.spec)
+    except (OSError, TypeError, ValueError, yaml.YAMLError) as exc:
+        print(f"Invalid simulation specification: {exc}", file=sys.stderr)
+        return 2
     summary = _execute_simulation(spec, out_dir=args.out)
     _print_run_summary(summary)
     return 0 if summary["gate_report"]["passed"] else 1
@@ -798,7 +804,7 @@ def build_parser() -> argparse.ArgumentParser:
     from . import legacy
     sub = parser.add_subparsers(dest="command", required=True)
     for name in (*legacy.COMMANDS, "v1"):
-        description = "Run a Python script with v1" if name == "v1" else "Run the original v1 command"
+        description = "Run a script or simulation with v1" if name == "v1" else "Run the original v1 command"
         sub.add_parser(name, help=description + " (separate v1 installation)")
 
     export = sub.add_parser("export-handoff", help="Validate and export an atom-to-pixel v1 JSON/NPZ bundle.")

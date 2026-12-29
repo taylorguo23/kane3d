@@ -472,7 +472,7 @@ def test_hgte_stoichiometric_interband_recovery_trap_rejection_and_n12_bracketin
 @pytest.mark.loop2
 @pytest.mark.skipif(
     not _run_slow_n12_hgte(),
-    reason="Full n=12 3-geometry HgTe ChebFD takes ~15 min on CPU (~10s on GPU); set KANE3D_RUN_SLOW_N12=1 to force on CPU.",
+    reason="Full n=12 three-geometry HgTe ChebFD requires a GPU or KANE3D_RUN_SLOW_N12=1 for CPU execution.",
 )
 def test_hgte_n12_full_chebfd_three_benchmarks_exact() -> None:
     """Full n=12 ChebFD verification (<1e-5 eV) on HgTe 6.0nm, HgTe/CdTe 4.5+0.65nm, & HgTe QDSL 5.4nm."""

@@ -40,7 +40,7 @@ function MemoryWallChart({ scalingData }) {
         <div>
           <h3 className="chart-title">Memory Wall: Pruned c128 CSR vs. kane3d B=4 Block-Sparse</h3>
           <p className="chart-sub">
-            Verified NVIDIA A100-SXM4-40GB (`39.494 GiB`) scaling across n=64 to n=320 (262.14M box-equiv atoms)
+            v2.1.0 archive · NVIDIA A100-SXM4-40GB, n=64 to n=320 (262.14M box-equivalent atoms)
           </p>
         </div>
         <span className="tag tag-teal">Log10 GiB</span>
@@ -375,7 +375,7 @@ export default function BenchmarksTab({ peerComparison, benchmarks }) {
     <div>
       <div className="page-intro">
         <div>
-          <h1 className="page-heading">Peer Comparison &amp; Verified v2.1.0 Benchmarks</h1>
+          <h1 className="page-heading">Peer Comparison &amp; Archived v2.1.0 Benchmarks</h1>
           <p className="page-lead">
             Candid engineering comparison of kane3d v2.1.0 against eleven established tight-binding, empirical pseudopotential, and k.p software packages, followed by interactive single-GPU memory and convergence charts from archived JSON benchmark logs.
           </p>

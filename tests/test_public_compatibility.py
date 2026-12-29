@@ -100,3 +100,70 @@ def test_reject_misconfigured_runtime(tmp_path, monkeypatch, capfd):
     (mod / "__init__.py").write_text('__version__ = "2.0.0"', encoding="utf8")
     assert main(["energy-diagram"]) != 0
     assert "Expected a separate Kane3D" in capfd.readouterr().err
+
+
+def test_legacy_nulls_default_without_changing_false():
+    from kane3d.schema.spec import SimulationSpec
+    defaults = SimulationSpec.from_dict({})
+    raw = dict.fromkeys(defaults.to_dict())
+    assert SimulationSpec.from_dict(raw) == defaults
+    assert not SimulationSpec.from_dict({"compute_optics": False}).compute_optics
+    with pytest.raises(ValueError, match="two energies"):
+        SimulationSpec.from_dict({"solver": {"e_window_eV": [0.1]}})
+
+
+def test_legacy_geometry_needs_explicit_v1(isolated, tmp_path, capfd):
+    path = tmp_path / "old spec.json"
+    path.write_text('{"geometry":{"neck_mode":"epitaxial_contact"}}', encoding="utf8")
+    assert main(["run", str(path)]) == 2
+    err = capfd.readouterr().err
+    assert "v1 --run" in err and "Traceback" not in err
+    assert main(["v1", "--run", str(path), "--out", "old output"]) == 13
+    assert capfd.readouterr().out.strip() == repr(["run", str(path), "--out", "old output"])
+
+
+def test_spawned_v1_worker_has_memory_query(isolated, tmp_path):
+    script = tmp_path / "workers.py"
+    script.write_text(
+        "import multiprocessing as mp\n"
+        "def worker():\n"
+        "    import kane3d, resource\n"
+        "    assert kane3d.__version__ == '1.0.0'\n"
+        "    assert resource.getrusage(resource.RUSAGE_SELF).ru_maxrss > 0\n"
+        "if __name__ == '__main__':\n"
+        "    child = mp.get_context('spawn').Process(target=worker)\n"
+        "    child.start()\n"
+        "    child.join(30)\n"
+        "    if child.is_alive():\n"
+        "        child.terminate()\n"
+        "        child.join()\n"
+        "    assert child.exitcode == 0\n", encoding="utf8")
+    assert main(["v1", str(script)]) == 0
+
+
+@pytest.mark.parametrize("runtime_error", [False, True])
+def test_gpu_inventory_does_not_override_runtime(monkeypatch, runtime_error):
+    import kane3d.system.hardware_governor as gov
+
+    def runtime():
+        if runtime_error:
+            raise RuntimeError("CUDA unavailable")
+        return ()
+
+    monkeypatch.setattr(gov, "_detect_gpus_cupy", runtime)
+    monkeypatch.setattr(gov, "_detect_gpus_nvidia_smi", lambda: gov._parse_nvidia_smi_csv(
+        "0, GPU, 10000, 9000, 8.0"))
+    gov._detect_gpus.cache_clear()
+    try:
+        assert not probe_compute_device().is_gpu
+        assert probe_compute_device("cuda:0").device_id == "cpu"
+    finally:
+        gov._detect_gpus.cache_clear()
+
+
+def test_studio_separates_archive_from_current_performance():
+    from kane3d.web.studio_server import build_studio_catalog
+    data = build_studio_catalog()
+    assert data["archived_benchmark_version"] == "2.1.0"
+    assert data["version"] == kane3d.__version__
+    assert "unverified" in data["peer_comparison"][0]["max_verified_scale"]

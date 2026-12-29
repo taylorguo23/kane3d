@@ -774,7 +774,7 @@ export function generateProceduralScene(presetId, overrides = {}) {
       source: "offline_procedural",
       preset_id: preset.id,
       title: preset.title,
-      subtitle: `Central ${(params.trap_dot_scale ?? 1.38).toFixed(2)}x Trap QD | 16.78M-Atom ChebFD Verified`,
+      subtitle: `Central ${(params.trap_dot_scale ?? 1.38).toFixed(2)}x Trap QD`,
       material: preset.material,
       lattice: preset.lattice,
       basis: preset.basis,

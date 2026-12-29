@@ -1,6 +1,6 @@
-# Migrating from Kane3D 1.0.0 to 2.6.1rc2
+# Migrating from Kane3D 1.0.0 to 2.6.1rc3
 
-The local branch `release/kane3d-2.6.1` follows a separate development line. Keep the [public 1.0.0 checkout](https://github.com/taylorguo23/kane3d/tree/84ac8463e5d1d2410fcfc3f1623b430d25c18d7f) in its own environment for existing studies. Install the 2.6.1rc2 wheel in a fresh environment and run `python -m kane3d --version` before porting scripts. Both versions use the same package and command names.
+Kane3D 2.6.1rc3 follows a separate development line. Keep the [public 1.0.0 checkout](https://github.com/taylorguo23/kane3d/tree/84ac8463e5d1d2410fcfc3f1623b430d25c18d7f) in its own environment for existing studies. Install the 2.6.1rc3 wheel in a fresh environment and run `python -m kane3d --version` before porting scripts. Both versions use the same package and command names.
 
 ## Command line
 
@@ -16,7 +16,7 @@ The new commands cover different tasks from the three v1 commands. Check inputs 
 
 ## Optional v1 installation
 
-Use an activated virtual environment with the 2.6.1rc2 wheel. Install the public 1.0.0 wheel into a separate directory under its prefix. These commands work in PowerShell and Bash. Use an empty target and a trusted copy of the [public baseline](https://github.com/taylorguo23/kane3d/commit/84ac8463e5d1d2410fcfc3f1623b430d25c18d7f).
+Use an activated virtual environment with the 2.6.1rc3 wheel. Install the public 1.0.0 wheel into a separate directory under its prefix. These commands work in PowerShell and Bash. Use an empty target and a trusted copy of the [public baseline](https://github.com/taylorguo23/kane3d/commit/84ac8463e5d1d2410fcfc3f1623b430d25c18d7f).
 
 ~~~console
 python -m pip install --no-deps --target "$(python -c 'import sys;print(sys.prefix)')/kane3d-v1" ./kane3d-1.0.0-py3-none-any.whl
@@ -24,11 +24,18 @@ python -m kane3d predict-superlattice --help
 python -m kane3d energy-diagram --help
 python -m kane3d audit-literature --input literature_20_extracted.json --json
 python -m kane3d v1 existing_script.py
+python -m kane3d v1 --run existing_spec.json --out runs/legacy
 ~~~
 
 Alternatively set `KANE3D_V1_ROOT` to the absolute path of the trusted v1 checkout's `src` directory. The three forwarded commands and the script runner use the original 1.0.0 package in a child interpreter with the current environment's dependencies. Normal v2 imports never load that tree. On Windows the child uses psutil for the peak-memory query that v1 makes through the Unix resource module. The launcher checks the path and package version. Verify the wheel digest separately.
 
 Pass the original input files to v1, including the literature dataset. Relative paths resolve from your working directory. Use a fresh output directory and report the producer version as 1.0.0 for these workflows. The script runner isolates Python imports and ignores PYTHONPATH. Install optional dependencies in the current environment. This is a compatibility path for trusted Python scripts, not a sandbox.
+
+## Existing simulation files and devices
+
+The v2 reader uses v1 defaults for top-level JSON or YAML nulls, including enabled optics. For a file with `geometry.neck_mode` use `python -m kane3d v1 --run existing_spec.json`. The v2 command exits with code 2 so a legacy geometry cannot silently change. Use the pinned v1 checkout for commit provenance. When using a companion wheel, record its SHA-256 separately because v1 can report the enclosing checkout's Git revision.
+
+Device selection uses the CUDA devices visible to CuPy. A driver inventory alone cannot enable a GPU. GPUDeviceInfo uses `total_mib` and `free_mib` in MiB. For v2 profiles use `profile.is_gpu` and `dataclasses.asdict(profile)`. Use the companion for scripts that need the old device schema.
 
 ## Python imports
 
@@ -39,7 +46,7 @@ from kane3d.schema.crystal_contract import RealizedCrystalSpec
 from kane3d.solvers.cqd_superlattice_transport import SuperlatticeQualitySpec
 ```
 
-The inventories compare v1 package `__all__` lists with the 2.6.1rc2 wheel. The first two lists group former package exports by their original modules. All 33 direct imports were checked. Matching names do not guarantee identical results.
+The inventories compare v1 package `__all__` lists with the 2.6.1rc3 wheel. The first two lists group former package exports by their original modules. All 33 direct imports were checked. Matching names do not guarantee identical results.
 
 <details>
 <summary>33 names restored in both namespaces</summary>

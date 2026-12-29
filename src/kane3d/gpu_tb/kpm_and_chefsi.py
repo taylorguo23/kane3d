@@ -1,8 +1,7 @@
 """Matrix-free Chebyshev KPM (Mode A) and Column-Streamed CheFSI (Mode B-CheFSI).
 
-Built on top of the ``MatrixFreeZincblendeStencil`` protocol to support
->100-million-atom atomistic tight-binding calculations on a single 22.5 GiB
-GPU (e.g. NVIDIA L4) or multi-core CPU:
+Uses the ``MatrixFreeZincblendeStencil`` protocol for atomistic tight-binding
+calculations on a GPU or multi-core CPU.
 
 - **Mode A (`compute_kpm_dos`)**: Strictly 2-vector in-place Chebyshev
   recurrence (``v_old = 2 H_s v_cur - v_old; swap(v_old, v_cur)``) with the
@@ -11,15 +10,13 @@ GPU (e.g. NVIDIA L4) or multi-core CPU:
   Jackson kernel damping (Weiße et al., RMP 78, 275, 2006), unit-modulus
   Hutchinson random phase vectors generated in VRAM-bounded slabs, optional
   core/wall ``site_mask`` LDOS projection, and automatic gap estimation.
-  Fits 101.2M atoms in ``15.1 GiB`` VRAM and 134.2M atoms in ``20.0 GiB``
-  VRAM in ``complex64``.
+  The two ``complex64`` state vectors alone require 16 bytes per basis state.
 - **Mode B-CheFSI (`solve_chefsi_streamed`)**: Column-streamed Chebyshev-
   Filtered Subspace Iteration using a Jackson-damped bandpass Chebyshev
   filter evaluated one column at a time on GPU while keeping the subspace
-  columns in host RAM. When ``3 * vec_bytes > 0.85 * free_vram`` (e.g. 101.2M
-  atoms at ``7.54 GiB``/vector on 1x L4), automatically streams
-  ``y_acc += c_m * v_cur`` into host RAM via ``128 MiB`` pinned staging slabs
-  so GPU VRAM stays at ``~15.3 GiB``. Performs two-pass Modified Gram-Schmidt
+  columns in host RAM. When ``3 * vec_bytes > 0.85 * free_vram``, the solver
+  streams ``y_acc += c_m * v_cur`` into host RAM via ``128 MiB`` pinned staging
+  slabs. Performs two-pass Modified Gram-Schmidt
   orthonormalization, column-by-column Rayleigh-Ritz projection
   ``H_sub = Q^H (H Q)``, exact Krylov-Bogoliubov ghost-free interior state
   selection, and exact original-``H`` residual verification

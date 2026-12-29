@@ -79,14 +79,14 @@ PEER_COMPARISON_TOOLS: Tuple[Dict[str, Any], ...] = (
             "Stoichiometric ChebFD, 4-vec Kubo, Hutch++ KB, O(sqrt(M)) adjoints, Wannier-patch/q-LoRA/3D Poisson/blind QTT"
         ),
         "target_hardware": "Single GPU (T4 / L4 / A100) + CPU workstation",
-        "max_verified_scale": "262.1M box / 134.2M active ZB atoms; 119.4M ABX3 CsPbBr3; 16.78M active ChebFD; 10,164 gated QDs",
+        "max_verified_scale": "GPU scaling remains unverified for this release",
         "benefits": (
-            "Eliminates 3D k·p fermion doubling (<0.0005% outer-k at M=8); 38x-48x VRAM compression over CSR; "
+            "Eliminates 3D k·p fermion doubling (<0.0005% outer-k at M=8); matrix-free stencils; "
             "19 DOI-verified cards across 3 crystal families; automated 3-loop verification & SHA-256 bundles"
         ),
         "shortcomings": (
             "Structured regular-grid stencils target zincblende, rocksalt, and cubic Pm-3m lattices; "
-            "Keating VFF atomic relaxation runs on CPU at small-to-medium n rather than 10^8-atom GPU scale"
+            "Keating VFF atomic relaxation runs on CPU at small-to-medium n"
         ),
         "license": "MIT",
         "doi": "https://github.com/taylorguo23/kane3d",
@@ -387,6 +387,7 @@ def build_studio_catalog(*, force_refresh: bool = False) -> Dict[str, Any]:
         payload = {
             "schema_version": "kane3d.studio_catalog.v1",
             "version": kane3d.__version__,
+            "archived_benchmark_version": "2.1.0",
             "scene_schema_version": SCENE_SCHEMA_VERSION,
             "presets": list(PRESET_SYSTEMS),
             "materials": materials,

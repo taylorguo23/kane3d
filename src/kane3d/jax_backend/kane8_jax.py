@@ -988,8 +988,8 @@ def solve_k_path_jax_vmap(
         Whether to include Dresselhaus BIA ``B_{8v}^+``.
     precision : {"c128", "c64_ritz128", "c64"}, default "c128"
         - ``"c128"``: full ``complex128`` assembly + ``safe_eigh`` (fully differentiable).
-        - ``"c64_ritz128"``: GPU-turbo ``complex64`` eigensolve + 1-step ``complex128``
-          Rayleigh-Ritz polish (~1e-12 eV eigenvalue accuracy at ~2-4x GPU speedup).
+        - ``"c64_ritz128"``: ``complex64`` eigensolve followed by one ``complex128``
+          Rayleigh-Ritz refinement step.
         - ``"c64"``: pure ``complex64`` + ``safe_eigh``.
     num_bands : int, optional
         If provided, return ``num_bands`` bands around ``sigma_eV`` (or centered at

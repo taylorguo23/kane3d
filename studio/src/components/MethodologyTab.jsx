@@ -30,7 +30,7 @@ export default function MethodologyTab({ methodologyTracks }) {
         <div>
           <h1 className="page-heading">Methodology Scheme: kane3d v2.1.0 vs. Conventional Engines</h1>
           <p className="page-lead">
-            Architectural contrast between four classical semiconductor simulation bottlenecks and the two-track zero-CSR GPU plus LLM-inspired multiscale pipeline in kane3d. Select any block in the schematic to inspect its governing operator equation and verified A100/L4/T4 metrics.
+            Select a block to inspect the operator equation and archived v2.1.0 results for the A100, L4 and T4.
           </p>
         </div>
         <div className="page-stats-strip">
@@ -60,7 +60,7 @@ export default function MethodologyTab({ methodologyTracks }) {
             Architectural Triptych: Continuum 8-Band PW, Zero-CSR B=4 Block-Sparse Stencils, and Track B Multiscale Downfolding
           </span>
           <span className="mono" style={{ fontSize: 11.5, color: "var(--ink-muted)" }}>
-            Verified live on NVIDIA A100-40GB, L4 (22 GiB), and Tesla T4 (14.6 GiB)
+            v2.1.0 archive · NVIDIA A100-40GB, L4 (22 GiB) and Tesla T4 (14.6 GiB)
           </span>
         </figcaption>
       </figure>
@@ -251,7 +251,7 @@ export default function MethodologyTab({ methodologyTracks }) {
                   </span>
                 </div>
                 <div className="mini-kv">
-                  <span className="mini-k">Measured Single-GPU Speedup &amp; Parity</span>
+                  <span className="mini-k">Archived v2.1.0 measurements</span>
                   <span className="mini-v">{selectedNode.speedup}</span>
                 </div>
                 <div className="mini-kv" style={{ paddingTop: 10, borderTop: "1px solid var(--border)" }}>

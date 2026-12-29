@@ -1,13 +1,13 @@
-# Install and verify Kane3D 2.6.1rc2
+# Install and verify Kane3D 2.6.1rc3
 
 Use Python 3.11 or newer. The candidate is distributed as a local wheel and source archive. Start in the folder containing the wheel. Verify its SHA-256 against the supplied release manifest.
 
 ## Windows PowerShell
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\kane3d-2.6.1rc2-py3-none-any.whl
+Get-FileHash -Algorithm SHA256 .\kane3d-2.6.1rc3-py3-none-any.whl
 py -3.12 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install .\kane3d-2.6.1rc2-py3-none-any.whl
+.\.venv\Scripts\python.exe -m pip install .\kane3d-2.6.1rc3-py3-none-any.whl
 .\.venv\Scripts\python.exe -m pip check
 .\.venv\Scripts\python.exe -m kane3d --version
 ```
@@ -17,15 +17,15 @@ The examples below use `python` for this environment's interpreter. On Windows y
 ## Linux and WSL
 
 ```bash
-sha256sum kane3d-2.6.1rc2-py3-none-any.whl
+sha256sum kane3d-2.6.1rc3-py3-none-any.whl
 python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install ./kane3d-2.6.1rc2-py3-none-any.whl
+python -m pip install ./kane3d-2.6.1rc3-py3-none-any.whl
 python -m pip check
 python -m kane3d --version
 ```
 
-The command should identify `2.6.1rc2`. Use a separate environment when testing an installation from the source archive.
+The command should identify `2.6.1rc3`. Use a separate environment when testing an installation from the source archive.
 
 ## Source tests
 

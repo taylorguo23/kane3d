@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "kane3d"
-version = "2.6.1rc2"
+version = "2.6.1rc3"
 description = "Three-dimensional Kane and atomistic tight-binding solvers for quantum dots, with matched disorder transport and reproducible optical and numerical benchmarks."
 readme = "README.md"
 requires-python = ">=3.11"

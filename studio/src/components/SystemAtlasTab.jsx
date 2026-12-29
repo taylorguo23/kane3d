@@ -30,7 +30,7 @@ export default function SystemAtlasTab({ presets, onOpenInStudio }) {
           </div>
           <div className="stat-pair">
             <span className="stat-pair-val">262.14M</span>
-            <span className="stat-pair-lbl">Max Box-Equiv Atoms (1 GPU)</span>
+            <span className="stat-pair-lbl">v2.1.0 Box-Equivalent Atoms</span>
           </div>
           <div className="stat-pair">
             <span className="stat-pair-val">532</span>
@@ -52,13 +52,13 @@ export default function SystemAtlasTab({ presets, onOpenInStudio }) {
             <div>
               <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 6 }}>
                 <span className="tag tag-teal">Track A1 / A3</span>
-                <span className="tag">n=320: 262.14M Box Atoms</span>
+                <span className="tag">v2.1.0 · n=320 · 262.14M Box Atoms</span>
               </div>
               <h3 className="atlas-card-title" style={{ marginBottom: 4 }}>
                 3D Colloidal Quantum Dot Supercrystal &amp; Core/Shell Assembly
               </h3>
               <p style={{ margin: 0, fontSize: 13, color: "var(--ink-secondary)", maxWidth: "60ch" }}>
-                Vacuum-pored HgTe/CdTe and true 2-anion CdSe/ZnS supercrystals solved with B=4 block-sparse void skipping (62.4% VRAM saving) and int8 analytic Eshelby radial strain in 15.31 GiB on a single A100-40GB.
+                The v2.1.0 HgTe/CdTe film benchmark used B=4 block-sparse void skipping and int8 analytic Eshelby radial strain. Peak memory reached 15.31 GiB on an A100-40GB.
               </p>
             </div>
             <button
@@ -83,7 +83,7 @@ export default function SystemAtlasTab({ presets, onOpenInStudio }) {
               <div>
                 <div style={{ display: "flex", gap: 6, marginBottom: 4 }}>
                   <span className="tag tag-teal">Cubic Pm-3m</span>
-                  <span className="tag">119.44M ABX3 Atoms</span>
+                  <span className="tag">v2.1.0 · 119.44M ABX3 Atoms</span>
                 </div>
                 <h3 className="atlas-card-title" style={{ fontSize: 14 }}>
                   CsPbBr3 Corner-Sharing [PbBr6] Octahedral Nanocubes

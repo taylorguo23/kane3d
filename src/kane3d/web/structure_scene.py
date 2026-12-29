@@ -1494,6 +1494,8 @@ def _pack_scene_payload(
     center_A, bounding_radius_A = _center_and_radius(positions_A, cell_vectors_A)
 
     card_out = dict(physics_card)
+    if card_out.get("verified_benchmark"):
+        card_out["archived_benchmark_version"] = "2.1.0"
     card_out.setdefault("species_counts", sp_counts)
     card_out.setdefault("strain_summary", _strain_summary(strain_pct))
 
@@ -2541,7 +2543,7 @@ def build_parametric_scene(
                 "kane3d_2vec_gib": _sig6(kane_gib),
                 "memory_compression_x": round(comp_x, 2),
                 "vram_saving_pct": float(macro_blocks["vram_saving_pct"]),
-                "recommended_solver": "MatrixFreePerovskiteStencil (B=4 block-sparse GPU KPM, scales to 119.4M ABX3)",
+                "recommended_solver": "MatrixFreePerovskiteStencil (B=4 block-sparse GPU KPM)",
                 "solver_notes": (
                     f"Exact B=4 block-sparse table skips {macro_blocks['n_void_blocks']}/{macro_blocks['n_total_blocks']} "
                     f"empty pore blocks in VRAM and CUDA warps."
@@ -2659,12 +2661,12 @@ def build_parametric_scene(
             title = f"Trap-QD Supercrystal ({trap_scale:.2f}x trap in {n_dots}x{n_dots}x{n_dots} {pair})"
             subtitle = (
                 f"{n_trap_atoms:,} trap-core atoms inside {mask.n_active_atoms:,} active film atoms; "
-                f"verified 93.7% hole / 74.3% electron trap localization"
+                f"central trap with scale factor {trap_scale:.2f}"
             )
-            rec_solver = "GPU-resident c128 Rayleigh-Ritz ChebFD (scales to 16.78M active atoms / 167.8M orbitals)"
+            rec_solver = "GPU-resident c128 Rayleigh-Ritz ChebFD"
             notes = (
                 f"Trap QD center at {[round(v, 1) for v in (mask.trap_center_A or (0, 0, 0))]} A; "
-                f"verified scale-invariant 93.7% hole vs 74.3% electron trap-core localization across 3^3..16^3 films."
+                "The v2.1.0 archive reports 93.7% hole and 74.3% electron trap-core localization."
             )
         else:
             title = f"Disordered {n_dots}x{n_dots}x{n_dots} {pair} CQD Film (sigma={100*sigma:.0f}%, p={neck_prob:.2f})"
@@ -2672,11 +2674,11 @@ def build_parametric_scene(
                 f"{mask.n_active_atoms:,} active / {mask.n_atoms:,} box atoms; "
                 f"B={bs} void skipping + int8 analytic Eshelby strain"
             )
-            rec_solver = "BlockSparseZincblendeStencil + SRAM KPM + 4-Vector Kubo (scales to 262.1M box atoms)"
+            rec_solver = "BlockSparseZincblendeStencil + SRAM KPM + 4-Vector Kubo"
             notes = (
                 f"Open necks: {mask.metadata['n_necks_open']}/{mask.metadata['n_necks_total']} "
                 f"({100*mask.metadata['percolation_fraction']:.1f}%); "
-                f"block-sparse VRAM saving = {st_rep['vram_saving_pct']:.1f}%."
+                f"estimated block-sparse state-vector memory saving = {st_rep['vram_saving_pct']:.1f}%."
             )
 
         return _pack_scene_payload(
@@ -3996,6 +3998,7 @@ def run_fast_preview_simulation(scene_or_params: Mapping[str, Any]) -> Dict[str,
         "memory_scaling_table": memory_table,
         "verified_benchmark": physics_card.get("verified_benchmark")
         or _match_verified_benchmark(preset_id, material),
+        "archived_benchmark_version": "2.1.0",
         "archived_reference_points": matched_points,
     }
 

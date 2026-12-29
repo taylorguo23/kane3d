@@ -1,6 +1,7 @@
 """Declarative configuration schema for kane3d simulations (YAML / JSON)."""
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass, field, asdict
 import json
 from pathlib import Path
@@ -73,10 +74,23 @@ class SimulationSpec:
 
     @classmethod
     def from_dict(cls, raw: Dict[str, Any]) -> "SimulationSpec":
+        if not isinstance(raw, Mapping):
+            raise ValueError("SimulationSpec must be a mapping.")
+        # Top-level nulls in v1 JSON/YAML select the documented defaults.
+        raw = {k: v for k, v in raw.items() if v is not None}
+        for section in ("geometry", "solver"):
+            if not isinstance(raw.get(section, {}), Mapping):
+                raise ValueError(f"SimulationSpec.{section} must be a mapping.")
         geom_raw = raw.get("geometry", {})
+        if "neck_mode" in geom_raw:
+            raise ValueError("geometry.neck_mode requires v1. Use kane3d v1 --run SPEC "
+                             "with the separate v1 installation. See docs/migration.md.")
         solv_raw = dict(raw.get("solver", {}))
-        if "e_window_eV" in solv_raw and isinstance(solv_raw["e_window_eV"], list):
-            solv_raw["e_window_eV"] = tuple(float(v) for v in solv_raw["e_window_eV"])
+        if "e_window_eV" in solv_raw:
+            window = solv_raw["e_window_eV"]
+            if not isinstance(window, (list, tuple)) or len(window) != 2:
+                raise ValueError("e_window_eV must contain two energies.")
+            solv_raw["e_window_eV"] = tuple(float(v) for v in window)
         if "compute_device" in solv_raw:
             solv_raw["compute_device"] = normalize_device_request(solv_raw["compute_device"])
         return cls(

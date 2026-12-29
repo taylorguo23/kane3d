@@ -182,6 +182,9 @@ export default function App() {
       </header>
 
       <main className="studio-main">
+        <p className="page-lead" style={{ maxWidth: "none", marginBottom: 12 }}>
+          GPU benchmarks come from the v2.1.0 archive. GPU performance and scaling remain unverified for this release.
+        </p>
         {activeTab === "studio" && (
           <StudioTab
             presets={catalog.presets}

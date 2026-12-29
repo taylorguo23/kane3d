@@ -2,6 +2,12 @@
 
 All notable changes to `kane3d` are documented here.
 
+## 2.6.1rc3
+
+- Preserve v1 defaults for null fields and provide an explicit v1 path for legacy simulation files.
+- Make the Windows memory query available to spawned v1 solver workers.
+- Require a visible CuPy runtime for GPU selection. Separate historical Studio benchmarks from current capabilities.
+
 ## 2.6.1rc2
 
 - Restore 33 package exports, the Studio port check and legacy device arguments.

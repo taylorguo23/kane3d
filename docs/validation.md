@@ -17,7 +17,7 @@ The eight-band periodic HgTe/CdTe calculation, ten-orbital HgTe neck and four-va
 Use a clean Python environment with the [documented prerequisites](installation.md). From the repository root install the wheel and the optional development dependencies. Run the supplied verifier with a trusted digest and a fresh output directory.
 
 ```console
-python scripts/verify_kane3d.py kane3d-2.6.1rc2-py3-none-any.whl WHEEL_SHA256 --out runs/verify
+python scripts/verify_kane3d.py kane3d-2.6.1rc3-py3-none-any.whl WHEEL_SHA256 --out runs/verify
 ```
 
 Use the complete source checkout for the test suite. Linux with a C++ compiler and a CUDA host exercise different paths. Keep the per-host pytest reports. A skipped test contributes no evidence until the same test ID passes on a suitable host. Use the release manifest to check the expected number of tests. A partial report needs reconciliation across hosts using the verified test IDs. The repository includes CPU references for the compact stencil and four optional native CUDA tests.

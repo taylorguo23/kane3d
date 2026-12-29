@@ -515,7 +515,7 @@ def test_colab_notebook_contract_and_overlay_packaging(tmp_path: Path) -> None:
     # The installed-wheel example is safe on a local kernel and a user's
     # existing Colab session. A separate scoped guard owns CLI allocations.
     for required_snippet in (
-        "kane3d-2.6.1rc2-py3-none-any.whl", "expected_sha256", "installed_wheel(",
+        "kane3d-2.6.1rc3-py3-none-any.whl", "expected_sha256", "installed_wheel(",
         "sha256(wheel.read_bytes())", "run_screen(", "stop_after=2",
         "continued[\"reused\"] == 2", "write_example(", "matched_inputs_sha256",
         "Kane3D-paired-results.zip",

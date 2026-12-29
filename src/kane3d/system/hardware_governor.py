@@ -171,15 +171,12 @@ def _detect_gpus_nvidia_smi() -> Tuple[GPUDeviceInfo, ...]:
 
 @functools.lru_cache(maxsize=1)
 def _detect_gpus() -> Tuple[GPUDeviceInfo, ...]:
-    """Detect CUDA GPUs once per process; any failure yields an empty tuple."""
-    for detector in (_detect_gpus_cupy, _detect_gpus_nvidia_smi):
-        try:
-            gpus = detector()
-        except Exception:
-            continue
-        if gpus:
-            return gpus
-    return ()
+    """Only expose devices the solver can address in this CUDA runtime."""
+    # Physical nvidia-smi ordinals may be hidden or remapped by CUDA.
+    try:
+        return _detect_gpus_cupy()
+    except Exception:
+        return ()
 
 
 @functools.lru_cache(maxsize=1)

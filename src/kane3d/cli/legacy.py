@@ -14,18 +14,10 @@ _BOOT = """
 import runpy, sys
 from pathlib import Path
 root = Path(sys.argv.pop(1))
+shim = sys.argv.pop(1)
 if sys.platform == "win32":
-    # Published v1 imports resource at module load. Its three callers only
-    # request the current process peak RSS, expressed in Linux KiB.
-    import psutil, types
-    resource = types.ModuleType("resource")
-    resource.RUSAGE_SELF = 0
-    def peak_rss(who):
-        if who != resource.RUSAGE_SELF:
-            raise ValueError("Only current-process memory is available")
-        return types.SimpleNamespace(ru_maxrss=psutil.Process().memory_info().peak_wset / 1024)
-    resource.getrusage = peak_rss
-    sys.modules["resource"] = resource
+    # Spawned workers inherit sys.path but start with an empty module cache.
+    sys.path.insert(0, shim)
 sys.path.insert(0, str(root))
 import kane3d
 if (Path(kane3d.__file__).resolve() != root / 'kane3d' / '__init__.py'
@@ -44,7 +36,7 @@ else:
 def run(argv):
     """Forward raw arguments, output streams and return status to v1."""
     if argv[0] == "v1" and (len(argv) == 1 or argv[1] in ("-h", "--help")):
-        print("usage: kane3d v1 SCRIPT.py [ARG ...]\nRun a Python script with the separate Kane3D 1.0.0 package.")
+        print("usage: kane3d v1 SCRIPT.py [ARG ...]\n       kane3d v1 --run SPEC [--out DIR]\nRun a script or simulation with the separate Kane3D 1.0.0 package.")
         return 0 if len(argv) > 1 else 2
     root = Path(os.environ.get("KANE3D_V1_ROOT", Path(sys.prefix) / "kane3d-v1"))
     if not root.is_absolute() or not (root / "kane3d" / "__init__.py").is_file():
@@ -52,5 +44,8 @@ def run(argv):
               f"{Path(sys.prefix) / 'kane3d-v1'} or set KANE3D_V1_ROOT to the absolute "
               "directory containing its kane3d package. See docs/migration.md.", file=sys.stderr)
         return 2
-    return subprocess.run([sys.executable, "-I", "-B", "-X", "utf8", "-c", _BOOT, str(root.resolve()), *argv],
+    if list(argv[:2]) == ["v1", "--run"]:
+        argv = ["run", *argv[2:]]
+    shim = Path(__file__).resolve().with_name("_v1_windows")
+    return subprocess.run([sys.executable, "-I", "-B", "-X", "utf8", "-c", _BOOT, str(root.resolve()), str(shim), *argv],
                           check=False).returncode
