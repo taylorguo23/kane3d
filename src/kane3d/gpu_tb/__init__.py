@@ -1,4 +1,4 @@
-"""Matrix-free GPU atomistic tight-binding engine (>100 million atoms on 1 GPU).
+"""Matrix-free GPU atomistic tight-binding engine.
 
 Unifies zero-CSR, zero-inv_k algorithms on the native primitive-FCC layout
 ``(2*nx, 2*ny, nz, 2, local_dim)`` for Zincblende (4-NN tetrahedral) and
@@ -11,11 +11,11 @@ superlattices:
 - ``stencil_rocksalt_cuda``: matching 1-bit/2-bit rocksalt (PbS/PbSe/PbTe)
   6-NN (+ optional 12 2nd-NN) GPU stencil with octahedral passivation.
 - ``qd_geometries``: O(1)-RAM slice-by-slice builders for single vacuum/shell
-  QDs, periodic necked QDSLs, and disordered 100M+ atom CQD supercrystals.
+  QDs, periodic necked QDSLs, and disordered CQD supercrystals.
 - ``kpm_and_chefsi``: tight Lanczos spectral bounds, fused float64 Jackson KPM
   DOS, simultaneous multi-region LDOS, and legacy streamed CheFSI.
 - ``chebfd_gpu``: Pieper-style high-degree batched GPU Chebyshev Filter
-  Diagonalization (ChebFD) for converged multi-million-atom interior eigenstates,
+  Diagonalization (ChebFD) for interior eigenstates,
   optical transition dipoles, and 3D localization metrics (IPR / xi).
 - ``kubo_optical_gpu``: strictly 4-vector TBPM linear-response Kubo-Greenwood
   optical conductivity Re sigma_xx(omega) and absorption alpha(hbar*omega).
@@ -30,6 +30,9 @@ __all__ = [
     "MatrixFreePerovskiteStencil",
     "recommended_rocksalt_passivation",
     "BlockSparseZincblendeStencil",
+    "BlockSparseRocksaltStencil",
+    "build_block_sparse_rocksalt_cuda_source",
+    "resolve_rocksalt_block_size",
     "quantize_vff_bond_strains",
     "eshelby_spherical_core_shell_strain",
     "analytic_eshelby_core_shell_strain",
@@ -46,15 +49,8 @@ __all__ = [
     "estimate_spectral_bounds_lanczos",
     "estimate_dos_gap",
     "estimate_core_ldos_gap",
-    "pos_kb2_kernel",
-    "pos_kb2_effective_sigma_eV",
     "compute_kpm_dos",
     "compute_kpm_multiregion_ldos",
-    "CSRMatrixFreeStencilAdapter",
-    "RegionProjectedLDOSResult",
-    "compute_region_projected_ldos",
-    "reconstruct_exact_eigenpair_region_ldos",
-    "extract_locked_ldos_onset_gap",
     "solve_chefsi_streamed",
     "solve_chebfd",
     "find_qd_band_edges_stoichiometric",
@@ -104,6 +100,13 @@ def __getattr__(name: str):
         from kane3d.gpu_tb import block_sparse_stencil
         return getattr(block_sparse_stencil, name)
     if name in (
+        "BlockSparseRocksaltStencil",
+        "build_block_sparse_rocksalt_cuda_source",
+        "resolve_rocksalt_block_size",
+    ):
+        from kane3d.gpu_tb import block_sparse_rocksalt_stencil
+        return getattr(block_sparse_rocksalt_stencil, name)
+    if name in (
         "QDMaskResult",
         "PerovskiteMaskResult",
         "build_single_qd_mask",
@@ -119,15 +122,8 @@ def __getattr__(name: str):
         "estimate_spectral_bounds_lanczos",
         "estimate_dos_gap",
         "estimate_core_ldos_gap",
-        "pos_kb2_kernel",
-        "pos_kb2_effective_sigma_eV",
         "compute_kpm_dos",
         "compute_kpm_multiregion_ldos",
-        "CSRMatrixFreeStencilAdapter",
-        "RegionProjectedLDOSResult",
-        "compute_region_projected_ldos",
-        "reconstruct_exact_eigenpair_region_ldos",
-        "extract_locked_ldos_onset_gap",
         "solve_chefsi_streamed",
     ):
         from kane3d.gpu_tb import kpm_and_chefsi

@@ -502,6 +502,9 @@ def test_kubo_bastin_dc_exact_dense_parity_and_gpu_shim(monkeypatch: pytest.Monk
 
     # (D) GPU mock-shim path matches CPU T=0 exact dense parity
     mock_cp = _MockCuPy()
+    # A native rocksalt run can have populated real-valued CuPy kernels.
+    # They operate on device pointers and cannot consume this NumPy shim.
+    monkeypatch.setattr("kane3d.gpu_tb.kpm_and_chefsi._CUPY_KERNELS", {})
     monkeypatch.setattr("kane3d.gpu_tb.kpm_and_chefsi._try_import_cupy", lambda: mock_cp)
     monkeypatch.setattr("kane3d.gpu_tb.kubo_hutchpp._try_import_cupy", lambda: mock_cp)
     stencil_gpu = _DenseStencil(H, Vx, has_gpu=True)

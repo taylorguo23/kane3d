@@ -1,0 +1,241 @@
+\section{Spurious-Free 3D Plane-Wave 8-Band Kane Solver and Matrix-Free FFT-Bulk Preconditioning}
+\label{sec:pw_kane8}
+
+The continuum core of \texttt{kane3d} solves the three-dimensional 8-band Kane $\mathbf{k}\cdot\mathbf{p}$ envelope problem for periodic heterostructures, superlattices, and embedded nanocrystals. Its modules are \texttt{kane3d.\allowbreak hamiltonians.\allowbreak kane8\_\allowbreak pw}, \texttt{kane3d.\allowbreak mechanics.\allowbreak elasticity}, \texttt{kane3d.\allowbreak mechanics.\allowbreak pikus\_\allowbreak bir}, and \texttt{kane3d.\allowbreak solvers.\allowbreak pw\_\allowbreak mffft\_\allowbreak gpu}. All quantities use $\mathrm{nm}$ for length, $\mathrm{nm}^{-1}$ for wavevector, and $\mathrm{eV}$ for energy, taking $\hbar^2/(2 m_0) = 0.0380998212\,\mathrm{eV}\cdot\mathrm{nm}^2$.
+
+\subsection{Fermion doubling in collocated finite differences and spherical plane waves}
+\label{sec:pw_fermion_doubling}
+
+Collocated finite-difference (FD) discretizations of first-order $\mathbf{k}\cdot\mathbf{p}$ Hamiltonians suffer from lattice fermion doubling. Consider a uniform Cartesian grid with spacing $h = a / N_g$ along a cubic supercell edge $a$. Acting on a plane wave $e^{i k_\alpha x_\alpha}$ with $k_\alpha \in (-\pi/h, \pi/h]$, the second-order central difference $D_\alpha^{\mathrm{c}} f_m = (f_{m+1} - f_{m-1}) / (2 h)$ replaces the continuum momentum operator $\hat{k}_\alpha = -i \partial_\alpha$ by the discrete symbol
+\begin{equation}
+\label{eq:fd_symbol}
+\tilde{k}_\alpha^{\mathrm{FD}}(k_\alpha) = \frac{\sin(k_\alpha h)}{h},
+\qquad
+\frac{\partial \tilde{k}_\alpha^{\mathrm{FD}}}{\partial k_\alpha} = \cos(k_\alpha h).
+\end{equation}
+The discrete symbol vanishes both at the zone center $k_\alpha = 0$ and at the Nyquist boundary $k_\alpha = \pi / h$, and its slope changes sign for $|k_\alpha| > \pi / (2 h)$.
+
+In the 8-band Kane Hamiltonian, the linear interband coupling $P \hat{k}_\alpha$ couples the $S$-like $\Gamma_6$ states to the $P$-like $\Gamma_8$ and $\Gamma_7$ states. At the seven nonzero Brillouin-zone Nyquist corners $\mathbf{k}_{\mathrm{Nyq}} \in \{0, \pi / h\}^3 \setminus \{\mathbf{0}\}$, where the envelope alternates sign on adjacent grid nodes as $(-1)^{m_\alpha}$, Eq.~\eqref{eq:fd_symbol} gives $P \tilde{k}_\alpha^{\mathrm{FD}}(\mathbf{k}_{\mathrm{Nyq}}) = 0$. Any mixed-derivative discretization of the form $D_i^{\mathrm{c}} A_{ij}(\mathbf{r}) D_j^{\mathrm{c}}$ vanishes at those same corners because $\sin(k_i h)\sin(k_j h) = 0$. Losing the first-order $S$-$P$ level repulsion at $\mathbf{k}_{\mathrm{Nyq}}$ folds spurious zero-curvature branches into the fundamental energy gap, even when the underlying continuum parameters strictly satisfy the Vep\v{r}ek-Steiger-Witzigmann ellipticity criteria \cite{Veprek2007}. Legacy collocated 3D FD8 discretizations exhibit Nyquist-band spurious weights exceeding $99\%$ in HgTe/CdTe superlattices.
+
+\texttt{PlaneWaveKane8} eliminates collocated fermion doubling identically by expanding the 8-component envelope spinor $\boldsymbol{\psi}_{\mathbf{k}}(\mathbf{r})$ in a spherical Fourier plane-wave basis,
+\begin{equation}
+\label{eq:pw_basis}
+\boldsymbol{\psi}_{\mathbf{k}}(\mathbf{r})
+= \frac{1}{\sqrt{V}} \sum_{\mathbf{G} \in \mathcal{B}_M} \mathbf{c}_{\mathbf{G}} \, e^{i (\mathbf{k} + \mathbf{G}) \cdot \mathbf{r}},
+\qquad
+\mathcal{B}_M = \left\{ \mathbf{G} = \frac{2\pi}{a}\mathbf{n} \;\middle|\; \mathbf{n} \in \mathbb{Z}^3,\; |\mathbf{n}| \le M \right\},
+\end{equation}
+where $V = a^3$ is the supercell volume and $N_{\mathrm{PW}} = |\mathcal{B}_M|$ yields a total Hilbert-space dimension $\dim = 8 N_{\mathrm{PW}}$. For planar quantum wells (\texttt{basis\_\allowbreak mode="1d\_\allowbreak z"}), $\mathcal{B}_M$ restricts automatically to the $2 M + 1$ axial vectors $\mathbf{n} = (0, 0, n_z)$ with $|n_z| \le M$. In the plane-wave basis, $\hat{k}_\alpha$ acts diagonally as exact multiplication by $q_\alpha = k_\alpha + G_\alpha$. Because $q_\alpha$ is strictly linear and monotone across $\mathcal{B}_M$, no extraneous zeros exist at high momentum and fermion doubling cannot occur.
+
+Before matrix assembly, \texttt{PlaneWaveKane8} invokes \texttt{check\_\allowbreak ellipticity} on both endpoint materials to rule out continuum wing-band instabilities \cite{Veprek2007}. The check verifies nonnegative conduction curvature ($1 + 2 F \ge 0$), positive axial and diagonal Luttinger margins ($\gamma_1 - 2\gamma_2 > 0$, $\gamma_1 + 2\gamma_2 > 0$, $\gamma_1 - 2\gamma_3 > 0$), and computes the minimum eigenvalue of the $9\times 9$ Cartesian Burt-Foreman coercivity matrix. Every solved eigenstate is also audited by \texttt{high\_\allowbreak k\_\allowbreak weights}, which reports both the outer-shell plane-wave probability ($|\mathbf{n}| > M - 0.5$) and the equivalent FD-Nyquist probability ($|q_\alpha| \ge 3\pi / (4 h)$).
+
+\subsection{Burt-Foreman operator ordering, bulk inversion asymmetry, and analytic velocity}
+\label{sec:pw_burt_foreman}
+
+\texttt{kane3d} works in the Novik 8-band $|J, m_J\rangle$ basis \cite{Novik2005},
+\begin{equation}
+\label{eq:novik_basis}
+\Bigl(
+|\Gamma_6,+\tfrac{1}{2}\rangle,\;
+|\Gamma_6,-\tfrac{1}{2}\rangle,\;
+|\Gamma_8,+\tfrac{3}{2}\rangle,\;
+|\Gamma_8,+\tfrac{1}{2}\rangle,\;
+|\Gamma_8,-\tfrac{1}{2}\rangle,\;
+|\Gamma_8,-\tfrac{3}{2}\rangle,\;
+|\Gamma_7,+\tfrac{1}{2}\rangle,\;
+|\Gamma_7,-\tfrac{1}{2}\rangle
+\Bigr).
+\end{equation}
+The constant $8\times 8$ unitary matrix $U$ (\texttt{U\_\allowbreak CART\_\allowbreak TO\_\allowbreak NOVIK}) maps Eq.~\eqref{eq:novik_basis} from the Cartesian spin-orbital basis $\{|S\rangle, |X\rangle, |Y\rangle, |Z\rangle\} \otimes \{\uparrow, \downarrow\}$. Position-dependent material parameters enter the heterogeneous differential Hamiltonian in exact Hermitian Burt-Foreman form \cite{Burt1992,Foreman1993},
+\begin{equation}
+\label{eq:bf_operator}
+\hat{H}(\mathbf{r})
+= V(\mathbf{r})
++ \sum_{j=1}^{3} \Bigl[ \hat{k}_j L_{\mathrm{left},j}(\mathbf{r}) + L_{\mathrm{right},j}(\mathbf{r}) \hat{k}_j \Bigr]
++ \sum_{i,j=1}^{3} \hat{k}_i A_{ij}(\mathbf{r}) \hat{k}_j
++ H_{\mathrm{PB}}(\mathbf{r}),
+\end{equation}
+where $V^\dagger = V$, $L_{\mathrm{left},j}^\dagger = L_{\mathrm{right},j}$, and $A_{ij}^\dagger = A_{ji}$. Each $8\times 8$ tensor is constructed in the Cartesian basis and rotated into Eq.~\eqref{eq:novik_basis} by $O_{\mathrm{Novik}} = U^\dagger O_{\mathrm{cart}} U$:
+\begin{enumerate}
+\item \textit{Band-edge potential $V$.} The diagonal potential in Eq.~\eqref{eq:novik_basis} has entries $E_c = E_v + E_g$ on the two $\Gamma_6$ states, $E_v$ on the four $\Gamma_8$ states, and $E_v - \Delta_{\mathrm{SO}}$ on the two $\Gamma_7$ states.
+\item \textit{Asymmetric first-order $S$-$P$ Kane coupling.} With $P(\mathbf{r}) = \sqrt{(\hbar^2/2m_0) E_p(\mathbf{r})}$, Burt-Foreman ordering assigns $H_{S,P_j} = P(\mathbf{r}) \hat{k}_j$ to $L_{\mathrm{right},j}$ and its Hermitian adjoint $H_{P_j,S} = \hat{k}_j P(\mathbf{r})$ to $L_{\mathrm{left},j}$. Setting \texttt{ordering="symmetric"} replaces both with $\frac{1}{2}(L_{\mathrm{left},j} + L_{\mathrm{right},j})$ for regression parity against symmetric codes.
+\item \textit{Diagonal kinetic terms ($i = j$).} The conduction diagonal is $A_c = (\hbar^2/2m_0)(1 + 2 F)$. The Cartesian valence diagonals equal $L = -\frac{\hbar^2}{2m_0}(\gamma_1 + 4\gamma_2)$ on $P_i$ and $M = -\frac{\hbar^2}{2m_0}(\gamma_1 - 2\gamma_2)$ on $P_\alpha$ for $\alpha \neq i$.
+\item \textit{Valence mixed-derivative split and $\kappa$ interface commutators ($i \neq j$).} The Cartesian off-diagonal valence blocks obey
+\begin{equation}
+\label{eq:bf_nplus_nminus}
+A_{ij}^{\mathrm{cart}}[P_i, P_j] = N_+,
+\qquad
+A_{ij}^{\mathrm{cart}}[P_j, P_i] = N_-,
+\end{equation}
+where
+\begin{equation}
+\label{eq:bf_kappa_split}
+N_+ + N_- = N = -6\frac{\hbar^2}{2m_0}\gamma_3,
+\qquad
+N_+ - N_- = -2\frac{\hbar^2}{2m_0}(3\kappa + 1).
+\end{equation}
+If a material card omits $\kappa$, \texttt{Kane8Material} defaults to the Roth ($H_2 = 0$) relation $\kappa_{\mathrm{Roth}} = \gamma_3 - \frac{1}{3}\gamma_1 + \frac{2}{3}\gamma_2 - \frac{2}{3}$. Summing the $(i, j)$ and $(j, i)$ contributions on the $(P_i, P_j)$ element separates the symmetric Luttinger term from the asymmetric Burt-Foreman interface commutator,
+\begin{align}
+\label{eq:bf_commutator}
+\hat{k}_i N_+(\mathbf{r}) \hat{k}_j + \hat{k}_j N_-(\mathbf{r}) \hat{k}_i
+&= \frac{1}{2}\Bigl(\hat{k}_i N(\mathbf{r}) \hat{k}_j + \hat{k}_j N(\mathbf{r}) \hat{k}_i\Bigr) \nonumber\\
+&\quad - 3\frac{\hbar^2}{2m_0}\Bigl(\hat{k}_i \kappa(\mathbf{r}) \hat{k}_j - \hat{k}_j \kappa(\mathbf{r}) \hat{k}_i\Bigr).
+\end{align}
+The constant $+1$ in Eq.~\eqref{eq:bf_kappa_split} cancels identically in the commutator, while the $\kappa(\mathbf{r})$ commutator vanishes in homogeneous bulk and contributes only where $\nabla\kappa(\mathbf{r}) \neq \mathbf{0}$ at heterointerfaces.
+\item \textit{Bulk inversion asymmetry (BIA).} When \texttt{include\_\allowbreak bia=True}, zincblende Dresselhaus coupling adds $H_{S, P_\gamma} = i B_{8v}^+ k_\alpha k_\beta$ for cyclic $(\alpha, \beta, \gamma)$. It splits symmetrically as $\frac{i}{2} B_{8v}^+$ across $A_{\alpha\beta}^{\mathrm{cart}}[S, P_\gamma]$ and $A_{\beta\alpha}^{\mathrm{cart}}[S, P_\gamma]$, with conjugate $-\frac{i}{2} B_{8v}^+$ on $[P_\gamma, S]$, preserving $A_{ij}^\dagger = A_{ji}$.
+\end{enumerate}
+
+For a binary heterostructure with composition field $x(\mathbf{r}) \in [0, 1]$ and cell mean $\bar{x}$, each tensor interpolates linearly as $O(\mathbf{r}) = O_c + x(\mathbf{r})\,\Delta O$ with $\Delta O = O_w - O_c$. Setting $\mathbf{q}_a = \mathbf{k} + \mathbf{G}_a$, the exact plane-wave matrix block between $\mathbf{G}_a$ and $\mathbf{G}_b$ is
+\begin{align}
+\label{eq:pw_matrix_block}
+H_{\mathbf{G}_a, \mathbf{G}_b}(\mathbf{k})
+&= \delta_{\mathbf{G}_a, \mathbf{G}_b} H_{\mathrm{core}}(\mathbf{q}_a)
++ \tilde{H}_{\mathrm{PB}}(\mathbf{G}_a - \mathbf{G}_b) \nonumber\\
+&\quad + \tilde{x}(\mathbf{G}_a - \mathbf{G}_b)
+\left[
+\Delta V
++ \sum_{j=1}^{3}\bigl(q_{a,j}\Delta L_{\mathrm{left},j} + q_{b,j}\Delta L_{\mathrm{right},j}\bigr)
++ \sum_{i,j=1}^{3} q_{a,i} q_{b,j} \Delta A_{ij}
+\right],
+\end{align}
+where $\tilde{x}(\Delta\mathbf{G})$ is the cell-centered Fourier coefficient of $x(\mathbf{r})$. \texttt{PlaneWaveKane8} prunes identically zero channels among the 16 $\Delta$-tensors before contracting Eq.~\eqref{eq:pw_matrix_block} via BLAS3 \texttt{tensordot}. Differentiating Eq.~\eqref{eq:pw_matrix_block} directly with respect to Cartesian $k_\mu$ yields the exact analytic velocity operator $\hbar\hat{v}_\mu = \partial\hat{H}/\partial k_\mu$ in $\mathrm{eV}\cdot\mathrm{nm}$ (\texttt{velocity\_\allowbreak matrices}),
+\begin{align}
+\label{eq:velocity_op}
+\left(\frac{\partial H}{\partial k_\mu}\right)_{\mathbf{G}_a, \mathbf{G}_b}
+&= \delta_{\mathbf{G}_a, \mathbf{G}_b}
+\left[L_{c,\mu}^{\mathrm{tot}} + \sum_{j=1}^{3} q_{a,j}\bigl(A_{c,\mu j} + A_{c,j\mu}\bigr)\right] \nonumber\\
+&\quad + \tilde{x}(\mathbf{G}_a - \mathbf{G}_b)
+\left[\Delta L_\mu^{\mathrm{tot}} + \sum_{i=1}^{3} q_{a,i}\Delta A_{i\mu} + \sum_{j=1}^{3} q_{b,j}\Delta A_{\mu j}\right],
+\end{align}
+where $L_\mu^{\mathrm{tot}} = L_{\mathrm{left},\mu} + L_{\mathrm{right},\mu}$ and $H_{\mathrm{PB}}$ drops out because it is independent of $\mathbf{k}$. Equation~\eqref{eq:velocity_op} captures Burt-Foreman ordering and BIA contributions without finite-difference truncation error.
+
+\subsection{3D FFT Khachaturyan-Eshelby elasticity and Pikus-Bir strain coupling}
+\label{sec:pw_strain}
+
+Coherent lattice-mismatch strain is computed on the $N_g^3$ real-space grid by \texttt{solve\_\allowbreak 3d\_\allowbreak eshelby\_\allowbreak strain} using anisotropic cubic Khachaturyan-Eshelby elasticity \cite{Khachaturyan1983}. Given Voigt-averaged cubic stiffness constants $(C_{11}, C_{12}, C_{44})$ and mean lattice parameter $\bar{a} = (1 - \bar{x}) a_{\mathrm{core}} + \bar{x} a_{\mathrm{wall}}$, the dilatational lattice-mismatch eigenstrain is
+\begin{equation}
+\label{eq:eigenstrain}
+\epsilon_{ij}^*(\mathbf{r}) = \epsilon_0(\mathbf{r})\,\delta_{ij},
+\qquad
+\epsilon_0(\mathbf{r}) = \epsilon_m \bigl(x(\mathbf{r}) - \bar{x}\bigr),
+\qquad
+\epsilon_m = \frac{a_{\mathrm{wall}} - a_{\mathrm{core}}}{\bar{a}}.
+\end{equation}
+Mechanical equilibrium $\partial_j \sigma_{ij} = 0$ with $\sigma_{ij} = C_{ijkl}(\epsilon_{kl}^{\mathrm{tot}} - \epsilon_{kl}^*)$ and tensor shear convention $\epsilon_{ij} = \frac{1}{2}(\partial_i u_j + \partial_j u_i)$ (so $\sigma_{xy} = 2 C_{44}\epsilon_{xy}$) transforms in Fourier space into an independent $3\times 3$ linear system at each nonzero wavevector $\mathbf{k} \neq \mathbf{0}$. Defining the unit direction $\hat{\mathbf{k}} = \mathbf{k} / |\mathbf{k}|$ and the cubic Christoffel acoustic tensor
+\begin{equation}
+\label{eq:christoffel}
+\Omega_{ij}(\hat{\mathbf{k}})
+= C_{44}\,\delta_{ij}
++ (C_{12} + C_{44})\hat{k}_i \hat{k}_j
++ (C_{11} - C_{12} - 2 C_{44})\hat{k}_i^2 \delta_{ij},
+\end{equation}
+the solver evaluates $\Omega(\hat{\mathbf{k}})\,\mathbf{w}(\hat{\mathbf{k}}) = \hat{\mathbf{k}}$ in a single batched $3\times 3$ solve and obtains the elastic strain tensor
+\begin{equation}
+\label{eq:eshelby_strain}
+\tilde{\epsilon}_{mn}^{\mathrm{el}}(\mathbf{k})
+= \frac{1}{2}(C_{11} + 2 C_{12})\,\tilde{\epsilon}_0(\mathbf{k})\bigl(\hat{k}_m w_n + \hat{k}_n w_m\bigr)
+- \tilde{\epsilon}_0(\mathbf{k})\,\delta_{mn},
+\qquad \mathbf{k} \neq \mathbf{0}.
+\end{equation}
+On even grid lengths, the unpaired Nyquist frequency is zeroed in \texttt{\_\allowbreak spectral\_\allowbreak wavevectors} so that $\mathbf{k}(-\mathbf{n} \bmod N_g) = -\mathbf{k}(\mathbf{n})$ holds everywhere. This eliminates imaginary leakage upon inverse FFT and drives the relative mechanical equilibrium residual $\|\nabla \cdot \boldsymbol{\sigma}\|_2 / \|\nabla \cdot \boldsymbol{\sigma}^*\|_2$ to machine precision ($\sim 10^{-15}$) in $O(N_g^3 \log N_g)$ operations. Two macroscopic ($\mathbf{G} = \mathbf{0}$) boundary conditions are implemented: \texttt{eshelby\_\allowbreak 3d} imposes zero macroscopic stress for a free-standing periodic superlattice, whereas \texttt{epitaxial\_\allowbreak 001} clamps the in-plane lattice to the barrier substrate ($\bar{\epsilon}_{xx} = \bar{\epsilon}_{yy} = \epsilon_m (1 - \bar{x})$) with traction-free normal stress $\bar{\sigma}_{zz} = 0$, giving $\bar{\epsilon}_{zz} = -(2 C_{12}/C_{11})\bar{\epsilon}_{xx}$.
+
+The elastic strain field couples to the 8-band Hamiltonian through the Pikus-Bir strain potential in the Novik basis \cite{Novik2005} (\texttt{kane3d.\allowbreak mechanics.\allowbreak pikus\_\allowbreak bir}). With locally interpolated deformation potentials $a_c(\mathbf{r})$, $a_v(\mathbf{r})$, $b(\mathbf{r})$, and $d(\mathbf{r})$, the spin-diagonal Cartesian matrix elements are
+\begin{align}
+\label{eq:pikus_bir}
+H_{SS}^{\mathrm{PB}} &= a_c (\epsilon_{xx} + \epsilon_{yy} + \epsilon_{zz}), \nonumber\\
+H_{XX}^{\mathrm{PB}} &= (a_v + 2 b)\epsilon_{xx} + (a_v - b)(\epsilon_{yy} + \epsilon_{zz}), \nonumber\\
+H_{XY}^{\mathrm{PB}} &= \sqrt{3}\, d\,\epsilon_{xy},
+\end{align}
+with cyclic permutations for $YY$, $ZZ$, $XZ$, and $YZ$. Unitary rotation gives $H_{\mathrm{PB}} = U^\dagger H_{\mathrm{PB}}^{\mathrm{cart}} U$. Because $U$ is position-independent, \texttt{strain\_\allowbreak fourier\_\allowbreak coeffs} transforms only the 7 real Cartesian scalar fields in Eq.~\eqref{eq:pikus_bir} and rotates solely at the active Miller vectors, cutting FFT memory by $18\times$ relative to transforming the full $8\times 8$ complex tensor field.
+
+\subsection{Plane-wave eigensolver hierarchy and GPU matrix-free FFT-bulk preconditioning}
+\label{sec:pw_solvers}
+
+As the plane-wave cutoff $M$ grows, the basis size scales as $N_{\mathrm{PW}} \approx \frac{4\pi}{3} M^3$, causing dense diagonalization to hit an $O(N_{\mathrm{PW}}^3)$ compute wall and an $O(N_{\mathrm{PW}}^2)$ memory wall (Table~\ref{tab:pw_scaling}). \texttt{kane3d} provides a two-tier solver hierarchy spanning desktop sweeps up to high-cutoff 3D GPU calculations beyond $\dim > 16{,}000$.
+
+\begin{table}[t]
+\centering
+\caption{Scaling of the spherical 3D plane-wave 8-band Kane basis with cutoff $M$, showing exact plane-wave count $N_{\mathrm{PW}}$, matrix dimension $\dim = 8 N_{\mathrm{PW}}$, alias-free 3D FFT grid edge $L_{\mathrm{FFT}} = \text{next\_fast\_len}(4M + 1)$, dense \texttt{complex128} matrix footprint, and the $O(N_{\mathrm{PW}})$ bulk-block preconditioner footprint $P(z)$ in \texttt{complex128} (halved in \texttt{complex64}).}
+\label{tab:pw_scaling}
+\noindent\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}rrrrrr@{}}
+\toprule
+Cutoff $M$ & $N_{\mathrm{PW}}$ & $\dim = 8 N_{\mathrm{PW}}$ & $L_{\mathrm{FFT}}$ & Dense $H$ (\texttt{c128}) & Bulk $P(z)$ (\texttt{c128}) \\
+\midrule
+3 &   123 &    984 & 14 &   14.8 MiB &  123.0 KiB \\
+4 &   257 &  2,056 & 18 &   64.5 MiB &  257.0 KiB \\
+5 &   515 &  4,120 & 21 &  259.0 MiB &  515.0 KiB \\
+6 &   925 &  7,400 & 25 &  835.6 MiB &  925.0 KiB \\
+7 & 1,419 & 11,352 & 30 & 1,966.4 MiB & 1,419.0 KiB \\
+8 & 2,109 & 16,872 & 33 & 4,343.6 MiB & 2,109.0 KiB \\
+9 & 3,071 & 24,568 & 40 & 9,210.0 MiB & 3,071.0 KiB \\
+\bottomrule
+\end{tabular}%
+}%
+\end{table}
+
+\paragraph{Mixed-precision dense \texttt{c64\_\allowbreak ritz128}.}
+For moderate cutoffs ($M \le 6$), \texttt{solve\_\allowbreak pw\_\allowbreak dense\_\allowbreak k} accelerates dense LAPACK diagonalization via mixed-precision refinement. The routine casts the assembled Hermitian matrix to \texttt{complex64}, extracts the target energy window (or full spectrum) using LAPACK \texttt{cheevr}, orthonormalizes the extracted vectors $Q$ in \texttt{complex128} via reduced QR, and executes a single \texttt{complex128} Rayleigh-Ritz projection: $H Q$ is formed against the exact \texttt{complex128} matrix, the small projected matrix $T = \frac{1}{2}(Q^\dagger H Q + (Q^\dagger H Q)^\dagger)$ is diagonalized as $T U = U \Lambda$, and the polished eigenpairs $(\Lambda, Q U)$ are returned together with exact residuals $\|H \mathbf{v}_i - E_i \mathbf{v}_i\|_2$. This recovers $\sim 10^{-13}\,\mathrm{eV}$ eigenvalue accuracy at roughly $2.5\times$ lower runtime than full \texttt{complex128} \texttt{zheevr}.
+
+\paragraph{GPU matrix-free 3D-FFT (\texttt{MF-FFT}) and bulk-block preconditioning.}
+To scale past the dense $O(N^3)$ wall at $M = 7, 8, 9$ ($\dim = 11{,}352$ to $24{,}568$) with zero dense matrix allocation, \texttt{GpuMFFFT\allowbreak Kane8Operator} splits the plane-wave Hamiltonian into its exact spatial-mean bulk part and its zero-mean heterostructure and strain fluctuations,
+\begin{equation}
+\label{eq:mffft_split}
+H(\mathbf{k}) = H_{\mathrm{bulk}}(\mathbf{k}) + \Delta H(\mathbf{k}),
+\qquad
+H_{\mathrm{bulk}}(\mathbf{k}) = \bigoplus_{\mathbf{G} \in \mathcal{B}_M} \Bigl[ H_{\bar{x}}(\mathbf{k} + \mathbf{G}) + \tilde{H}_{\mathrm{PB}}(\mathbf{0}) \Bigr].
+\end{equation}
+The diagonal $8\times 8$ blocks $H_{\mathrm{bulk}}$ act in $O(N_{\mathrm{PW}})$ operations. To evaluate $\Delta H(\mathbf{k})\boldsymbol{\psi}$ without assembling the $N_{\mathrm{PW}} \times N_{\mathrm{PW}}$ convolution matrix, the operator forms four $8\times 8$ channel blocks per plane wave $\mathbf{q}_b = \mathbf{k} + \mathbf{G}_b$,
+\begin{equation}
+\label{eq:mffft_channels}
+B_0(\mathbf{q}_b) = \Delta V + \sum_{j=1}^{3} q_{b,j}\Delta L_{\mathrm{right},j},
+\qquad
+B_i(\mathbf{q}_b) = \Delta L_{\mathrm{left},i} + \sum_{j=1}^{3} q_{b,j}\Delta A_{ij} \quad (i = 1, 2, 3),
+\end{equation}
+stacked into a single $(N_{\mathrm{PW}}, 32, 8)$ tensor. Multiplying $\boldsymbol{\chi} = B \boldsymbol{\psi}$ produces 32 heterostructure channels per plane wave. When 3D Pikus-Bir strain is active, the 8 local spinor components $\boldsymbol{\psi}$ are appended, packing all 40 channels into one batched inverse 3D FFT on an alias-free cubic grid of edge $L_{\mathrm{FFT}} = \text{next\_fast\_len}(4 M + 1)$ (required because $|\mathbf{n}_a - \mathbf{n}_b|_\infty \le 2 M$). In real space, channels $0$ to $31$ are multiplied pointwise by $\delta x(\mathbf{r}) = x(\mathbf{r}) - \bar{x}$, while the 8 strain channels undergo batched $8\times 8$ real-space contractions $\Delta H_{\mathrm{PB}}(\mathbf{r})\boldsymbol{\psi}(\mathbf{r})$ that accumulate directly into channels $0$ to $7$. One 32-channel forward 3D FFT returns $\mathbf{g} = (\mathbf{g}_0, \mathbf{g}_1, \mathbf{g}_2, \mathbf{g}_3)$ at the active Miller indices, and the final accumulation adds $\mathbf{g}_0 + q_x \mathbf{g}_1 + q_y \mathbf{g}_2 + q_z \mathbf{g}_3$ to $H_{\mathrm{bulk}}\boldsymbol{\psi}$. The full matrix-vector product scales as $O(N_{\mathrm{PW}} + L_{\mathrm{FFT}}^3 \log L_{\mathrm{FFT}})$ and agrees with explicit matrix assembly to $< 10^{-13}$ in \texttt{complex128}.
+
+For any complex spectral shift $z \in \mathbb{C}$, the exact bulk-block preconditioner is
+\begin{equation}
+\label{eq:pw_bulk_precond}
+P(z) = \bigl(H_{\mathrm{bulk}}(\mathbf{k}) - z I\bigr)^{-1}
+= \bigoplus_{\mathbf{G} \in \mathcal{B}_M} \Bigl[ H_{\bar{x}}(\mathbf{k} + \mathbf{G}) + \tilde{H}_{\mathrm{PB}}(\mathbf{0}) - z I_8 \Bigr]^{-1}.
+\end{equation}
+Applying $P(z)$ requires zero FFTs and only $N_{\mathrm{PW}}$ independent $8\times 8$ inversions ($1.4$ to $2.1\,\mathrm{MiB}$ in \texttt{complex128} at $M = 7, 8$; Table~\ref{tab:pw_scaling}), with singular slices safeguarded by $-i 10^{-10} I_8$. Because $H_{\mathrm{bulk}}$ is Hermitian, conjugate shifts obey the exact symmetry
+\begin{equation}
+\label{eq:precond_conj}
+P(z^*) = P(z)^\dagger,
+\end{equation}
+which cuts preconditioner inversions in half during complex-contour integration.
+
+Two matrix-free eigensolvers use \texttt{GpuMFFFT\allowbreak Kane8Operator} on CuPy GPUs and multi-core CPUs:
+\begin{enumerate}
+\item \textit{Shift-Invert right-preconditioned GMRES + ARPACK (\texttt{solve\_\allowbreak pw\_\allowbreak mffft\_\allowbreak gpu\_\allowbreak k}).} On GPU, a native restarted right-preconditioned GMRES \cite{SaadSchultz1986} loop with two-pass Classical Gram-Schmidt (CGS2) runs inside device VRAM with zero host-device transfers of length-$\dim$ vectors during the Krylov cycle, leaving only the small Hessenberg and Givens scalars in \texttt{complex128} on host. ARPACK \texttt{eigsh} calls this shift-invert action around target energy $\sigma$, followed by an exact \texttt{complex128} Rayleigh-Ritz polish. Single-vector Lanczos can occasionally miss partners of exact 2-fold Kramers or 4-fold cubic $O_h$ multiplets at the band cutoff. An automatic deflated shift-invert probe,
+\begin{equation}
+\label{eq:deflated_probe}
+T_{\mathrm{def}} = (I - Q Q^\dagger)(H - \sigma I)^{-1}(I - Q Q^\dagger),
+\end{equation}
+certifies multiplet completeness and recovers any missing partner before returning.
+\item \textit{Certified Polizzi complex-contour FEAST (\texttt{solve\_\allowbreak pw\_\allowbreak mffft\_\allowbreak feast\_\allowbreak gpu\_\allowbreak k}).} To extract all eigenstates inside a prescribed interval $[E_{\min}, E_{\max}]$ with a spectral-count certificate, the FEAST driver places Gauss-Legendre quadrature nodes $z_j$ on the upper semi-ellipse enclosing $[E_{\min}, E_{\max}]$ \cite{Polizzi2009}, mirrors the lower half-plane through Eq.~\eqref{eq:precond_conj}, and solves each conjugate pole pair $(z_j, z_j^*)$ simultaneously across all $2 m_{\mathrm{sub}}$ columns in one batched multi-shift right-preconditioned GMRES call. Subsequent contour iterations warm-start each linear system from the previous Ritz pairs via $\mathbf{x}_0 = \mathbf{q}_c / (E_{\mathrm{Ritz},c} - z)$, tighten GMRES tolerances progressively, and finish with exact \texttt{complex128} Rayleigh-Ritz polishing.
+\end{enumerate}
+
+\subsection{Differentiable JAX backend and physical observables}
+\label{sec:pw_jax_observables}
+
+Inverse design of 3D nanostructures requires exact gradients of bandgaps, orbital characters, and optical matrix elements with respect to geometric or compositional design variables. \texttt{kane3d.\allowbreak jax\_\allowbreak backend.\allowbreak kane8\_\allowbreak jax} mirrors the entire continuum pipeline in pure JAX: differentiable 3D Khachaturyan-Eshelby FFT elasticity, 7-channel Pikus-Bir strain rotation, Burt-Foreman and BIA plane-wave assembly, and \texttt{vmap}-batched $k$-path diagonalization in either \texttt{complex128} or mixed-precision \texttt{c64\_\allowbreak ritz128}.
+
+Standard reverse-mode automatic differentiation of Hermitian eigendecomposition divides by $E_j - E_i$, producing \texttt{NaN} or $O(1)$ gradient corruption whenever eigenvalues coincide. In time-reversal-invariant 8-band Kane systems, Kramers doublets and cubic $O_h$ quartets guarantee exact degeneracies at every high-symmetry point. \texttt{safe\_\allowbreak eigh} registers a custom vector-Jacobian product (VJP) that replaces $1 / (E_j - E_i)$ by the degeneracy-masked Lorentzian kernel
+\begin{equation}
+\label{eq:safe_eigh_vjp}
+F_{ij} =
+\begin{cases}
+\dfrac{E_j - E_i}{(E_j - E_i)^2 + \varepsilon^2}, & |E_j - E_i| > \tau_{\mathrm{deg}}, \\[8pt]
+0, & |E_j - E_i| \le \tau_{\mathrm{deg}},
+\end{cases}
+\end{equation}
+with defaults $\tau_{\mathrm{deg}} = 10^{-7}\,\mathrm{eV}$ and $\varepsilon = 10^{-12}\,\mathrm{eV}$. Zeroing $F_{ij}$ inside degenerate subspaces is exact for every gauge-invariant scalar objective, including Kramers-averaged energies, subspace projectors, orbital-character sums, and summed dipole oscillator strengths. End-to-end forward values match the NumPy reference to $2.22 \times 10^{-16}\,\mathrm{eV}$, and reverse-mode gradients match central finite differences to $4.26 \times 10^{-10}$.
+
+Using the plane-wave eigenstates and exact analytic velocity operators from Eq.~\eqref{eq:velocity_op}, the decoupled \texttt{kane3d.\allowbreak observables} and \texttt{kane3d.\allowbreak topology} subpackages evaluate downstream physical and topological quantities directly:
+\begin{itemize}
+\item \textit{Optics and excitons.} The \texttt{optics} module computes $\Gamma_6/\Gamma_8/\Gamma_7$ band-character projections, 3D real-space wavefunction localization, and Kubo-Greenwood polarized optical conductivity $\mathrm{Re}\,\sigma_{\alpha\alpha}(\omega)$ and absorption $\alpha(\omega)$. The \texttt{auger\_\allowbreak and\_\allowbreak exciton} module evaluates the direct reciprocal-space electron-hole Coulomb integral from alias-free 3D FFT densities together with the periodic Madelung shift $\Delta_M = \alpha_M e^2 / (4\pi \varepsilon_0 \varepsilon_{\mathrm{eff}} a)$ ($\alpha_M = 2.8372975$). It also computes soft-confinement Auger Fourier-tail suppression metrics, Hansen-Schmit-Casselman temperature-dependent bandgap sweeps $E_g(x, T)$ \cite{Hansen1982}, and Popescu-Zunger band unfolding.
+\item \textit{Quantum geometry and topology.} The \texttt{quantum\_\allowbreak geometry} module evaluates the multiband Quantum Geometric Tensor $Q_{ab} = g_{ab} - \frac{i}{2}\Omega_{ab}$ via the regularized Kubo sum (verifying $\det g_{ab} - \frac{1}{4}\Omega_{ab}^2 \ge 0$), the Sodemann-Fu Berry curvature dipole, the Circular Photogalvanic Effect (CPGE) injection tensor $\beta_{ab}(\omega)$, Sancho-Rubio semi-infinite slab surface Green's functions, and the 2D/3D Clifford spectral localizer. The \texttt{invariants} module computes SVD-unitarized non-Abelian multiband Wilson loops, Fukui-Hatsugai-Suzuki plaquette Berry curvature and Chern numbers \cite{Fukui2005}, and exact 8-band Kane spatial inversion parities yielding the 3D Fu-Kane-Mele $\mathbb{Z}_2$ invariants $(\nu_0; \nu_1, \nu_2, \nu_3)$ \cite{FuKane2007}.
+\end{itemize}

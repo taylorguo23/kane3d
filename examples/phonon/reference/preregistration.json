@@ -1,0 +1,61 @@
+{
+  "experiment": "Blind to numerical currents, after structural inspection of two-lead Hamiltonian and its poles.",
+  "fixture": "e89d2db36579e7a85eeed38319fb31bdec4b6b24ee18ff78fd90be4d3fb4ad3a",
+  "temperature_K": 112.425,
+  "mu_eV": 0.303602,
+  "bias_V": 0.04221,
+  "lo_eV": 0.0165,
+  "spin": 2,
+  "probes": 0,
+  "polaron_reorg_eV": 0,
+  "model": "Equilibrium bath, Fock only, fixed electrostatics, one local dot projector per oscillator, full dot blocks, no added damping. Factor any exactly disjoint sectors. Complex128 dyson recursion. Exact shifted SCBA with linear zero-padded principal-value convolution, or equivalent subtraction. Test small chain dense direct and PV before 64-state run.",
+  "g_meV": [
+    0,
+    0.5,
+    1,
+    2
+  ],
+  "mesh": "Adaptive panels around poles at g=0. Nonzero m uniform points/LO, extend initial EF ±10 LO window at least 2 LO, double m and test shifted phase. Seek convergence up to available resources; record attempts incl. failures, accept only if all checks pass. May warm-start or accelerate iterations. No inference for unresolved points.",
+  "acceptance": {
+    "unmixed_relative_max": 1e-9,
+    "charge_defect_relative": 1e-7,
+    "energy_and_heat_defects_relative": 1e-7,
+    "charge_scale": "max(|IL|, |IR|)",
+    "power_scale": "|IV|+|QL|+|QR|+|PLO|",
+    "mesh_relative_max": 0.01,
+    "mesh_quantities": [
+      "I_L_A",
+      "P_LO_W"
+    ],
+    "absolute_zero_bounds": {
+      "current_A": 1e-25,
+      "power_W": 1e-27
+    },
+    "equilibrium": "Absolute bounds above plus spectral identity, KMS and detailed balance. Compare g=0 with direct Landauer."
+  },
+  "schema": [
+    "g_meV",
+    "m",
+    "half_window_LO",
+    "phase",
+    "iterations",
+    "residual",
+    "I_L_A",
+    "I_R_A",
+    "J_L_W",
+    "J_R_W",
+    "Q_L_W",
+    "Q_R_W",
+    "IV_W",
+    "P_LO_W",
+    "charge_abs_A",
+    "energy_abs_W",
+    "heat_abs_W",
+    "charge_rel",
+    "energy_rel",
+    "heat_rel",
+    "spectral_rel",
+    "causality_rel",
+    "converged"
+  ]
+}

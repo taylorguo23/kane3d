@@ -1,0 +1,97 @@
+{
+  "gpu": {
+    "name": "NVIDIA L4",
+    "total_vram_gib": 22.034,
+    "free_vram_gib": 21.845,
+    "compute_capability": "8.9",
+    "cupy_version": "14.0.1"
+  },
+  "jax_devices": [
+    "gpu:NVIDIA L4"
+  ],
+  "dense_m7_jax_verified": [
+    {
+      "M": 7,
+      "backend": "jax_dense_eigh",
+      "jax_devices": [
+        "gpu:NVIDIA L4"
+      ],
+      "precision": "c64_ritz128",
+      "sigma_eV": 0.075,
+      "n_pw": 1419,
+      "dim": 11352,
+      "dense_matrix_c128_mib": 1966.4,
+      "compile_plus_first_s": 17.317,
+      "solve_runs": 3,
+      "solve_1k_s_median": 12.041,
+      "solve_1k_s_range": [
+        12.015,
+        12.074
+      ],
+      "vbm_gamma_eV": -0.03342,
+      "cbm_gamma_eV": 0.162327,
+      "eg_gamma_eV": 0.195747,
+      "max_residual_eV": 7.63963830677721e-06,
+      "max_kramers_eV": 7.566919313362064e-12,
+      "max_outer_shell_weight": 2.1706667054074444e-05,
+      "energies_eV": [
+        -0.045914,
+        -0.045914,
+        -0.040552,
+        -0.040552,
+        -0.040552,
+        -0.040552,
+        -0.03342,
+        -0.03342,
+        0.162327,
+        0.162327,
+        0.184222,
+        0.184222,
+        0.184222,
+        0.184222
+      ],
+      "peak_vram_gib": 9.625,
+      "allocator_peak_gib": 9.625,
+      "allocator_limit_gib": 16.527,
+      "allocator_memory_stats": {
+        "num_allocs": 174,
+        "bytes_in_use": 9603584,
+        "peak_bytes_in_use": 10335217408,
+        "largest_alloc_size": 6185665792,
+        "bytes_limit": 17746100224,
+        "bytes_reserved": 0,
+        "peak_bytes_reserved": 0,
+        "largest_free_block_bytes": 8589934592,
+        "pool_bytes": 17718837248,
+        "peak_pool_bytes": 17718837248
+      },
+      "status": "ok"
+    },
+    {
+      "M": 7,
+      "backend": "jax_dense_eigh",
+      "jax_devices": [
+        "gpu:NVIDIA L4"
+      ],
+      "precision": "c128",
+      "sigma_eV": 0.075,
+      "n_pw": 1419,
+      "dim": 11352,
+      "dense_matrix_c128_mib": 1966.4,
+      "allocator_memory_stats": {
+        "num_allocs": 187,
+        "bytes_in_use": 5244160,
+        "peak_bytes_in_use": 10335217408,
+        "largest_alloc_size": 6185665792,
+        "bytes_limit": 17746100224,
+        "bytes_reserved": 0,
+        "peak_bytes_reserved": 0,
+        "largest_free_block_bytes": 8589934592,
+        "pool_bytes": 17718837248,
+        "peak_pool_bytes": 17718837248
+      },
+      "status": "error",
+      "error": "JaxRuntimeError: RESOURCE_EXHAUSTED: Unable to allocate device workspace for syevBatched [executable_name='jit__run_vmap']"
+    }
+  ]
+}

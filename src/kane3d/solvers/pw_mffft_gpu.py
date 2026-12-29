@@ -26,7 +26,6 @@ from __future__ import annotations
 from collections import OrderedDict
 from dataclasses import dataclass, field
 import math
-import os
 import time
 from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
@@ -43,11 +42,8 @@ from kane3d.hamiltonians.kane8_pw import PlaneWaveKane8
 # ---------------------------------------------------------------------------
 
 
-_PW_MFFFT_CUPY_STATUS: Dict[Tuple[int, str, str], Tuple[bool, Optional[str]]] = {}
-
-
 def _try_import_cupy() -> Tuple[Any, Optional[str]]:
-    """Return ``(cupy_module, None)`` if CuPy with a working CUDA device + NVRTC compiler is available."""
+    """Return ``(cupy_module, None)`` if CuPy with a working CUDA device is available."""
     try:
         import cupy as cp  # type: ignore[import-not-found]
     except Exception as exc:
@@ -56,23 +52,8 @@ def _try_import_cupy() -> Tuple[Any, Optional[str]]:
         count = int(cp.cuda.runtime.getDeviceCount())
         if count <= 0:
             return None, "CuPy is installed but no CUDA device was detected."
-        if hasattr(cp, "RawKernel"):
-            cache_key = (
-                id(cp),
-                os.environ.get("CUDA_VISIBLE_DEVICES", ""),
-                os.environ.get("CUDA_PATH", ""),
-            )
-            cached = _PW_MFFFT_CUPY_STATUS.get(cache_key)
-            if cached is None:
-                try:
-                    probe = cp.zeros((1,), dtype=cp.float32)
-                    probe *= 1.0
-                    cached = (True, None)
-                except Exception as exc:
-                    cached = (False, f"CUDA NVRTC compilation unavailable: {exc}")
-                _PW_MFFFT_CUPY_STATUS[cache_key] = cached
-            if not cached[0]:
-                return None, cached[1]
+        # Verify runtime initialization with a tiny allocation
+        _ = cp.zeros((1,), dtype=cp.float32)
     except Exception as exc:
         return None, f"CUDA runtime unavailable: {exc}"
     return cp, None

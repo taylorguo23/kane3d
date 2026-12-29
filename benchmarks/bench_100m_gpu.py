@@ -1,15 +1,11 @@
-"""Colab GPU Campaign A: Predicates P1 & P2 (>100 MILLION ATOMS on 1 GPU!).
+"""Colab GPU Campaign A: Predicates P1 & P2.
 
-Runs on NVIDIA L4 (22.5 GiB) / A100 / H100 and saves verified JSON + plots:
+Target workloads for the CUDA benchmark. KPM skips sizes that exceed free VRAM.
   P1. Exact GPU CUDA bit-packed stencil parity vs AtomisticSKModel CSR on n=4, 10, 22
       across 200_cage, 110_edge, spherical_qd (c64 < 1e-6, c128 < 1e-13).
-  P2. Single-GPU >100 MILLION ATOMS Chebyshev KPM scaling sweep:
-      n=22 (85k atoms) -> n=64 (2.1M) -> n=128 (16.8M) -> n=233 (101.2M atoms, 1.012B dim!)
-      -> n=256 (134.2M atoms, 1.342B dim!)
-      with 5 timed runs per key scale reporting median, range, GB/s (% of peak), peak VRAM,
-      and full converged M_cheb=512 DOS at n=233 (101.2M atoms) + n=256 (134.2M atoms)!
-  P2B. Column-streamed CheFSI eigenstates at n=22 (85k atoms, exact parity vs FFT-VCA)
-      and large-scale CheFSI (n=64 2.1M atoms + n=233 101.2M atoms 2-vec host-slab proof!).
+  P2. Chebyshev KPM scaling sweep at n=22, 64, 128, 233 and 256.
+      Report five timed runs per completed size, bandwidth, VRAM and DOS.
+  P2B. Column-streamed CheFSI eigenstates at n=22, 64 and 233.
 """
 from __future__ import annotations
 
@@ -98,13 +94,13 @@ def gpu_info() -> dict:
     # Peak memory bandwidth from clock & bus width
     mem_clk_khz = props.get("memoryClockRate", 0)
     bus_bits = props.get("memoryBusWidth", 0)
-    peak_gbs = 2.0 * mem_clk_khz * 1e3 * (bus_bits / 8.0) / 1e9 if mem_clk_khz and bus_bits else 300.0
+    peak_gbs = 2.0 * mem_clk_khz * 1e3 * (bus_bits / 8.0) / 1e9 if mem_clk_khz and bus_bits else None
     return {
         "name": name,
         "total_vram_gib": round(total_b / (1024**3), 3),
         "free_vram_gib": round(free_b / (1024**3), 3),
         "compute_capability": f"{props['major']}.{props['minor']}",
-        "peak_bandwidth_gbs": round(peak_gbs, 1),
+        "peak_bandwidth_gbs": round(peak_gbs, 1) if peak_gbs else None,
         "cupy_version": cp.__version__,
     }
 
@@ -208,7 +204,7 @@ def run_p1_cuda_parity() -> dict:
 
 
 def run_p2_100m_kpm(ginfo: dict) -> dict:
-    log("=== P2: >100 MILLION ATOMS Single-GPU Matrix-Free Chebyshev KPM Scaling & Bandwidth ===")
+    log("=== P2: Single-GPU Matrix-Free Chebyshev KPM Scaling & Bandwidth ===")
     peak_bw = ginfo["peak_bandwidth_gbs"]
     scale_results = []
 
@@ -314,7 +310,7 @@ def run_p2_100m_kpm(ginfo: dict) -> dict:
             "ms_per_cheb_step_median": round(med_ms, 3),
             "ms_per_cheb_step_range": [round(min(ms_runs), 3), round(max(ms_runs), 3)],
             "bandwidth_gbs_median": round(med_bw, 1),
-            "bandwidth_pct_of_peak": round(100.0 * med_bw / peak_bw, 1),
+            "bandwidth_pct_of_peak": round(100.0 * med_bw / peak_bw, 1) if peak_bw else None,
             "kpm_n_moments": n_mom_dos,
             "kpm_n_random": n_rand_dos,
             "kpm_wall_s": round(t_kpm, 2),
@@ -324,11 +320,12 @@ def run_p2_100m_kpm(ginfo: dict) -> dict:
             "kpm_estimated_gap_eV": None if kpm.estimated_gap_eV is None else round(float(kpm.estimated_gap_eV), 5),
         }
         scale_results.append(rec)
+        peak_label = f"{rec['bandwidth_pct_of_peak']:.1f}% of theoretical peak" if peak_bw else "peak unknown"
         log(
             f"  [P2 n={n:3d} | {n_atoms:11,d} atoms | dim={dim:13,d} | box={rec['box_nm']:5.1f} nm] "
             f"mask={rec['mask_mib']:.2f} MiB ({t_build:.2f}s) | VRAM={used_vram_gib:.2f} GiB | "
             f"step={med_ms:.2f} ms [{min(ms_runs):.2f}-{max(ms_runs):.2f}] | "
-            f"BW={med_bw:.1f} GB/s ({rec['bandwidth_pct_of_peak']:.1f}% peak) | "
+            f"BW={med_bw:.1f} GB/s ({peak_label}) | "
             f"KPM({n_mom_dos}m x {n_rand_dos}r)={t_kpm:.1f}s, int={dos_int:.5f}, gap={rec['kpm_estimated_gap_eV']} eV"
         )
         # Save full DOS curve for n=22, n=233, n=256 for publication figure
@@ -407,8 +404,9 @@ def main():
     ginfo = gpu_info()
     log(f"GPU: {ginfo}")
     run_p1_cuda_parity()
-    run_p2_100m_kpm(ginfo)
-    log("ALL P1 + P2 (>100M ATOMS) GPU BENCHMARKS COMPLETE!")
+    result = run_p2_100m_kpm(ginfo)
+    completed = [row["n_atoms"] for row in result["kpm_scaling"]]
+    log(f"Completed KPM sizes (atoms): {completed}")
 
 
 if __name__ == "__main__":

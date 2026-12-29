@@ -1,177 +1,159 @@
-# `kane3d` — Connectivity-Certified 3D Tight-Binding, Quality Phase Diagrams, and Zero-Fit Literature Auditing for Infrared Colloidal Quantum-Dot Superlattices
+# Kane3D 2.6.1rc3
 
-[![Python](https://img.shields.io/badge/python-3.11%2B-blue)](pyproject.toml)
-[![Release](https://img.shields.io/badge/release-v1.0.0-blue)](pyproject.toml)
-[![Tests](https://img.shields.io/badge/tests-1%2C697%20passed-brightgreen)](.github/workflows/ci.yml)
-[![GPU](https://img.shields.io/badge/GPU-CuPy%20CUDA%20%2B%20JAX-purple)](src/kane3d/gpu_tb/)
-[![Docs](https://img.shields.io/badge/docs-MkDocs-blue)](mkdocs.yml)
-[![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+**Release candidate for review.** Read the [migration guide](docs/migration.md) before upgrading from 1.0.0. Keep earlier environments for exact reproduction. This candidate changes the command line and Python APIs.
 
-## What is `kane3d`?
+The compact rocksalt operator and the atom-to-pixel exporter can be tested on small examples. A validated file pair establishes consistency of the supplied arrays and metadata. It cannot establish the origin of a sample, large-scale performance, detector calibration or completion of a device simulation. See [validation scope](docs/validation.md).
 
-`kane3d` (`v1.0.0`) is an open-source Python, SciPy, JAX, and CuPy simulation and verification framework for three-dimensional colloidal quantum dots (CQDs), core/shell nanocrystals, and epitaxially fused 2D/3D quantum-dot superlattices (CQDSLs).
+Kane3D calculates electronic states in semiconductor nanostructures and compares transport models for disordered quantum-dot arrays. This release adds a paired PbSe/PbS experiment, a thermal integration audit, resumable GPU screening and an explicit check of predictions on unseen disorder.
 
-It connects atomic-scale epitaxial neck fusion, surface passivation, and relativistic or multi-valley band structure (`HgTe`, `PbSe`, `PbS`, core/shell quantum dots, and cubic $Pm\bar{3}m$ halide perovskites across 19 primary-literature Slater–Koster parameter cards) directly to three-dimensional disordered mesoscopic transport, `cqd-ir-sim` Tier-2 drift-diffusion photodiode coupling (`calibration_profile="literature_uncalibrated"`), and zero-curve-fit literature envelope and Pecunia-2025 BLIP photodetector auditing.
+The [classical transport model](docs/classical.md) now resolves trap channels using singular values within degenerate local states. This removes sensitivity to arbitrary eigenvector rotations. Very weak parallel branches use a bounded voltage solve. Reproduce earlier trap-containing studies with their original software version.
 
-Instead of relying on unverified periodic bounding boxes, fixed isolated-monomer basis projections, or single-device parameter fitting, `kane3d` binds every geometry and material-quality configuration to topological hopping-graph certification (`HoppingGraphCertificate`), Sylvester inertia or kernel-positivity guarantees, and SHA-256 provenance digests.
+## Interpret the transport checks
 
----
+The numbers below summarize the earlier 2.6.0 studies. This candidate changes the finite-field PbS and PbSe valley term to restore field reversal. Recompute finite-field observables before comparing versions. The zero-field results are independent of this term.
 
-## Architecture at a Glance
+The strained eight-band HgTe/CdTe periodic cage, the ten-orbital atomistic HgTe neck and the four-valley PbSe/PbS transport model use separate Hamiltonians. Results do not transfer automatically between them.
 
-| Layer / Solver Path | Primary Modules | Physical Scope & Numerical Guarantees |
-| :--- | :--- | :--- |
-| **`RealizedCrystalSpec` & `HoppingGraphCertificate`** | `kane3d.schema.crystal_contract`, `kane3d.hamiltonians.materials_library` | 19 DOI-cited bulk Slater–Koster cards (13 Zincblende with two-anion core/shell support, 3 IV-VI Rocksalt, 3 cubic $Pm\bar{3}m$ halide perovskites); pre-solve topological cycle-space periodic winding rank (`[0]`, `[2]`, `3`), gauged Bloch null-residual check (`< 1e-12`), and spin–orbit symmetry audit. |
-| **Continuum 8-Band Kane $\mathbf{k}\cdot\mathbf{p}$** | `kane3d.hamiltonians.kane8_pw`, `kane3d.mechanics.elasticity`, `kane3d.solvers.pw_mffft_gpu`, `kane3d.jax_backend` | Spurious-free 3D plane-wave Burt–Foreman operator ordering with $\kappa$ interface commutators, Vepřek–Steiger–Witzigmann ellipticity verification, 3D FFT Khachaturyan–Eshelby Pikus–Bir strain, matrix-free 3D-FFT bulk preconditioning, and Kramers-safe JAX autodiff (`safe_eigh`). |
-| **Path P1 — Sparse Contact Block Reduction & Sylvester Inertia** | `kane3d.solvers.contact_slicing`, `kane3d.solvers.energy_diagram_mvp` | Exact interior/boundary partitioning ($H_{II}, H_{IB}, H_{BB}$) for periodic $E(\mathbf{k})$ miniband diagrams, paired with exact Sylvester $LDL^H$ inertia eigenvalue counting (`WindowCountCertificate`, `count_match == True`). |
-| **Path P2 — Matrix-Free GPU/CPU `Pos-KB2` KPM, `ChebFD`, & `complex128` Kubo** | `kane3d.gpu_tb`, `kane3d.solvers.atomistic_optical_extractor` | Zero-matrix 2-bit and $B=4$ block-sparse CUDA/CPU stencils, non-negative `Pos-KB2` KPM regional LDOS (disjoint dot-center, bridge-only neck, and surface masks with jackknife uncertainty), stoichiometric `ChebFD` (`OF-RR`), and unclipped `complex128` multi-$\mathbf{k}$ Kubo–Greenwood and `Hutch++` optical/DC response. |
-| **Path P3 — 6-Pivot Bordered Schur, 3D Defect Cells, & 3D FFT Poisson** | `kane3d.multiscale`, `kane3d.electrostatics.poisson_3d` | Multi-pivot Krylov-bordered Wannier–Schur reduction, `ResolventNSAOperator` resonant neck-trap promotion on 3D periodic defect supercells, self-consistent 3D FFT Poisson–Schrödinger electrostatics, and blind Hybrid QTT + sparse defect compression. |
-| **3D Mesoscopic Quality Phase Maps & Zero-Fit Literature Audit** | `kane3d.solvers.cqd_superlattice_transport`, `kane3d.solvers.literature_envelope_audit` | Coupled 3D position-gauge Peierls tight-binding ($f$-sum `< 1e-4`) and Kirchhoff Miller–Abrahams percolation networks (`KCL < 1e-13 A`), Bruggeman local-field IR optics, `cqd-ir-sim` Tier-2 handoff payloads, and zero-fit mobility-envelope + Pecunia-2025 Planck BLIP auditing across published studies. |
+- Only 48 of 384 PbS conductances agreed with refined integration to 0.1% on the base-48 grid. See [refined integration](docs/refined_transport.md).
+- A2 is a negative prediction benchmark. The three PbS holdouts gave a median error of 96.43% and log R² of −5.033. On 384 cases the two-number parity baseline beat the fitted expression on 29 of 32 grids, with median errors of 10.06% and 14.30%, respectively.
+- Odd steps reduced conductance in 128 of 128 matched pairs, with 256 exact column replays. The sign is qualitative. Changing the floor moved the contrast from 4012.1 to 9.02. A parallel even-step area of 0.0231% halves the contrast at 77 K and 40 mV.
+- The corrected absorption ratio is 0.9415 after fixing clipping, coherence and residual checks. The earlier 20.9807 enhancement and the light-switch interpretation are withdrawn. The zero-drive Floquet control identified static zone folding and harmonic truncation.
+- Run `python examples/contact/eight_dot.py` from the source tree for the [contact calculation](docs/contact_response.md). The model holds the internal potential fixed.
 
----
+## Check the projected HgTe band edge
 
-## Installation
+After installation run `python -m kane3d gamma --neck-nm 2.5 --direction 1 1 1 --out runs/gamma`. This CPU example uses six-state projections of an atomistic Hamiltonian. It writes numerical tests, a table and a figure for the directional gap and linear polarization. The [derivation and example](docs/gamma.md) explain why the longitudinal channel vanishes on the body diagonal.
 
-`kane3d` requires Python `3.11` or newer. Always pin BLAS threads before running multi-worker wavevector or disorder sweeps to prevent CPU thread oversubscription.
+## Run the paired experiment
 
-### Using `uv` (recommended)
+To reproduce a specific A2 discovery sample, add `--stream discover` and use the same seed, column dimensions and default controls. The [sample comparison](docs/paired.md#match-the-discovery-screen) checks both the microscopic Hamiltonian and the screening grid. The default paired stream remains unchanged.
 
-```bash
-uv venv --python 3.12 .venv
-source .venv/bin/activate
+Use Python 3.11 or newer in a clean virtual environment. Run the following commands in the directory containing the verified release wheel. Check its SHA-256 against the release manifest before installation. With a source tree instead, run `python -m pip install .` from its root.
 
-# Core CPU solver + test and documentation extras
-uv pip install -e ".[dev,docs]"
-
-# Optional extras:
-#   [gpu]  -> CuPy CUDA 12 (cupy-cuda12x>=13.0) for live CUDA GPU tight-binding
-#   [jax]  -> JAX autodiff and vmap k-path acceleration
-#   [web]  -> Streamlit + Plotly interactive workbench
-#   [io]   -> HDF5 interoperability (h5py)
+```console
+python -m pip install ./kane3d-2.6.1rc3-py3-none-any.whl
+python -m kane3d --version
+python -m kane3d paired --material PbSe --nx 2 --ny 2 --lz 6 --seed 101 --out runs/pair
 ```
 
-### Using `pip`
+The paired example runs on a CPU. Choose a new output directory on each run. The command compares columns at 77 K with identical disorder. The odd step reverses two valley amplitudes on every forward bond. The classical network uses hopping magnitudes, so its conductance should stay fixed. Test the sign convention with `--disable-phase` and a separate output directory.
 
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install --upgrade pip
-python -m pip install -e ".[dev]"
+Open **pair.json** to inspect the actual probe model, grid checks, residuals and matched-input hashes. Each parity also has a compressed NumPy archive with the normal vector, energies, weights, transmission and contributions to both integrals. The command returns 0 for a numerically accepted pair, 1 for an unsuccessful comparison and 2 for handled input or output errors. Acceptance has no requirement on which parity conducts more.
 
-# On Google Colab with an NVIDIA L4 / T4 / A100 GPU:
-python -m pip install -e ".[gpu]"
+When no interior dephasing probe is active, the thermal audit also integrates the wide-band transmission from its complex poles. Two real grids can miss the same resonance. A discrepancy or an unresolved modal expansion vetoes the numerical result. The diagnostic preserves the sampled spectrum and both values. For dephasing columns the pole shortcut is inapplicable because the probe widths vary with energy.
+
+The solver sets the left occupation to one and the right to zero, then interchanges them. At every connected probe the two solutions must sum to one. When that check, the current residual or the occupation bounds fail, it repeats the calculation by eliminating probes with positive transition rates. The mesh report records these recalculations. It separately counts rows in components with exactly zero connection to either lead. Their occupations are undetermined and do not enter the measured current. Even the weakest nonzero connection is retained.
+
+The example records the thermal derivative at a fixed potential profile and the finite-bias current separately. The derivative can differ from the secant conductance and the differential conductance of a self-consistent device. The reported suppression is
+`(G_C + G_f) / (G_Q + G_f)`, with `G_f = 1e-10 G_0` and `G_0 = 2e²/h`. The floor regularizes the ratio. It has no demonstrated connection to a detector's noise floor. Check the raw values before interpreting a large ratio.
+
+The notebook in the release bundle uses the same wheel and produces a figure. It checks every installed package file against that wheel and exercises a restart after an interrupted screen. A Colab run needs the matching wheel, a compatible Python environment and, for GPU screening, CuPy built for the runtime's CUDA version. The notebook writes to a new working directory without mounting Drive.
+
+## What the earlier paired experiments tested
+
+The 2.6.0 study fixed 128 new disorder realizations across 2 × 2 PbSe and PbS columns of lengths 10 and 20. With the default model at 77 K the odd-step calculation gave lower quantum conductance in every pair. All 128 odd values were below the reporting floor. The archived expression missed both prediction criteria on the individual odd columns. A numerical pass therefore says little about the size or predictability of a device effect. The release report separates these results from the historical campaign and records the second candidate's replay.
+
+Use `kane3d.discovery.oracle.column_probe_paths` to separate the direct term, paths through each family of dephasing probes, and paths through both. These are contributions to the model transmission at fixed energy. A visit to a shared reservoir does not establish a microscopic change of valley.
+
+Add `--paths` to the paired command and choose a fresh directory to generate two more NumPy archives. The `probe_paths` entries in `pair.json` identify the order of the four classes, conditional visit counts and sum checks. Use `--intervalley-fraction 0` for a separate intervention that disables the shared reservoir. The propagator changes under that intervention.
+
+### Numerical diagnostics
+
+The reciprocal solver checks probability conservation and reciprocity per energy. At a flagged node it factors each full band matrix with pivoting. The retry uses the same energy, contacts and probe widths. It checks the inverse residual and flux from both contacts, then records the original and replacement defects under `scattering_retries`. A second failure stops the calculation. A numerical pass does not guarantee convergence of a separate energy integral, particularly for narrow resonances with probes switched off.
+
+The three-dimensional self-consistent solver uses up to two CPU workers for sparse matrix applications on large probe blocks. For a constrained batch job choose `probe_workers=1` and limit external BLAS threads. Record wall time separately from the iteration count, potential, density and residual.
+
+## Choose a physical model
+
+| Question | Method | Scope of the check |
+| --- | --- | --- |
+| How do interfaces and strain affect confinement? | Eight-band Kane Hamiltonian in a periodic plane-wave basis with Burt–Foreman ordering and Pikus–Bir strain | Hermiticity, basis and mesh convergence, high-momentum weight, time-reversal pairs |
+| Which states bound an atomistic gap? | Tight binding with spin–orbit coupling and surface passivation, stochastic density of states and Chebyshev filtering | Electron count, orbital character, residuals, small dense references |
+| Does an imposed valley phase affect an intact column? | Multi-terminal Green functions and a matched classical network for PbSe or PbS | Identical inputs, independent grids, flux and probe balance, phase controls |
+| Can a large disorder ensemble be ranked quickly? | Reduced two-channel batched scattering with an approximate reinjection rule | Check incident flux, grid sensitivity and a subset against the full column calculation |
+
+The column model uses effective gaps, neck couplings and scattering parameters. It does not automatically downfold the atomistic or eight-band Hamiltonian. The absorption estimate uses a separate optical model. Comparisons with fabricated devices require independent calibration of the couplings, contacts, disorder and measurement sensitivity.
+
+For a nonzero scalar magnetic field, the full comparator uses a uniform axial field in the Landau gauge. In Python, `orbital_field="symmetric_z"` selects an equivalent gauge. The `legacy_v24` convention reproduces older orbital phases with a different curl. Keep those finite-field results separate. The two-channel screen supports zero field only.
+
+## Other entry points
+
+From the source root, run the 14 nm HgTe/CdTe cage, then inspect one historical screening preset.
+
+```console
+python -m kane3d run examples/hgte_cdte_14nm_cage.yaml --out runs/cage
+python -m kane3d discover --zone A2 --lz 6 --seed 101 --tier cpu-ci --skip-minimax --json --out runs/screen.json
 ```
 
-### BLAS Thread Pinning
+For the cage, test the basis separately from the composition mesh. Higher cutoffs can reduce the outer-shell weight while increasing the probability above a fixed momentum threshold. The companion `benchmarks/release_26/cage_validation.py` program reports both quantities. Retain failed tests.
 
-```bash
-export OPENBLAS_NUM_THREADS=1
-export OMP_NUM_THREADS=1
-export MKL_NUM_THREADS=1
-```
+The [optional dynamics guide](docs/dynamics.md) explains how to interpret drive spectra, dipole power balance, switching noise and kinetic estimates. Historical optical gain and driven-topology labels are superseded. The release reports frequency-resolved extinction and local quasienergies instead.
 
----
+The `discover` command evaluates a preset on a screening grid. Its tier sets a precision policy for the column calculation on CPU. The batched screen and atomistic solvers can use a GPU. Each report identifies the executed backend. The paired and screening commands use different disorder generators. Share an explicit normal vector for a model-to-model comparison.
 
-## Working Examples (`examples/`)
+| Preset | Default case |
+| --- | --- |
+| A0 | PbS at 300 K, single control column. The full Ohmic test requires several voltages. |
+| A1 | HgTe at 77 K, neck and trap transport |
+| A2 | PbSe at 77 K, odd step |
+| A3 | HgTe at 70 K, Auger observable |
+| A4 | CsPbBr₃ at 15 K, collective absorption |
 
-All six standalone examples in [`examples/`](examples/README.md) enforce self-checking physics assertions and write structured JSON summaries to `examples/reference_outputs/`. GPU examples (`03`–`05`) support `--mode live-gpu` on CUDA GPUs (such as an NVIDIA L4 on Google Colab), `--mode archived` for offline CPU hopping-graph and SHA-256 verification against bundled GPU outputs, and `--mode auto` (default).
+An archived expression can parse and conserve units yet extrapolate poorly. The structural tests, conservation checks and out-of-sample prediction scores have separate outcomes. Keep direct cohorts and any resampling around a peak separate. The [A2 prediction audit](docs/prediction.md) explains why the example can pass its software test while a fitted expression fails on new data. See the [changes](CHANGELOG.md) and [benchmark programs](benchmarks/release_26/) for the verification workflow.
 
-| Script | Compute Tier | Physics & Verified Invariants |
-| :--- | :--- | :--- |
-| [`examples/01_continuum_kane8_strained_qd.py`](examples/01_continuum_kane8_strained_qd.py) | CPU (`~9 s`) | Strained 14 nm `{100}` `HgTe/CdTe` cage (`dim = 2,056`): Burt–Foreman ellipticity, 3D Eshelby strain (`< 1e-12`), Kramers `< 1e-11 eV`, outer-$k$ `0.38%`, $\Gamma$ Kubo optics. |
-| [`examples/02_certified_minibands_and_3d_defect_cpu.py`](examples/02_certified_minibands_and_3d_defect_cpu.py) | CPU (`~19 s`) | **Path P1**: $4\times 4\times 4$ `PbSe` isolated (`[0]`, `< 1e-9 meV`) vs. epitaxial (`[2]`, Sylvester $LDL^H$ `count_match == True`). **Path P3**: 3D `(2,2,2)` `24`-edge defect torus (`winding == 3` vs. open-cube `0`), resonant neck trap & 6-pivot Schur. |
-| [`examples/03_gpu_pbse_rocksalt_superlattice.py`](examples/03_gpu_pbse_rocksalt_superlattice.py) | Colab GPU / CPU `--mode archived` | $10\times 10\times 10$ rock-salt `PbSe` truncated-cube superlattice (`5,333` atoms, `106,660` spin-orbitals, winding `[2]`): disjoint dot-center vs. bridge-neck `Pos-KB2` KPM LDOS & multi-$\mathbf{k}$ Kubo optics (`z = 30.1`, `0` `>2 sigma` negatives). |
-| [`examples/04_gpu_hgte_inverted_superlattice.py`](examples/04_gpu_hgte_inverted_superlattice.py) | Colab GPU / CPU `--mode archived` | $8\times 8\times 8$ zincblende inverted-gap `HgTe` superlattice (`32,370` spin-orbitals, winding `[2]`): passivated `1.111 eV` gap (`> 249,000 cm^-1` Kubo peak) vs. unpassivated dangling-bond collapse (`56.2x` KPM leakage floor). |
-| [`examples/05_gpu_epitaxial_neck_pinching_ablation.py`](examples/05_gpu_epitaxial_neck_pinching_ablation.py) | Colab GPU / CPU `--mode archived` | Epitaxial neck-ratio sweep (`0.30 D -> 0.50 D -> 0.72 D`; `77,660 -> 79,900 -> 88,700` spin-orbitals for `PbS`): bridge-neck confinement widening ($\Delta E_{\mathrm{bridge}} > 0$) and monotonic Kubo peak rise. |
-| [`examples/06_bonus_3d_disordered_transport_devsim_and_audit.py`](examples/06_bonus_3d_disordered_transport_devsim_and_audit.py) | CPU (`~20 s`) | 3D simple-cubic `HgTe` (`200 K`) & `PbS` (`300 K`) disordered transport (Peierls $f$-sum `< 1e-4`, Kirchhoff KCL `< 1e-13 A`), `cqd-ir-sim` Tier-2 handoff (`literature_uncalibrated`), and zero-fit 20-paper audit (`5/1/7/4/3/0/0`, `0` super-BLIP violations). |
+## Atom-to-pixel handoff
 
-### Run All 6 Examples Locally on CPU
+`python -m kane3d export-handoff --input sections.json --arrays spectra.npz --out runs/pixel --stem sample`
 
-```bash
+Supply `meta`, `optical_kubo`, `transport_miniband`, `provenance` and optional `vibrational` lines as defined in [the v1 exporter](src/kane3d/solvers/atom_to_pixel_handoff.py). The four equal-length NPZ vectors are `omega_eV`, `sigma_re_S_m`, `sigma_re_stderr_S_m` and `alpha_cm1`. Alternatively put them under `arrays` in the input JSON and omit `--arrays`. The exporter validates raw conductivity and errors before writing `sample.npz` and its SHA-256-locked `sample.json`. Use a fresh stem. File and canonical payload digests are computed by the writer, not supplied by the caller.
+
+For in-memory results use `kane3d.solvers.build_handoff_from_kubo_and_superlattice(kubo_result, transport_report, ...)`. Supply the run's target wavelength, gap matching mode, active count, block size, KPM moment count and provenance (`git_commit`, `wheel_sha256`, `gpu_name`). Always provide the physical box atom count as `n_box_atoms`. Padded sites and basis dimensions can differ from the atom count. An unavailable Urbach fit requires an explicit `e_u_urbach_meV`. The exact full trace has no sampling variance; stochastic runs must include standard errors.
+
+## Test and reproduce
+
+On Linux set `OPENBLAS_NUM_THREADS=1` before starting Python to avoid OpenBLAS oversubscription and stalls in the FFT-VCA ARPACK comparison. The release wrapper also pins OpenMP and MKL.
+
+From the source tree, install the development dependencies. The `jax`, `io`, `web`, `gpu` and `docs` extras enable additional components. The `gpu` extra targets CUDA 12. Use a single CuPy distribution that matches your driver and runtime.
+
+```console
+python -m pip install ".[dev,jax,io,docs]"
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
-export CUDA_VISIBLE_DEVICES=""
-
-python examples/01_continuum_kane8_strained_qd.py
-python examples/02_certified_minibands_and_3d_defect_cpu.py
-python examples/03_gpu_pbse_rocksalt_superlattice.py --mode archived
-python examples/04_gpu_hgte_inverted_superlattice.py --mode archived
-python examples/05_gpu_epitaxial_neck_pinching_ablation.py --mode archived --material PbS
-python examples/06_bonus_3d_disordered_transport_devsim_and_audit.py
+python -m pytest -q -ra --junitxml=runs/tests.xml
+python -m mkdocs build --strict
 ```
 
-### Run Atomistic Superlattices Live on Google Colab NVIDIA L4 GPU
+For a wheel-only test set `KANE3D_TEST_INSTALLED=1` and remove any source overlay from `PYTHONPATH`. The host compiler tests require g++. The large three-geometry HgTe regression runs when a compatible GPU is detected or `KANE3D_RUN_SLOW_N12=1` is set. Compare reports by test name with [summarize_test_coverage.py](scripts/summarize_test_coverage.py). The legacy reference data are bundled. Set `KANE3D_TB_GUI_DIR` only to repeat the comparison against a separate installation of the original reference code.
 
-```bash
-pip install -e ".[gpu]"
+### Windows and CUDA
 
-python examples/03_gpu_pbse_rocksalt_superlattice.py --mode live-gpu
-python examples/04_gpu_hgte_inverted_superlattice.py --mode live-gpu
-python examples/05_gpu_epitaxial_neck_pinching_ablation.py --mode live-gpu --material PbS
+On the tested Windows CUDA 12.9 host the default CuPy 14.3.0 FFT path through nvmath 1.1 terminated a full regression process. Use the included PowerShell launcher in your activated environment. It sets `CUPY_ACCELERATORS=cub` and one CPU thread per math library for this process, then restores the previous values. The test still uses the GPU. For direct Python sessions set the same environment variable before importing CuPy.
+
+```powershell
+.\scripts\windows_gpu.ps1 -m pytest -q -ra --junitxml=runs/windows-gpu.xml
 ```
 
----
+The compiler-dependent tests can run under Linux or Ubuntu in WSL. Check the union of passing test identifiers before reporting full coverage. The portable A2 disorder sampler uses a symmetric covariance square root. Explicit stored disorder vectors take precedence when replaying historical inputs.
 
-## CLI & Local 3D Studio
+### Candidate verification
 
-`kane3d` provides a lazy-loading command-line interface covering continuum $\mathbf{k}\cdot\mathbf{p}$, connectivity-certified miniband diagrams, 3D disordered superlattice transport, zero-fit literature auditing, and a hardware-governed local 3D Studio:
+Run `python scripts/verify_candidate.py --help` in the source distribution. Supply the wheel and an independently recorded digest. Add `--installed` from the environment to validate all installed package files and `--sdist` with `--sdist-sha256` to check every source member. The notebook is tied to this wheel. A rebuild with a different digest requires a separately generated notebook. Reconcile complete test reports with `--reports` and `--test-count`. This static check complements the [physical examples](docs/tutorials.md).
 
-```bash
-# Inspect built-in DOI-cited material presets and Burt-Foreman ellipticity margins
-kane3d presets
+The CUDA screen selects a two-channel specialization for one-dot cross sections. Wider columns use the general kernel. An initial call can include compilation, and a different width can introduce a second compilation. Time first calls and repeated calls separately. Report the device, cache state, problem size and residuals alongside any timings.
 
-# Run a declarative continuum 8-band Kane simulation and audit its SHA-256 bundle
-kane3d run examples/configs/hgte_cdte_14nm_cage.yaml --out runs/cage_14nm
-kane3d audit runs/cage_14nm
+The [paired guide](docs/paired.md) explains the parity model and the three controls. The text in `benchmarks/archive_v24` is an immutable input to the v2.1 reference predicates. Its figure order and wording are checked separately from the revised manuscript.
 
-# Compute and export a Sylvester-certified Path P1 band-energy diagram
-kane3d energy-diagram --config path/to/energy_diagram.yaml --out-dir runs/pbse_diagram
+## Device-model audit
 
-# Predict 3D disordered CQD superlattice transport, IR optics, and cqd-ir-sim handoff
-kane3d predict-superlattice --material HgTe --topology simple_cubic_3d \
-  --core-diameter-nm 8.4 --neck-diameter-nm 3.7 --polydispersity 0.05 \
-  --broken-neck-fraction 0.14 --trap-density-cm3 1e16 --temperature-k 200 \
-  --handoff-json runs/hgte_handoff.json
+The mesa solver returns current and voltage magnitudes. It checks the sum of the internal and contact drops against the applied bias for each pinhole count. The DC, B1 and B2 log-current protocols require positive current at nonzero bias. B1 integrates a discrete Poisson mixture over pinhole count, including for large mesas. It widens the initial support until the probability omitted from the two tails is below $5\times10^{-16}$ in exact arithmetic. This bounds missing probability mass. It does not bound quantile displacement where the density is small.
 
-# Run the zero-curve-fit 20-paper literature envelope and Pecunia-2025 BLIP audit
-kane3d audit-literature \
-  --input benchmarks/results/quality_maps_and_audit/literature_20_extracted.json
+Both arguments use the same weighting rule. An implicit quantum weight is derived from observable divergence only for a mixed quantum–classical pair. Two quantum laws retain their own weights. Identical laws admit the same defect sample and must give zero distance. Older Path B checkpoints can fail their deterministic replay check after these corrections. Keep the original environment for archival replay and use a fresh directory for updated analyses.
 
-# Inspect probed hardware budgets or launch the local stdlib HTTP 3D Studio
-kane3d studio --print-limits-only
-kane3d studio --host 127.0.0.1 --port 8502 --device auto
-```
+A finite adversarial search supplies a feasible distance and hence an **upper bound** on the minimum. A small distance can exhibit a confounder. A large search result alone cannot guarantee experimental separation. Activation energies, defect ranges and noise in these protocols are model inputs. Keep these calculations separate from the microscopic predictions.
 
----
+## Citation and license
 
-## Reproducibility, Verification & Citation
+Use [CITATION.cff](CITATION.cff) and record the exact version, wheel digest, configuration, backend and random stream. This release has no assigned publication DOI. The code is distributed under the [MIT license](LICENSE).
 
-- **Automated Test Suite (`1,697 passed`):**
-  ```bash
-  OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 pytest -q
-  ```
-- **Deterministic Release Verification Gates:**
-  ```bash
-  python scripts/verify_release_gates.py --worktree . --gate all
-  ```
-- **Manuscript & Figure Reproduction:**
-  - SciPost Physics Codebases manuscript source: [`paper/scipost_codebases/main.tex`](paper/scipost_codebases/main.tex)
-  - Regenerate manuscript figures from locked benchmark artifacts: `python scripts/reproduce_paper.py`
-- **Interactive Notebooks & Documentation:**
-  - Google Colab GPU quickstart: [`notebooks/kane3d_colab_gpu_quickstart.ipynb`](notebooks/kane3d_colab_gpu_quickstart.ipynb)
-  - Superlattice energy-diagram workflow: [`notebooks/kane3d_superlattice_energy_diagram.ipynb`](notebooks/kane3d_superlattice_energy_diagram.ipynb)
-  - Strict API and theory documentation: `mkdocs build --strict` (see [`docs/`](docs/index.md))
+## Additional verification in the source archive
 
-### Citation
-
-If you use `kane3d` in academic research, please cite [`CITATION.cff`](CITATION.cff) / [`.zenodo.json`](.zenodo.json):
-
-```bibtex
-@software{guo2026kane3d,
-  author  = {Guo, Tianle},
-  title   = {{kane3d}: Connectivity-Certified 3D Tight-Binding, Quality-Conditioned Phase Diagrams, and Zero-Fit Literature Envelope Auditing for Infrared Colloidal Quantum-Dot Superlattices},
-  version = {1.0.0},
-  year    = {2026},
-  url     = {https://github.com/taylorguo23/kane3d},
-  license = {MIT}
-}
-```
+The [HgTe example](docs/band_edges.md) predicts a displaced band edge before solving the extra points. It includes the cyclic layer solver, the two-state response calculation and checks against an independent stencil. Install the optional response dependencies for that example. The same guide describes the longitudinal convention for sparse velocity assembly on an implicit 3D grid.

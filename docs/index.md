@@ -1,54 +1,31 @@
-# `kane3d` (`v1.0.0`)
+# Kane3D 2.6.1rc3
 
-`kane3d` (`v1.0.0`) is an open-source Python, SciPy, JAX, and CuPy simulation and verification framework for three-dimensional colloidal quantum dots (CQDs), core/shell nanocrystals, and epitaxially fused 2D/3D quantum-dot superlattices (CQDSLs).
+Kane3D models electronic states in semiconductor nanostructures and charge transport through arrays of quantum dots. This release includes an eight-band continuum solver, an atomistic tight-binding solver and a reduced transport model. Each uses a different basis and a different physical input.
 
-It connects continuum 8-band Kane $\mathbf{k}\cdot\mathbf{p}$ band theory and a 19-card relativistic Slater–Koster tight-binding registry (`HgTe`, `CdTe`, `HgSe`, `CdSe`, `ZnSe`, `ZnS`, `InAs`, `GaAs`, `PbS`, `PbSe`, `PbTe`, `CsPbBr3`, `CsPbI3`, `CsPbCl3`) to topological hopping-graph certification, three observable-routed atomistic solver paths (Paths P1, P2, and P3), 3D disordered mesoscopic Peierls/Kirchhoff transport, `cqd-ir-sim` Tier-2 photodiode coupling (`calibration_profile="literature_uncalibrated"`), and zero-fit literature envelope and Pecunia-2025 BLIP auditing.
+## Choose a calculation
 
-## Architecture and solver paths
+| Question | Starting point | Check before interpretation |
+| --- | --- | --- |
+| How does the gap first change away from Γ? | [Directional limit and polarization](gamma.md) | Initial multiplet, orbital positions and final-state sum |
+| Where do states concentrate in an HgTe/CdTe cage? | [Periodic continuum calculation](tutorials.md#the-periodic-cage) | Basis cutoff, strain, Kramers pairs and high-momentum content |
+| Does the lowest sampled transition occur at Γ? | [Atomistic calculation](tutorials.md#the-atomistic-gap) | Occupied-state count, direct and indirect gaps and k-point coverage |
+| How does a valley-dependent sign affect transmission? | [Matched PbSe or PbS columns](paired.md) | Identical disorder, probe model, quadrature and reporting floor |
+| Can two simulated device responses be distinguished? | [Screening and controls](tutorials.md#screening-and-controls) | Parallel leakage, contacts, detector assumptions and an identical-model null |
 
-### Crystal contract and topological `HoppingGraphCertificate`
-- **Immutable specification and SHA-256 provenance (`kane3d.schema.crystal_contract`, `kane3d.hamiltonians.materials_library`)**: Binds each calculation to an explicit `RealizedCrystalSpec`, material-card SHA-256 digest, and 3D 2-bit crystal mask SHA-256 digest across 19 DOI-verified bulk Slater–Koster parameter sets (13 Zincblende with two-anion core/shell support, 3 IV-VI Rocksalt, and 3 cubic $Pm\bar{3}m$ halide perovskites).
-- **Pre-solve graph and symmetry certification**: `certify_hopping_graph` computes the cycle-space periodic winding rank (`[0]` for isolated ligand-spaced clusters, `[2]` for 2D epitaxially necked slabs with out-of-plane vacuum isolation, `3` for 3D periodic supercrystals), verifies the gauged Bloch null residual (`< 1e-12`), and checks Layer-0 spin–orbit and time-reversal symmetries (`kane3d.hamiltonians.layer0_symmetry`).
+## First calculation
 
-### Continuum 8-band Kane $\mathbf{k}\cdot\mathbf{p}$
-- **Spurious-free 3D plane-wave Burt–Foreman solver (`kane3d.hamiltonians.kane8_pw`, `kane3d.jax_backend`)**: Exact asymmetric operator ordering with $\kappa$ interface commutators, bulk inversion asymmetry (BIA), 3D Fourier Khachaturyan–Eshelby Pikus–Bir strain (`kane3d.mechanics.elasticity`), Vepřek–Steiger–Witzigmann ellipticity verification (`kane3d.materials.database`), and Kramers-safe JAX autodiff (`safe_eigh`).
-- **Matrix-free 3D-FFT bulk-preconditioned solver (`kane3d.solvers.pw_mffft_gpu`)**: Applies the 3D Burt–Foreman and Pikus–Bir operator via batched 3D FFTs with an $8\times 8$ bulk-block preconditioner for high plane-wave cutoffs (`M >= 5`).
+After [installation](installation.md), run one short pair. Give each run a new output directory.
 
-### Observable-routed atomistic tight-binding (Paths P1, P2, and P3)
-- **Path P1 — Sparse Contact Block Reduction & Sylvester Inertia (`kane3d.solvers.contact_slicing`, `kane3d.solvers.energy_diagram_mvp`)**: Partitions periodic unit cells into interior ($I$) and boundary-contact ($B$) spin-orbitals and certifies complete eigenvalue recovery in every energy window via exact sparse Hermitian $LDL^H$ Sylvester inertia counts (`WindowCountCertificate`, `count_match == True`).
-- **Path P2 — Matrix-Free GPU/CPU `Pos-KB2` KPM, `ChebFD`, & `complex128` Kubo Optics (`kane3d.gpu_tb`, `kane3d.solvers.atomistic_optical_extractor`)**: Zero-matrix 2-bit and $B=4$ block-sparse CUDA/CPU stencils (`MatrixFreeZincblendeStencil`, `MatrixFreeRocksaltStencil`, `MatrixFreePerovskiteStencil`, `BlockSparseZincblendeStencil`), positivity-preserving `Pos-KB2` KPM regional LDOS across disjoint dot-center, bridge-only neck, and surface masks with leave-one-out probe jackknife uncertainty, stoichiometric Chebyshev Filter Diagonalization (`ChebFD`), and unclipped `complex128` multi-$\mathbf{k}$ Kubo–Greenwood and `Hutch++` optical/DC conductivity.
-- **Path P3 — 6-Pivot Bordered Schur, 3D Defect Supercells, & 3D FFT Poisson (`kane3d.multiscale`, `kane3d.electrostatics.poisson_3d`)**: Multi-pivot Krylov-bordered Wannier–Schur downfolding (`multi_pivot_bordered_schur`), `ResolventNSAOperator` resonant neck-trap promotion on 3D periodic defect supercells, self-consistent 3D FFT Poisson–Schrödinger electrostatics, and blind Hybrid QTT + sparse defect compression.
-
-### 3D mesoscopic transport, photodiode handoff, and zero-fit literature auditing
-- **3D disordered superlattice transport (`kane3d.solvers.cqd_superlattice_transport`)**: Couples position-gauge Peierls tight-binding minibands (exact pre-diagonalization diamagnetic optical $f$-sum conservation `< 1e-4`) with periodic Miller–Abrahams Kirchhoff resistor networks (nodal KCL residual `< 1e-13 A`), self-consistent dot/trap Fermi–Dirac neutrality, Bruggeman local-field infrared absorption, and `cqd-ir-sim` Tier-2 handoff generation.
-- **Zero-fit literature envelope and Pecunia-2025 BLIP audit (`kane3d.solvers.literature_envelope_audit`)**: Evaluates pessimistic, nominal, and clean-ceiling quality envelopes without parameter fitting across 20 published CQD studies alongside exact SI Planck $300\,\mathrm{K}$ background $D^*_{\mathrm{BLIP}}$ and Pecunia-2025 operating-tuple checks.
-
-## Verification suite
-
-Run the complete `1,697`-test verification suite and deterministic release gates:
-
-```bash
-export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
-pytest -q
-python scripts/verify_release_gates.py --worktree . --gate all
+```console
+python -m kane3d paired --material PbSe --nx 2 --ny 2 --lz 6 --seed 101 --out runs/pair
 ```
 
-## Quickstart
+Read `pair.json` alongside its two spectral archives. A numerical acceptance indicates that the input and solver checks passed. A physical comparison additionally needs controls and a target observable. The [paired guide](paired.md) explains the sign convention and the limits of the model.
 
-```bash
-uv venv --python 3.12 .venv && source .venv/bin/activate
-uv pip install -e ".[dev,docs]"
+## What changed in this release
 
-# Material ellipticity audit & declarative continuum 8-band Kane run
-kane3d presets
-kane3d run examples/configs/hgte_cdte_14nm_cage.yaml --out runs/cage_14nm
-kane3d audit runs/cage_14nm
+Before upgrading from 1.0.0, check the [migration guide](migration.md). The candidate adds a compact rocksalt operator, revises field reversal for PbS and PbSe, and validates optical file pairs. Review the [verification limits](validation.md) before comparing with earlier calculations. The archived 2.6.0 example data use their original Hamiltonians.
 
-# Standalone CPU and archived Colab GPU working examples
-python examples/01_continuum_kane8_strained_qd.py
-python examples/02_certified_minibands_and_3d_defect_cpu.py
-python examples/03_gpu_pbse_rocksalt_superlattice.py --mode archived
-python examples/04_gpu_hgte_inverted_superlattice.py --mode archived
-python examples/05_gpu_epitaxial_neck_pinching_ablation.py --mode archived --material PbS
-python examples/06_bonus_3d_disordered_transport_devsim_and_audit.py
-```
+The paired calculation retains spectra, mesh diagnostics, branch choices and matched-input digests. It records retries at the sampled energies. Screening on a single transverse dot uses a compact CUDA implementation of the same recurrence as wider columns. The [installation guide](installation.md) covers Windows, GPU selection and source verification.
+
+The v2.1 design notes describe an earlier benchmark release. Their performance numbers and example commands have historical scope. Use the [command reference](cli.md) for this release.

@@ -1,0 +1,509 @@
+{
+  "complete": true,
+  "conservation_gate_passed": true,
+  "finished_utc": "2026-12-24T03:11:55Z",
+  "lz_grid": [
+    6,
+    8,
+    12,
+    16,
+    20,
+    24,
+    32,
+    40
+  ],
+  "max_conservation_residual": 1.218549374297665e-13,
+  "scaling_families": [
+    {
+      "family_id": "HgTe_77K_dirac_surface",
+      "material": "HgTe",
+      "ohmic_series_resistance_r2": 0.720841,
+      "points": [
+        {
+          "lz": 6,
+          "mean_gc_G0": 2.2893717583786726e-05,
+          "mean_gq_G0": 0.0009492342119472128,
+          "n_seeds": 32768,
+          "parallel_mesa_gq_over_gc": 41.46247380862575,
+          "prob_above_10x": 0.569305419921875,
+          "q99_ratio_gq_over_gc": 318474453.5089457
+        },
+        {
+          "lz": 8,
+          "mean_gc_G0": 8.954233730302053e-07,
+          "mean_gq_G0": 0.0002020710959350454,
+          "n_seeds": 32768,
+          "parallel_mesa_gq_over_gc": 225.64592060985737,
+          "prob_above_10x": 0.138671875,
+          "q99_ratio_gq_over_gc": 134703911.88983446
+        },
+        {
+          "lz": 12,
+          "mean_gc_G0": 3.321309490711209e-14,
+          "mean_gq_G0": 1.158300304708089e-05,
+          "n_seeds": 32768,
+          "parallel_mesa_gq_over_gc": 115792.57217391739,
+          "prob_above_10x": 0.00958251953125,
+          "q99_ratio_gq_over_gc": 28897360.097830858
+        },
+        {
+          "lz": 16,
+          "mean_gc_G0": 2.046718598730442e-14,
+          "mean_gq_G0": 1.085682047886323e-06,
+          "n_seeds": 32768,
+          "parallel_mesa_gq_over_gc": 10855.59864329887,
+          "prob_above_10x": 0.001251220703125,
+          "q99_ratio_gq_over_gc": 5388614.641749928
+        },
+        {
+          "lz": 20,
+          "mean_gc_G0": 1.4393508030980466e-14,
+          "mean_gq_G0": 4.4191049692874646e-08,
+          "n_seeds": 32768,
+          "parallel_mesa_gq_over_gc": 442.8467557453933,
+          "prob_above_10x": 0.0001220703125,
+          "q99_ratio_gq_over_gc": 219357.30196647492
+        },
+        {
+          "lz": 24,
+          "mean_gc_G0": 1.0997549512597238e-14,
+          "mean_gq_G0": 3.131054808955602e-08,
+          "n_seeds": 32768,
+          "parallel_mesa_gq_over_gc": 314.07094078834234,
+          "prob_above_10x": 6.103515625e-05,
+          "q99_ratio_gq_over_gc": 155445.26863091742
+        },
+        {
+          "lz": 32,
+          "mean_gc_G0": 7.203063785903056e-15,
+          "mean_gq_G0": 2.282576563686584e-16,
+          "n_seeds": 32768,
+          "parallel_mesa_gq_over_gc": 0.9999302569623402,
+          "prob_above_10x": 0.0,
+          "q99_ratio_gq_over_gc": 1.000005519572745
+        },
+        {
+          "lz": 40,
+          "mean_gc_G0": 5.323384496191136e-15,
+          "mean_gq_G0": 1.380114841413538e-16,
+          "n_seeds": 32768,
+          "parallel_mesa_gq_over_gc": 0.9999481490301059,
+          "prob_above_10x": 0.0,
+          "q99_ratio_gq_over_gc": 1.0000032081762882
+        }
+      ],
+      "temperature_K": 77.0,
+      "xi_loc_effective_dots": 1.9958
+    },
+    {
+      "family_id": "HgTe_300K_thermal_ohmic",
+      "material": "HgTe",
+      "ohmic_series_resistance_r2": 0.993028,
+      "points": [
+        {
+          "lz": 6,
+          "mean_gc_G0": 5.672080072330488e-05,
+          "mean_gq_G0": 0.0007605556598240525,
+          "n_seeds": 32768,
+          "parallel_mesa_gq_over_gc": 13.40873910896065,
+          "prob_above_10x": 0.147552490234375,
+          "q99_ratio_gq_over_gc": 4592.955377004813
+        },
+        {
+          "lz": 8,
+          "mean_gc_G0": 2.1519003475286348e-05,
+          "mean_gq_G0": 0.0002116263448178709,
+          "n_seeds": 32768,
+          "parallel_mesa_gq_over_gc": 9.834352302869572,
+          "prob_above_10x": 0.061553955078125,
+          "q99_ratio_gq_over_gc": 3097.1026754558543
+        },
+        {
+          "lz": 12,
+          "mean_gc_G0": 1.211978983017326e-05,
+          "mean_gq_G0": 2.4822989880676526e-05,
+          "n_seeds": 32768,
+          "parallel_mesa_gq_over_gc": 2.0481283434505992,
+          "prob_above_10x": 0.0098876953125,
+          "q99_ratio_gq_over_gc": 862.0366501743597
+        },
+        {
+          "lz": 16,
+          "mean_gc_G0": 8.391256819292837e-06,
+          "mean_gq_G0": 7.936300860635899e-06,
+          "n_seeds": 32768,
+          "parallel_mesa_gq_over_gc": 0.9457827895471047,
+          "prob_above_10x": 0.002105712890625,
+          "q99_ratio_gq_over_gc": 165.9315827224601
+        },
+        {
+          "lz": 20,
+          "mean_gc_G0": 6.372874586514378e-06,
+          "mean_gq_G0": 4.932641401652903e-06,
+          "n_seeds": 32768,
+          "parallel_mesa_gq_over_gc": 0.7740092690924736,
+          "prob_above_10x": 0.000518798828125,
+          "q99_ratio_gq_over_gc": 27.858100813189104
+        },
+        {
+          "lz": 24,
+          "mean_gc_G0": 5.078194638045826e-06,
+          "mean_gq_G0": 3.744112801306879e-06,
+          "n_seeds": 32768,
+          "parallel_mesa_gq_over_gc": 0.7372972755963773,
+          "prob_above_10x": 0.00030517578125,
+          "q99_ratio_gq_over_gc": 8.822605438689727
+        },
+        {
+          "lz": 32,
+          "mean_gc_G0": 3.6151278990062265e-06,
+          "mean_gq_G0": 2.5814557403743773e-06,
+          "n_seeds": 32768,
+          "parallel_mesa_gq_over_gc": 0.7140782856549678,
+          "prob_above_10x": 3.0517578125e-05,
+          "q99_ratio_gq_over_gc": 5.005463737725415
+        },
+        {
+          "lz": 40,
+          "mean_gc_G0": 2.8010733673697636e-06,
+          "mean_gq_G0": 1.9422791977599595e-06,
+          "n_seeds": 32768,
+          "parallel_mesa_gq_over_gc": 0.6934162734753573,
+          "prob_above_10x": 3.0517578125e-05,
+          "q99_ratio_gq_over_gc": 4.850356256669487
+        }
+      ],
+      "temperature_K": 300.0,
+      "xi_loc_effective_dots": 6.2899
+    },
+    {
+      "family_id": "PbSe_77K_odd_parity_fano",
+      "material": "PbSe",
+      "ohmic_series_resistance_r2": 0.969747,
+      "points": [
+        {
+          "lz": 6,
+          "mean_gc_G0": 0.0003785477592804954,
+          "mean_gq_G0": 1.551425776772795e-05,
+          "n_seeds": 32768,
+          "parallel_mesa_gq_over_gc": 0.0409838740000169,
+          "prob_above_10x": 0.000457763671875,
+          "q99_ratio_gq_over_gc": 8.193705117468156
+        },
+        {
+          "lz": 8,
+          "mean_gc_G0": 0.00026916367835851964,
+          "mean_gq_G0": 6.148904996732386e-06,
+          "n_seeds": 32768,
+          "parallel_mesa_gq_over_gc": 0.02284484574496521,
+          "prob_above_10x": 0.0001220703125,
+          "q99_ratio_gq_over_gc": 9.954143988638371
+        },
+        {
+          "lz": 12,
+          "mean_gc_G0": 0.00017161497287136095,
+          "mean_gq_G0": 2.035909395119233e-06,
+          "n_seeds": 32768,
+          "parallel_mesa_gq_over_gc": 0.011863814530122203,
+          "prob_above_10x": 3.0517578125e-05,
+          "q99_ratio_gq_over_gc": 2.0353144008635438
+        },
+        {
+          "lz": 16,
+          "mean_gc_G0": 0.00012289058914352223,
+          "mean_gq_G0": 1.044811603289121e-06,
+          "n_seeds": 32768,
+          "parallel_mesa_gq_over_gc": 0.008502772753343291,
+          "prob_above_10x": 3.0517578125e-05,
+          "q99_ratio_gq_over_gc": 1.179432760378814
+        },
+        {
+          "lz": 20,
+          "mean_gc_G0": 9.620192028529317e-05,
+          "mean_gq_G0": 6.512737166175664e-07,
+          "n_seeds": 32768,
+          "parallel_mesa_gq_over_gc": 0.006770894360491355,
+          "prob_above_10x": 0.0,
+          "q99_ratio_gq_over_gc": 0.6535061965537309
+        },
+        {
+          "lz": 24,
+          "mean_gc_G0": 7.826559001677534e-05,
+          "mean_gq_G0": 4.421709937818217e-07,
+          "n_seeds": 32768,
+          "parallel_mesa_gq_over_gc": 0.005650892411311088,
+          "prob_above_10x": 0.0,
+          "q99_ratio_gq_over_gc": 0.4711547155860841
+        },
+        {
+          "lz": 32,
+          "mean_gc_G0": 5.659450953530583e-05,
+          "mean_gq_G0": 2.6321423812620066e-07,
+          "n_seeds": 32768,
+          "parallel_mesa_gq_over_gc": 0.004652638127345598,
+          "prob_above_10x": 0.0,
+          "q99_ratio_gq_over_gc": 0.5827202996862588
+        },
+        {
+          "lz": 40,
+          "mean_gc_G0": 4.406892270408814e-05,
+          "mean_gq_G0": 1.760803052898613e-07,
+          "n_seeds": 32768,
+          "parallel_mesa_gq_over_gc": 0.003997826465834416,
+          "prob_above_10x": 0.0,
+          "q99_ratio_gq_over_gc": 0.9608040603124626
+        }
+      ],
+      "temperature_K": 77.0,
+      "xi_loc_effective_dots": 8.1753
+    },
+    {
+      "family_id": "PbSe_77K_even_parity_control",
+      "material": "PbSe",
+      "ohmic_series_resistance_r2": 0.977688,
+      "points": [
+        {
+          "lz": 6,
+          "mean_gc_G0": 0.00037538902659995125,
+          "mean_gq_G0": 0.000426736736142038,
+          "n_seeds": 32768,
+          "parallel_mesa_gq_over_gc": 1.1367852873288136,
+          "prob_above_10x": 0.046661376953125,
+          "q99_ratio_gq_over_gc": 211.01367260258036
+        },
+        {
+          "lz": 8,
+          "mean_gc_G0": 0.00027183503250371885,
+          "mean_gq_G0": 0.0001537834245729042,
+          "n_seeds": 32768,
+          "parallel_mesa_gq_over_gc": 0.5657235073203806,
+          "prob_above_10x": 0.01361083984375,
+          "q99_ratio_gq_over_gc": 151.36460298006037
+        },
+        {
+          "lz": 12,
+          "mean_gc_G0": 0.00017273545782529106,
+          "mean_gq_G0": 4.824856217281408e-05,
+          "n_seeds": 32768,
+          "parallel_mesa_gq_over_gc": 0.2793209619389075,
+          "prob_above_10x": 0.00286865234375,
+          "q99_ratio_gq_over_gc": 39.50971187781734
+        },
+        {
+          "lz": 16,
+          "mean_gc_G0": 0.00012403366361863344,
+          "mean_gq_G0": 2.4002895538686913e-05,
+          "n_seeds": 32768,
+          "parallel_mesa_gq_over_gc": 0.19351985167916788,
+          "prob_above_10x": 0.001434326171875,
+          "q99_ratio_gq_over_gc": 497.91523859928645
+        },
+        {
+          "lz": 20,
+          "mean_gc_G0": 9.637771120843426e-05,
+          "mean_gq_G0": 1.5038432875117042e-05,
+          "n_seeds": 32768,
+          "parallel_mesa_gq_over_gc": 0.1560372941298026,
+          "prob_above_10x": 0.000579833984375,
+          "q99_ratio_gq_over_gc": 15.967623380397207
+        },
+        {
+          "lz": 24,
+          "mean_gc_G0": 7.83533625467258e-05,
+          "mean_gq_G0": 1.0637018227703508e-05,
+          "n_seeds": 32768,
+          "parallel_mesa_gq_over_gc": 0.1357581130682017,
+          "prob_above_10x": 0.00048828125,
+          "q99_ratio_gq_over_gc": 11.702727485773057
+        },
+        {
+          "lz": 32,
+          "mean_gc_G0": 5.636945336619527e-05,
+          "mean_gq_G0": 6.333776478200918e-06,
+          "n_seeds": 32768,
+          "parallel_mesa_gq_over_gc": 0.11236343202959159,
+          "prob_above_10x": 0.00048828125,
+          "q99_ratio_gq_over_gc": 10.740137339904532
+        },
+        {
+          "lz": 40,
+          "mean_gc_G0": 4.440317807020484e-05,
+          "mean_gq_G0": 4.397079902616906e-06,
+          "n_seeds": 32768,
+          "parallel_mesa_gq_over_gc": 0.09902827209434048,
+          "prob_above_10x": 0.0003662109375,
+          "q99_ratio_gq_over_gc": 10.977722819212781
+        }
+      ],
+      "temperature_K": 77.0,
+      "xi_loc_effective_dots": 8.0902
+    },
+    {
+      "family_id": "PbS_77K_percolation_border",
+      "material": "PbS",
+      "ohmic_series_resistance_r2": 0.932675,
+      "points": [
+        {
+          "lz": 6,
+          "mean_gc_G0": 0.00041431170737571974,
+          "mean_gq_G0": 0.0014655066630625147,
+          "n_seeds": 32768,
+          "parallel_mesa_gq_over_gc": 3.5372073326732787,
+          "prob_above_10x": 0.28759765625,
+          "q99_ratio_gq_over_gc": 149447.27056985593
+        },
+        {
+          "lz": 8,
+          "mean_gc_G0": 0.00022190520277283007,
+          "mean_gq_G0": 0.0005399335963758838,
+          "n_seeds": 32768,
+          "parallel_mesa_gq_over_gc": 2.433171671109758,
+          "prob_above_10x": 0.206146240234375,
+          "q99_ratio_gq_over_gc": 218810.85971276957
+        },
+        {
+          "lz": 12,
+          "mean_gc_G0": 9.738869310041189e-05,
+          "mean_gq_G0": 0.00015206182979284765,
+          "n_seeds": 32768,
+          "parallel_mesa_gq_over_gc": 1.5613904326349493,
+          "prob_above_10x": 0.134918212890625,
+          "q99_ratio_gq_over_gc": 128513.33424123237
+        },
+        {
+          "lz": 16,
+          "mean_gc_G0": 5.521737583678312e-05,
+          "mean_gq_G0": 6.663332963234267e-05,
+          "n_seeds": 32768,
+          "parallel_mesa_gq_over_gc": 1.2067453034127071,
+          "prob_above_10x": 0.10528564453125,
+          "q99_ratio_gq_over_gc": 25282.33048692201
+        },
+        {
+          "lz": 20,
+          "mean_gc_G0": 3.702222863940686e-05,
+          "mean_gq_G0": 3.719626930107405e-05,
+          "n_seeds": 32768,
+          "parallel_mesa_gq_over_gc": 1.004700964743799,
+          "prob_above_10x": 0.083648681640625,
+          "q99_ratio_gq_over_gc": 13276.465976235959
+        },
+        {
+          "lz": 24,
+          "mean_gc_G0": 2.6571255013411043e-05,
+          "mean_gq_G0": 2.3429721835597644e-05,
+          "n_seeds": 32768,
+          "parallel_mesa_gq_over_gc": 0.8817699294511774,
+          "prob_above_10x": 0.073211669921875,
+          "q99_ratio_gq_over_gc": 13766.38840232984
+        },
+        {
+          "lz": 32,
+          "mean_gc_G0": 1.5942142203019987e-05,
+          "mean_gq_G0": 1.1892357183422485e-05,
+          "n_seeds": 32768,
+          "parallel_mesa_gq_over_gc": 0.7459714281075005,
+          "prob_above_10x": 0.063140869140625,
+          "q99_ratio_gq_over_gc": 7233.653985527182
+        },
+        {
+          "lz": 40,
+          "mean_gc_G0": 1.1042511905808324e-05,
+          "mean_gq_G0": 7.3261687614205696e-06,
+          "n_seeds": 32768,
+          "parallel_mesa_gq_over_gc": 0.6634543370637712,
+          "prob_above_10x": 0.0560302734375,
+          "q99_ratio_gq_over_gc": 7456.334735937453
+        }
+      ],
+      "temperature_K": 77.0,
+      "xi_loc_effective_dots": 6.8077
+    },
+    {
+      "family_id": "PbS_300K_clean_superlattice",
+      "material": "PbS",
+      "ohmic_series_resistance_r2": 0.999999,
+      "points": [
+        {
+          "lz": 6,
+          "mean_gc_G0": 0.14221781804097766,
+          "mean_gq_G0": 0.041146279140644504,
+          "n_seeds": 32768,
+          "parallel_mesa_gq_over_gc": 0.28931873501150907,
+          "prob_above_10x": 0.0,
+          "q99_ratio_gq_over_gc": 0.37818900498947294
+        },
+        {
+          "lz": 8,
+          "mean_gc_G0": 0.11466158404040296,
+          "mean_gq_G0": 0.028826346426370997,
+          "n_seeds": 32768,
+          "parallel_mesa_gq_over_gc": 0.25140370022337366,
+          "prob_above_10x": 0.0,
+          "q99_ratio_gq_over_gc": 0.3175997317272393
+        },
+        {
+          "lz": 12,
+          "mean_gc_G0": 0.08257650363550001,
+          "mean_gq_G0": 0.018215134835784148,
+          "n_seeds": 32768,
+          "parallel_mesa_gq_over_gc": 0.22058496196604388,
+          "prob_above_10x": 0.0,
+          "q99_ratio_gq_over_gc": 0.2638639874573428
+        },
+        {
+          "lz": 16,
+          "mean_gc_G0": 0.06458531767261713,
+          "mean_gq_G0": 0.013307105340852346,
+          "n_seeds": 32768,
+          "parallel_mesa_gq_over_gc": 0.20603917267546976,
+          "prob_above_10x": 0.0,
+          "q99_ratio_gq_over_gc": 0.23948994391924255
+        },
+        {
+          "lz": 20,
+          "mean_gc_G0": 0.052975547891713076,
+          "mean_gq_G0": 0.010473357810797961,
+          "n_seeds": 32768,
+          "parallel_mesa_gq_over_gc": 0.19770173802517907,
+          "prob_above_10x": 0.0,
+          "q99_ratio_gq_over_gc": 0.22518356271396284
+        },
+        {
+          "lz": 24,
+          "mean_gc_G0": 0.04493416493018161,
+          "mean_gq_G0": 0.00863547889652986,
+          "n_seeds": 32768,
+          "parallel_mesa_gq_over_gc": 0.19218069348188702,
+          "prob_above_10x": 0.0,
+          "q99_ratio_gq_over_gc": 0.2151943259603465
+        },
+        {
+          "lz": 32,
+          "mean_gc_G0": 0.03445357848202325,
+          "mean_gq_G0": 0.006389642752016934,
+          "n_seeds": 32768,
+          "parallel_mesa_gq_over_gc": 0.185456579983562,
+          "prob_above_10x": 0.0,
+          "q99_ratio_gq_over_gc": 0.2036205806073863
+        },
+        {
+          "lz": 40,
+          "mean_gc_G0": 0.02794437093570467,
+          "mean_gq_G0": 0.005071046927451287,
+          "n_seeds": 32768,
+          "parallel_mesa_gq_over_gc": 0.1814693564214411,
+          "prob_above_10x": 0.0,
+          "q99_ratio_gq_over_gc": 0.19738154405385883
+        }
+      ],
+      "temperature_K": 300.0,
+      "xi_loc_effective_dots": 17.0472
+    }
+  ],
+  "schema": "kane3d.neoai.stage2_finite_size_scaling.v1",
+  "seeds_per_point": 32768,
+  "tier": "colab-a100",
+  "total_columns_evaluated": 1572864,
+  "wall_clock_seconds": 973.493
+}

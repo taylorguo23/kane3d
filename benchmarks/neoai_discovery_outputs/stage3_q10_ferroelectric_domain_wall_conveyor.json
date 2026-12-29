@@ -1,0 +1,106 @@
+{
+  "backend": "numpy-complex128-splitstep2d",
+  "complete": true,
+  "critical_conveyor_velocity_m_s": 185000.0,
+  "critical_conveyor_velocity_nm_ps": 185.0,
+  "elapsed_seconds": 22.884,
+  "grid_shape": [
+    256,
+    128
+  ],
+  "max_unitarity_norm_residual": 3.417266469796232e-13,
+  "n_time_steps": 2400,
+  "physical_conclusion": "A 45 meV ferroelectric domain-wall Stark trap transports excitons ballistically and reversibly as a non-diffusive conveyor (>80% wavepacket capture including real-time direction reversal) up to critical depinning speed v_c ~ 185.00 nm/ps (185000 m/s), above which inertial kinetic energy exceeds V_0 and triggers Landau-Zener shedding into free continuum states.",
+  "question_id": "Q10_moving_ferroelectric_domain_wall_exciton_conveyor",
+  "unitarity_gate_passed": true,
+  "velocity_sweep": [
+    {
+      "effective_v_wall_nm_ps": 0.0,
+      "final_packet_spread_sigma_x_nm": 2.5557,
+      "forward_conveyor_capture_fraction": 0.99999,
+      "kinetic_energy_at_v_wall_meV": 0.0,
+      "norm_conservation_residual": 2.6756374893466273e-13,
+      "post_reversal_capture_fraction": 0.99999,
+      "requested_v_wall_nm_ps": 0.0,
+      "turnaround_packet_mean_x_nm": -24.0,
+      "turnaround_wall_x_nm": -24.0
+    },
+    {
+      "effective_v_wall_nm_ps": 20.0,
+      "final_packet_spread_sigma_x_nm": 2.7118,
+      "forward_conveyor_capture_fraction": 0.99982,
+      "kinetic_energy_at_v_wall_meV": 0.398,
+      "norm_conservation_residual": 2.6711965972481266e-13,
+      "post_reversal_capture_fraction": 0.99961,
+      "requested_v_wall_nm_ps": 20.0,
+      "turnaround_packet_mean_x_nm": -19.681,
+      "turnaround_wall_x_nm": -20.562
+    },
+    {
+      "effective_v_wall_nm_ps": 50.0,
+      "final_packet_spread_sigma_x_nm": 5.0754,
+      "forward_conveyor_capture_fraction": 0.99762,
+      "kinetic_energy_at_v_wall_meV": 2.4875,
+      "norm_conservation_residual": 3.417266469796232e-13,
+      "post_reversal_capture_fraction": 0.97388,
+      "requested_v_wall_nm_ps": 50.0,
+      "turnaround_packet_mean_x_nm": -13.1,
+      "turnaround_wall_x_nm": -15.406
+    },
+    {
+      "effective_v_wall_nm_ps": 90.0,
+      "final_packet_spread_sigma_x_nm": 16.1107,
+      "forward_conveyor_capture_fraction": 0.97633,
+      "kinetic_energy_at_v_wall_meV": 8.0594,
+      "norm_conservation_residual": 3.2240876635114546e-13,
+      "post_reversal_capture_fraction": 0.78071,
+      "requested_v_wall_nm_ps": 90.0,
+      "turnaround_packet_mean_x_nm": -4.327,
+      "turnaround_wall_x_nm": -8.53
+    },
+    {
+      "effective_v_wall_nm_ps": 135.0,
+      "final_packet_spread_sigma_x_nm": 26.0253,
+      "forward_conveyor_capture_fraction": 0.88058,
+      "kinetic_energy_at_v_wall_meV": 18.1336,
+      "norm_conservation_residual": 2.7977620220553945e-13,
+      "post_reversal_capture_fraction": 0.42503,
+      "requested_v_wall_nm_ps": 135.0,
+      "turnaround_packet_mean_x_nm": 4.166,
+      "turnaround_wall_x_nm": -0.795
+    },
+    {
+      "effective_v_wall_nm_ps": 185.0,
+      "final_packet_spread_sigma_x_nm": 29.7254,
+      "forward_conveyor_capture_fraction": 0.67799,
+      "kinetic_energy_at_v_wall_meV": 34.0534,
+      "norm_conservation_residual": 2.3425705819590803e-13,
+      "post_reversal_capture_fraction": 0.18006,
+      "requested_v_wall_nm_ps": 185.0,
+      "turnaround_packet_mean_x_nm": 9.74,
+      "turnaround_wall_x_nm": 7.799
+    },
+    {
+      "effective_v_wall_nm_ps": 250.0,
+      "final_packet_spread_sigma_x_nm": 50.805,
+      "forward_conveyor_capture_fraction": 0.37359,
+      "kinetic_energy_at_v_wall_meV": 62.1866,
+      "norm_conservation_residual": 2.475797344914099e-13,
+      "post_reversal_capture_fraction": 0.13864,
+      "requested_v_wall_nm_ps": 250.0,
+      "turnaround_packet_mean_x_nm": 10.465,
+      "turnaround_wall_x_nm": 18.972
+    },
+    {
+      "effective_v_wall_nm_ps": 340.0,
+      "final_packet_spread_sigma_x_nm": 38.6542,
+      "forward_conveyor_capture_fraction": 0.12675,
+      "kinetic_energy_at_v_wall_meV": 115.0203,
+      "norm_conservation_residual": 2.566835632933362e-13,
+      "post_reversal_capture_fraction": 0.2214,
+      "requested_v_wall_nm_ps": 340.0,
+      "turnaround_packet_mean_x_nm": 5.636,
+      "turnaround_wall_x_nm": 34.442
+    }
+  ]
+}

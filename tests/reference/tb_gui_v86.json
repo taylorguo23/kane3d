@@ -1,0 +1,118 @@
+{
+  "archive_sha256": "f7030810cdef3aea73abd1629d6109cba811e3c7ec6d9be6cb82e7add9710426",
+  "atomistic_k_fractional": [
+    [
+      0.0,
+      0.0,
+      0.0
+    ],
+    [
+      0.25,
+      0.125,
+      0.5
+    ]
+  ],
+  "bulk_k_nm_inverse": [
+    [
+      0.0,
+      0.0,
+      0.0
+    ],
+    [
+      0.25,
+      0.0,
+      0.0
+    ],
+    [
+      0.17,
+      -0.23,
+      0.31
+    ],
+    [
+      -0.42,
+      0.19,
+      -0.11
+    ]
+  ],
+  "morphologies": {
+    "110_cage_4": {
+      "atom_count": 512,
+      "species_counts": {
+        "Cd": 46,
+        "Hg": 210,
+        "Te": 256
+      }
+    },
+    "111_cage_4": {
+      "atom_count": 512,
+      "species_counts": {
+        "Cd": 82,
+        "Hg": 174,
+        "Te": 256
+      }
+    },
+    "200_cage_3": {
+      "atom_count": 216,
+      "species_counts": {
+        "Cd": 45,
+        "Hg": 63,
+        "Te": 108
+      }
+    },
+    "200_cage_4": {
+      "atom_count": 512,
+      "species_counts": {
+        "Cd": 85,
+        "Hg": 171,
+        "Te": 256
+      }
+    },
+    "200_cage_5": {
+      "atom_count": 1000,
+      "species_counts": {
+        "Cd": 135,
+        "Hg": 365,
+        "Te": 500
+      }
+    },
+    "antidot_4": {
+      "atom_count": 512,
+      "species_counts": {
+        "Cd": 55,
+        "Hg": 201,
+        "Te": 256
+      }
+    },
+    "waveguide_4": {
+      "atom_count": 512,
+      "species_counts": {
+        "Cd": 70,
+        "Hg": 186,
+        "Te": 256
+      }
+    }
+  },
+  "reference": "TB_GUI v8.6, CompactAtomicModel v8.3 and tb_kane8",
+  "source_sha256": {
+    "pbx_atomistic_core.py": "c09f130b2dfbeb3f8fa72e1fb00129a84dbfc0a269bfacde2bd54239e419c456",
+    "tb_atomic_regions.py": "5c405021d9f5952f5d065cd1f2f882d2eaf39cd540f364b08f3dab082f4f6b2b",
+    "tb_continuum_geometry.py": "94d55b82fbb0c1ecf6447b9e6b2fc9565fdf194f6584568ae492fdbfcee5f264",
+    "tb_core.py": "e4c3a77eaf582471ffa8fa60c4e7b5ff9c9ad640de79b352f8fea778e7a28d23",
+    "tb_core_shell.py": "cccec4b670f27d9820aaa90a521a1173e6d656775388cd3ce7178e1a86285b83",
+    "tb_engine.py": "39a595eb4e12e6e9b893540f0c1ab335c32157fd5592842ef606626cae857ef3",
+    "tb_generated_pbx.py": "35006017f426739e7fa23caffeebf584cc6e73b3a026ee514e2b9ae9d1821086",
+    "tb_hgte.py": "c30877f731869b9cae078d7bbaed7ce51434160af56b53c8751f7ad40e3fad6e",
+    "tb_kane8.py": "46a94345a649dbaa23b77e8be9321ecd4cd0f387688fb17066c4e80d9384cdca",
+    "tb_models.py": "619ec575e7284591bac23ea4328be341b31df0d5e6fc9da7039a6c44bccffd7d",
+    "tb_moire_bm.py": "12bceca3517aa9108ea6b52d9041d5fa7dfc3d3a1f4a67d029f5fa8048def109",
+    "tb_mos2.py": "c422056b6455e51f8b00785a4bae5a16566f2b8de7875da441d9ba0e4bcc03f1",
+    "tb_parameter_rules.py": "82e7cabd6cb4185235a5c6fd5d5f7772a710e2b2b989bc84ae51d82965464fc5",
+    "tb_pbx.py": "b5b0d83b35d5716e4a3f7d03d754d5c2a6e1ff04e878278e5e7ad1dc25178801",
+    "tb_radial_sk.py": "0ea0fa10492310f30f183865a36f0c03b77d613d0f852fca86d353b3b0e6fde9",
+    "tb_spin.py": "e8b51eea9ef9bc1873a23ae998cb0fc45eeca14f85d9cd4a8a8693f3d99864ac",
+    "tb_structure_builder.py": "f58e3d03c8fceeca166b904d3056ebea37d2093e6ad40ca85e733de0b778e2c7",
+    "tb_v83_large.py": "1565d01b3f50d6894cc45827f288ebe3e1a04060f663375e08d69e468fda5868",
+    "tb_v8_examples.py": "51ec6f047b89794fcb44c6dd739ff614d4e4162c89131a8e9763cfff293c9f65",
+    "tb_v8_materials.py": "125e97ea759cda3ae921418d41168307863d3f927c5282ddfebce52557ec0356"
+  }
+}

@@ -25,8 +25,6 @@ Tests:
 from __future__ import annotations
 
 from copy import deepcopy
-import os
-from pathlib import Path
 import sys
 
 import numpy as np
@@ -48,23 +46,19 @@ from kane3d.hamiltonians.atomistic_sk import (
 from kane3d.solvers.fft_vca import (
     AtomisticSolveResult,
     FFTVcaPreconditioner,
+    _process_rss_mb,
     solve_atomistic_k_path,
     solve_atomistic_vca_feast_k,
     solve_atomistic_vca_k,
 )
 
-TB_GUI_DIR = Path(os.environ.get("KANE3D_LEGACY_TB_GUI_DIR", "/nonexistent/kane3d_legacy_tb_gui"))
+def test_process_rss_mb_reports_memory():
+    rss = _process_rss_mb()
+    assert np.isfinite(rss) and rss > 0
+    if sys.platform == "win32":
+        import psutil
 
-
-def _import_tb_gui():
-    if not TB_GUI_DIR.is_dir():
-        pytest.skip(f"TB_GUI reference archive not found at {TB_GUI_DIR}")
-    if str(TB_GUI_DIR) not in sys.path:
-        sys.path.insert(0, str(TB_GUI_DIR))
-    import tb_v8_examples as v8
-    import tb_v8_materials as v8m
-    import tb_v83_large as v83
-    return v8, v8m, v83
+        assert rss == pytest.approx(psutil.Process().memory_info().rss / 2**20, rel=0.05)
 
 
 def _sparse_max_abs_diff(A, B) -> float:
@@ -79,24 +73,16 @@ def _sparse_max_abs_diff(A, B) -> float:
 
 @pytest.mark.loop3
 @pytest.mark.parametrize("n", [3, 5])
-def test_regression_parity_vs_tb_gui_v83_cage(n: int) -> None:
+def test_regression_parity_vs_tb_gui_v83_cage(n: int, legacy_tb_gui) -> None:
     """Exact entry-by-entry H(k) parity <1e-14 eV vs TB_GUI v8.3 on n=3, n=5 {100} cage."""
-    v8, v8m, v83 = _import_tb_gui()
-    card = v8m.material_card("halasz2012_standard_soc")
-    recipe = v8.atomic_recipe("200_cage", n=n)
-    proj = v83.default_project(recipe, card)
-    g_ref = v83.generate_geometry(proj["structure_recipe"])
-    m_ref = v83.build_model(proj, g_ref)
-
     m_new = AtomisticSKModel.from_morphology("200_cage", n=n, params=HALASZ_BALENTS_2012_SP3S_STAR)
 
-    assert m_new.n_atoms == g_ref["report"]["atom_count"]
-    assert m_new.dimension == m_ref.dimension
-    assert np.allclose(m_new.geometry.frac, g_ref["frac"], atol=1e-14)
-    assert m_new.geometry.report["species_counts"] == g_ref["report"]["species_counts"]
-
     for k_frac in [(0.0, 0.0, 0.0), (0.25, 0.125, 0.5)]:
-        H_ref = m_ref.hamiltonian(k_frac, sparse=True)
+        g_ref, H_ref = legacy_tb_gui.atomistic("200_cage", n, k_frac)
+        assert m_new.n_atoms == g_ref["report"]["atom_count"]
+        assert m_new.dimension == H_ref.shape[0]
+        assert np.allclose(m_new.geometry.frac, g_ref["frac"], atol=1e-14, rtol=0)
+        assert m_new.geometry.report["species_counts"] == g_ref["report"]["species_counts"]
         H_new = m_new.hamiltonian(k_frac, sparse=True)
         err = _sparse_max_abs_diff(H_new, H_ref)
         assert err < 1e-14, f"n={n}, k={k_frac}: max|H_kane3d - H_v83| = {err:.3e} eV"
@@ -116,19 +102,13 @@ def test_regression_parity_vs_tb_gui_v83_cage(n: int) -> None:
         ("cdte_antidot", "antidot"),
     ],
 )
-def test_regression_parity_all_five_morphologies(kane3d_morph: str, legacy_morph: str) -> None:
+def test_regression_parity_all_five_morphologies(kane3d_morph: str, legacy_morph: str, legacy_tb_gui) -> None:
     """All 5 canonical morphologies match TB_GUI v8.3 CompactAtomicModel to <1e-14 eV at n=4."""
-    v8, v8m, v83 = _import_tb_gui()
-    card = v8m.material_card("halasz2012_standard_soc")
-    recipe = v8.atomic_recipe(legacy_morph, n=4)
-    proj = v83.default_project(recipe, card)
-    g_ref = v83.generate_geometry(proj["structure_recipe"])
-    m_ref = v83.build_model(proj, g_ref)
-
     m_new = AtomisticSKModel.from_morphology(kane3d_morph, n=4, params=HALASZ_BALENTS_2012_SP3S_STAR)
 
     k_test = (0.25, 0.125, 0.5)
-    err = _sparse_max_abs_diff(m_new.hamiltonian(k_test), m_ref.hamiltonian(k_test))
+    _, H_ref = legacy_tb_gui.atomistic(legacy_morph, 4, k_test)
+    err = _sparse_max_abs_diff(m_new.hamiltonian(k_test), H_ref)
     assert err < 1e-14, f"{kane3d_morph}: max|H_kane3d - H_v83| = {err:.3e} eV"
 
 
@@ -357,6 +337,36 @@ def test_n10_fft_vca_gmres_convergence_and_memory() -> None:
 # ===========================================================================
 
 @pytest.mark.loop1
+def _bulk_rayleigh_values(h: np.ndarray) -> np.ndarray:
+    """Polish the 40-state eigenvalues without enforcing any symmetry.
+
+    The absolute error of a direct eigenvalue scales with the full bandwidth.
+    At the low-energy end this can exceed the 1e-14 symmetry test even for
+    unitarily equivalent matrices. Check backward error first, then recompute
+    each energy as the Rayleigh quotient of its own numerical eigenvector.
+    Long double has double precision on some Windows builds.
+    """
+    e, v = np.linalg.eigh(h)
+    residual = np.linalg.norm(h @ v - v*e, axis=0)
+    assert np.max(residual) < 1e-14 * np.max(abs(e))
+    v = v.astype(np.clongdouble)
+    norm2 = np.sum(v.conj() * v, axis=0).real
+    energy = np.sum(v.conj() * (h.astype(np.clongdouble) @ v), axis=0) / norm2
+    assert np.max(abs(energy.imag)) < 1e-14
+    return np.sort(energy.real)
+
+
+def _bulk_threefold_rotation() -> np.ndarray:
+    """Rotate x to y to z on both atoms, including the spin representation."""
+    orbitals = HGTE_CDTE_SP3D5S_STAR_JANCU_STYLE.orbitals
+    assert orbitals == ("s", "s*", "px", "py", "pz", "dxy", "dyz", "dxz", "dx2-y2", "dz2")
+    orbital = np.eye(10)
+    orbital[2:5, 2:5] = orbital[5:8, 5:8] = np.roll(np.eye(3), 1, axis=0)
+    orbital[8:, 8:] = 0.5 * np.array([[-1., np.sqrt(3.)], [-np.sqrt(3.), -1.]])
+    spin = 0.5 * np.array([[1.-1j, -1.-1j], [1.-1j, 1.+1j]])
+    return np.kron(np.eye(2), np.kron(orbital, spin))
+
+
 def test_sp3d5s_star_algebra_symmetry_and_bulk_diagnostics() -> None:
     """Verify sp3d5s*+SOC Hermiticity (<1e-14), Kramers (<1e-14), Td cubic symmetry, and bulk Eg/Delta_SO."""
     # Check SK reverse symmetry for all 10x10 orbital pairs along a generic direction
@@ -397,7 +407,7 @@ def test_sp3d5s_star_algebra_symmetry_and_bulk_diagnostics() -> None:
     assert diag_cd["kramers_rel_err"] < 1e-14
     # Low-energy valence/conduction doublets have absolute Kramers splitting <1e-14 eV
     for cat in ("Hg", "Cd"):
-        ev_g = np.linalg.eigvalsh(bulk_primitive_hamiltonian(HGTE_CDTE_SP3D5S_STAR_JANCU_STYLE, cat, (0.0, 0.0, 0.0)))
+        ev_g = _bulk_rayleigh_values(bulk_primitive_hamiltonian(HGTE_CDTE_SP3D5S_STAR_JANCU_STYLE, cat, (0.0, 0.0, 0.0)))
         low_mask = np.abs(ev_g[0::2]) < 5.0
         assert float(np.max(np.abs(ev_g[1::2][low_mask] - ev_g[0::2][low_mask]))) < 1e-14
     assert diag_hg["inverted"] is True
@@ -408,19 +418,25 @@ def test_sp3d5s_star_algebra_symmetry_and_bulk_diagnostics() -> None:
     assert abs(diag_cd["delta_so_eV"] - 0.910) < 1e-3
     assert abs((diag_cd["e_gamma8_eV"] - diag_hg["e_gamma8_eV"]) - (-0.570)) < 1e-3
 
-    # Exact zincblende Td cubic symmetry along equivalent <100> and <111> directions
+    # Exact zincblende Td rotation around [111] permutes the <100> axes.
+    rot = _bulk_threefold_rotation()
+    np.testing.assert_allclose(np.linalg.matrix_power(rot, 3), -np.eye(40), rtol=0., atol=1.e-14)
+    tr = np.kron(np.eye(20), np.array([[0., -1.], [1., 0.]]))
     for cat in ("Hg", "Cd"):
-        ev_x = np.linalg.eigvalsh(bulk_primitive_hamiltonian(HGTE_CDTE_SP3D5S_STAR_JANCU_STYLE, cat, (0.2, 0.0, 0.0)))
-        ev_y = np.linalg.eigvalsh(bulk_primitive_hamiltonian(HGTE_CDTE_SP3D5S_STAR_JANCU_STYLE, cat, (0.0, 0.2, 0.0)))
-        ev_z = np.linalg.eigvalsh(bulk_primitive_hamiltonian(HGTE_CDTE_SP3D5S_STAR_JANCU_STYLE, cat, (0.0, 0.0, 0.2)))
-        # 1e-13 (not 1e-14): dense eigvalsh residuals of ~1e-14 vary slightly with the BLAS/CPU platform.
-        assert float(np.max(np.abs(ev_x - ev_y) / np.maximum(1.0, np.abs(ev_x)))) < 1e-13
-        assert float(np.max(np.abs(ev_x - ev_z) / np.maximum(1.0, np.abs(ev_x)))) < 1e-13
+        axes = [bulk_primitive_hamiltonian(HGTE_CDTE_SP3D5S_STAR_JANCU_STYLE, cat, k)
+                for k in 0.2 * np.eye(3)]
+        for i, h in enumerate(axes):
+            assert np.max(np.abs(rot @ h @ rot.conj().T - axes[(i+1) % 3])) < 1.e-14
+        ev_x, ev_y, ev_z = map(_bulk_rayleigh_values, axes)
+        assert float(np.max(np.abs(ev_x - ev_y) / np.maximum(1.0, np.abs(ev_x)))) < 1e-14
+        assert float(np.max(np.abs(ev_x - ev_z) / np.maximum(1.0, np.abs(ev_x)))) < 1e-14
 
         # Time-reversal E(k) == E(-k) at generic low-symmetry k
         k_gen = (0.17, 0.29, 0.41)
-        ev_p = np.linalg.eigvalsh(bulk_primitive_hamiltonian(HGTE_CDTE_SP3D5S_STAR_JANCU_STYLE, cat, k_gen))
-        ev_m = np.linalg.eigvalsh(bulk_primitive_hamiltonian(HGTE_CDTE_SP3D5S_STAR_JANCU_STYLE, cat, tuple(-x for x in k_gen)))
+        h_p = bulk_primitive_hamiltonian(HGTE_CDTE_SP3D5S_STAR_JANCU_STYLE, cat, k_gen)
+        h_m = bulk_primitive_hamiltonian(HGTE_CDTE_SP3D5S_STAR_JANCU_STYLE, cat, tuple(-x for x in k_gen))
+        assert np.max(np.abs(tr @ h_p.conj() @ tr.T - h_m)) < 1.e-14
+        ev_p, ev_m = map(_bulk_rayleigh_values, (h_p, h_m))
         assert float(np.max(np.abs(ev_p - ev_m) / np.maximum(1.0, np.abs(ev_p)))) < 1e-14
 
     # Supercell n=1 bulk sp3d5s*+SOC (8 atoms, 160-dim): Hermiticity & Kramers at TRIM points

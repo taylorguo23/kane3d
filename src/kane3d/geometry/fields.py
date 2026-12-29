@@ -7,19 +7,14 @@ material fraction ``x(r) in [0, 1]`` where ``x = 0`` is pure core (e.g. HgTe) an
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 import math
 from typing import Any, Dict, Optional
 
 import numpy as np
-from scipy.ndimage import label as _nd_label
 from scipy.optimize import brentq
 
-from kane3d.gpu_tb.qd_geometries_necked import (
-    evaluate_epitaxial_bond_sdf_nm,
-    resolve_epitaxial_qdsl_geometry,
-)
-from kane3d.schema.spec import GeometrySpec, normalize_neck_mode
+from kane3d.schema.spec import GeometrySpec
 
 _MORPHOLOGY_ALIASES: Dict[str, str] = {
     "200_cage": "200_cage",
@@ -27,7 +22,6 @@ _MORPHOLOGY_ALIASES: Dict[str, str] = {
     "100_cage": "200_cage",
     "triple_neck": "triple_neck",
     "waveguide": "triple_neck",
-    "sc_necked": "sc_necked",
     "110_edge": "110_edge",
     "110_cage": "110_edge",
     "111_corner": "111_corner",
@@ -38,22 +32,17 @@ _MORPHOLOGY_ALIASES: Dict[str, str] = {
     "qw": "1d_qw",
     "spherical_qd": "spherical_qd",
     "tetrahedral_qd": "tetrahedral_qd",
-    "square_2d": "square_2d",
-    "honeycomb_2d": "honeycomb_2d",
 }
 
 SUPPORTED_MORPHOLOGIES = (
     "200_cage",
     "triple_neck",
-    "sc_necked",
     "110_edge",
     "111_corner",
     "cdte_antidot",
     "1d_qw",
     "spherical_qd",
     "tetrahedral_qd",
-    "square_2d",
-    "honeycomb_2d",
 )
 
 
@@ -102,101 +91,29 @@ def _voxel_fraction_1d(coords: np.ndarray, half_width: float, h: float) -> np.nd
     )
 
 
-def _periodic_network_is_connected(chi_arr: np.ndarray, topo_name: str) -> bool:
-    """Verify actual 26-neighbor periodic core connectivity (chi < 0.5) across nearest neighbors."""
-    n_g = int(chi_arr.shape[0])
-    occ = np.asarray(chi_arr < 0.5, dtype=bool)
-    if not np.any(occ):
-        return False
-    is_2d = topo_name in ("square_2d", "honeycomb_2d")
-    tiles = (2, 2, 1) if is_2d else (2, 2, 2)
-    tiled = np.tile(occ, tiles)
-    lbl, _ = _nd_label(tiled, structure=np.ones((3, 3, 3), dtype=np.int8))
-
-    def _nearest_core_label(fx: float, fy: float, fz: float, tx: int = 0, ty: int = 0, tz: int = 0) -> int:
-        ix = int(np.clip(round((fx + tx) * n_g - 0.5), 0, tiled.shape[0] - 1))
-        iy = int(np.clip(round((fy + ty) * n_g - 0.5), 0, tiled.shape[1] - 1))
-        iz = int(np.clip(round((fz + tz) * n_g - 0.5), 0, tiled.shape[2] - 1))
-        if lbl[ix, iy, iz] > 0:
-            return int(lbl[ix, iy, iz])
-        # Check immediate 3x3x3 neighborhood around center for even grid_n where center sits on a vertex
-        x0, x1 = max(0, ix - 1), min(tiled.shape[0], ix + 2)
-        y0, y1 = max(0, iy - 1), min(tiled.shape[1], iy + 2)
-        z0, z1 = max(0, iz - 1), min(tiled.shape[2], iz + 2)
-        sub = lbl[x0:x1, y0:y1, z0:z1]
-        nz_vals = sub[sub > 0]
-        return int(nz_vals[0]) if nz_vals.size > 0 else 0
-
-    l0 = _nearest_core_label(0.5, 0.5, 0.5, 0, 0, 0)
-    if l0 <= 0:
-        return False
-    if topo_name == "sc_necked":
-        targets = ((0.5, 0.5, 0.5, 1, 0, 0), (0.5, 0.5, 0.5, 0, 1, 0), (0.5, 0.5, 0.5, 0, 0, 1))
-    elif topo_name == "square_2d":
-        targets = ((0.5, 0.5, 0.5, 1, 0, 0), (0.5, 0.5, 0.5, 0, 1, 0))
-    elif topo_name == "110_edge":
-        targets = (
-            (0.5, 0.0, 0.0, 0, 1, 1),
-            (0.0, 0.5, 0.0, 1, 0, 1),
-            (0.0, 0.0, 0.5, 1, 1, 0),
-            (0.5, 0.5, 0.5, 1, 0, 0),
-            (0.5, 0.5, 0.5, 0, 1, 0),
-            (0.5, 0.5, 0.5, 0, 0, 1),
-        )
-    elif topo_name == "honeycomb_2d":
-        targets = (
-            (0.5, 5.0 / 6.0, 0.5, 0, 0, 0),
-            (0.0, 0.0, 0.5, 1, 1, 0),
-            (0.0, 1.0 / 3.0, 0.5, 1, 0, 0),
-            (0.5, 0.5, 0.5, 1, 0, 0),
-            (0.5, 0.5, 0.5, 0, 1, 0),
-        )
-    else:
-        return False
-    return all(_nearest_core_label(*t_args) == l0 for t_args in targets)
-
-
-def _apply_periodic_gaussian(
-    chi: np.ndarray,
-    h: float | tuple[float, float, float],
-    w_inter_nm: float,
-) -> np.ndarray:
+def _apply_periodic_gaussian(chi: np.ndarray, h: float, w_inter_nm: float) -> np.ndarray:
     """Apply separable normalized periodic Gaussian smoothing (matches tb_continuum_geometry)."""
     if w_inter_nm <= 0.0:
         return chi
     N = chi.shape[0]
-    hx, hy, hz = (h, h, h) if isinstance(h, (int, float)) else (float(h[0]), float(h[1]), float(h[2]))
-    idx = np.minimum(np.arange(N), N - np.arange(N))
-
-    def _axis_ft(step_nm: float) -> np.ndarray:
-        dist = idx * step_nm
-        kern = np.exp(-0.5 * (dist / w_inter_nm) ** 2)
-        kern /= kern.sum()
-        return np.fft.fft(kern)
-
-    ft_x = _axis_ft(hx)
-    ft_y = ft_x if abs(hy - hx) <= 1e-15 else _axis_ft(hy)
-    ft_z = ft_x if abs(hz - hx) <= 1e-15 else _axis_ft(hz)
+    distance = np.minimum(np.arange(N), N - np.arange(N)) * h
+    kernel = np.exp(-0.5 * (distance / w_inter_nm) ** 2)
+    kernel /= kernel.sum()
+    ft = np.fft.fft(kernel)
     smoothed = np.fft.ifftn(
-        np.fft.fftn(chi) * ft_x[:, None, None] * ft_y[None, :, None] * ft_z[None, None, :]
+        np.fft.fftn(chi) * ft[:, None, None] * ft[None, :, None] * ft[None, None, :]
     ).real
     return np.clip(smoothed, 0.0, 1.0)
 
 
-def generate_composition_field(
-    spec: GeometrySpec,
-    *,
-    neck_mode: Optional[str] = None,
-) -> CompositionField:
+def generate_composition_field(spec: GeometrySpec) -> CompositionField:
     """Generate a 3D cell-centered composition field matching GeometrySpec.
 
-    Supports the 5 periodic 3D morphologies of TB_GUI v8.6 (``200_cage``, ``triple_neck``,
-    ``110_edge``, ``111_corner``, ``cdte_antidot``), plus ``1d_qw``, ``spherical_qd``,
-    non-centrosymmetric ``<111>`` ``tetrahedral_qd``, and epitaxial QDSL topologies
-    (``sc_necked``, ``square_2d``, ``honeycomb_2d``).
+    Supports the 5 periodic 3D morphologies of TB_GUI v8.6 (`200_cage`, `triple_neck`,
+    `110_edge`, `111_corner`, `cdte_antidot`), plus `1d_qw`, `spherical_qd`, and
+    non-centrosymmetric `<111>` `tetrahedral_qd`.
     """
     morph = _canonical_morphology(spec.morphology)
-    eff_neck_mode = normalize_neck_mode(spec.neck_mode if neck_mode is None else neck_mode)
     a = _validate_positive(spec.a_nm, "a_nm")
     xb = _validate_range(spec.xbar, "xbar", 0.0, 1.0)
     lam = _validate_range(spec.lam, "lam", 0.0, 1.0)
@@ -208,24 +125,12 @@ def generate_composition_field(
         raise ValueError(f"grid_n must be an integer >= 3, got {spec.grid_n}.")
 
     h = a / N
-    Lx_nm = a
-    Ly_nm = (math.sqrt(3.0) * a) if morph == "honeycomb_2d" else a
-    Lz_nm = a
-    hx, hy, hz = Lx_nm / N, Ly_nm / N, Lz_nm / N
     c = (np.arange(N, dtype=np.float64) + 0.5) * h - 0.5 * a
-    cy = (np.arange(N, dtype=np.float64) + 0.5) * hy - 0.5 * Ly_nm
-    X, Y, Z = np.meshgrid(c, cy, c, indexing="ij")
+    X, Y, Z = np.meshgrid(c, c, c, indexing="ij")
 
     ramp_shift: Optional[float] = None
-    nominal: Dict[str, Any] = {
-        "a_nm": a,
-        "neck_mode": eff_neck_mode,
-        "cell_lengths_nm": (Lx_nm, Ly_nm, Lz_nm),
-        "voxel_spacings_nm": (hx, hy, hz),
-    }
+    nominal: Dict[str, Any] = {"a_nm": a}
     xbar_target = xb
-    neck_diag = None
-    is_necked_epitaxial_branch = False
 
     if morph == "1d_qw":
         if spec.qw_well_nm is not None:
@@ -344,285 +249,6 @@ def generate_composition_field(
             edge_length_nm=float(2.0 * math.sqrt(2.0) * R),
             centrosymmetric=False,
         )
-    elif morph in ("sc_necked", "square_2d", "honeycomb_2d") or (
-        morph in ("triple_neck", "110_edge") and eff_neck_mode != "legacy_cylinder"
-    ):
-        is_necked_epitaxial_branch = eff_neck_mode != "legacy_cylinder"
-        eta_val = _validate_range(spec.eta, "eta", 1e-10, 1.0)
-        if morph == "triple_neck" and xb > 3.0 * eta_val * eta_val - 2.0 * eta_val ** 3 + 1e-14:
-            raise ValueError(
-                f"triple_neck requires xbar <= 3*eta^2 - 2*eta^3 ({3*eta_val**2 - 2*eta_val**3:.6f}), got {xb}."
-            )
-        topo = "sc_necked" if morph == "triple_neck" else morph
-        is_2d_topo = topo in ("square_2d", "honeycomb_2d")
-        n_uc_est = max(2, int(round(a / 0.64615)))
-        a0_eff_A = 10.0 * a / float(n_uc_est)
-        if topo == "honeycomb_2d":
-            pitch_factor = math.sqrt(3.0)
-        elif topo == "110_edge":
-            pitch_factor = math.sqrt(2.0)
-        else:
-            pitch_factor = 1.0
-        d_nn_est = a / pitch_factor
-        min_2d_z_clear_nm = max(0.15, h, 0.5 * h + 2.0 * w_inter)
-        if is_necked_epitaxial_branch:
-            nominal["origin_convention"] = "cell_centered"
-            if topo == "110_edge":
-                nominal["dot_centers_box_frac"] = (
-                    (0.5, 0.5, 0.5),
-                    (0.5, 0.0, 0.0),
-                    (0.0, 0.5, 0.0),
-                    (0.0, 0.0, 0.5),
-                )
-            elif topo == "honeycomb_2d":
-                # 4-dot orthorhombic honeycomb supercell (Lx = a, Ly = sqrt(3)*a, Lz = a)
-                # generated by hexagonal Bravais vectors L1 = (a, 0), L2 = (a/2, sqrt(3)*a/2):
-                # A0=(0.5, 0.5), B0=(0.5, 5/6), A1=(0.0, 0.0), B1=(0.0, 1/3).
-                # Every nearest-neighbor A-B bond has exact Euclidean length a / sqrt(3).
-                nominal["dot_centers_box_frac"] = (
-                    (0.5, 0.5, 0.5),
-                    (0.5, 5.0 / 6.0, 0.5),
-                    (0.0, 0.0, 0.5),
-                    (0.0, 1.0 / 3.0, 0.5),
-                )
-            else:
-                nominal["dot_centers_box_frac"] = ((0.5, 0.5, 0.5),)
-
-        def _resolve_field_diag(r_core_nm: float, t_shell_nm: float, d_neck_nm: float):
-            if is_2d_topo and eff_neck_mode != "legacy_cylinder":
-                raw_d = resolve_epitaxial_qdsl_geometry(
-                    topology="sc_necked",
-                    core_diameter_nm=2.0 * r_core_nm,
-                    shell_thickness_nm=t_shell_nm,
-                    neck_diameter_nm=d_neck_nm,
-                    a0_A=a0_eff_A / pitch_factor,
-                    n_uc=n_uc_est,
-                    max_n_uc=None,
-                    neck_mode=eff_neck_mode,
-                    max_meniscus_gap_uc=1.0 * pitch_factor,
-                )
-                return replace(
-                    raw_d,
-                    topology=topo,
-                    a0_A=a0_eff_A,
-                    a0_nm=0.1 * a0_eff_A,
-                    pitch_factor=pitch_factor,
-                    pitch_nm=a,
-                    coordination_number=3 if topo == "honeycomb_2d" else 4,
-                    is_2d=True,
-                )
-            return resolve_epitaxial_qdsl_geometry(
-                topology=topo,
-                core_diameter_nm=2.0 * r_core_nm,
-                shell_thickness_nm=t_shell_nm,
-                neck_diameter_nm=d_neck_nm,
-                a0_A=a0_eff_A,
-                n_uc=n_uc_est,
-                max_n_uc=None,
-                neck_mode=eff_neck_mode,
-            )
-
-        def _eval_field_sdf(X_g: np.ndarray, Y_g: np.ndarray, Z_g: np.ndarray, r_core_nm: float, diag_obj) -> np.ndarray:
-            if diag_obj.topology == "110_edge":
-                d_acc = np.full(X_g.shape, np.inf, dtype=np.float64)
-                for fx, fy, fz in (
-                    (0.0, 0.0, 0.0),
-                    (0.0, 0.5, 0.5),
-                    (0.5, 0.0, 0.5),
-                    (0.5, 0.5, 0.0),
-                ):
-                    sx = np.mod(X_g - fx * a + 0.5 * a, a) - 0.5 * a
-                    sy = np.mod(Y_g - fy * a + 0.5 * a, a) - 0.5 * a
-                    sz = np.mod(Z_g - fz * a + 0.5 * a, a) - 0.5 * a
-                    d_acc = np.minimum(
-                        d_acc,
-                        evaluate_epitaxial_bond_sdf_nm(sx, sy, sz, r_dot_nm=r_core_nm, diag=diag_obj),
-                    )
-                return d_acc
-            if diag_obj.topology == "honeycomb_2d":
-                # Complete 4-dot orthorhombic honeycomb basis on [-Lx/2, +Lx/2) x [-Ly/2, +Ly/2)
-                # with Lx = a, Ly = sqrt(3)*a: A-sublattice centers at fractional (0, 0) and (0.5, 0.5),
-                # wrapped modulo (Lx, Ly) and summed over exact orthorhombic Bravais translations
-                # (kx * Lx, ky * Ly) in Lambda_hex (strictly kz = 0) so every nearest-neighbor
-                # separation is identically a / sqrt(3) with zero unintended periodic dot overlap.
-                d_acc = np.full(X_g.shape, np.inf, dtype=np.float64)
-                for fx, fy in ((0.0, 0.0), (0.5, 0.5)):
-                    ux = np.mod(X_g - fx * Lx_nm + 0.5 * Lx_nm, Lx_nm) - 0.5 * Lx_nm
-                    uy = np.mod(Y_g - fy * Ly_nm + 0.5 * Ly_nm, Ly_nm) - 0.5 * Ly_nm
-                    for kx in (-1.0, 0.0, 1.0):
-                        sx = ux - kx * Lx_nm
-                        for ky in (-1.0, 0.0, 1.0):
-                            sy = uy - ky * Ly_nm
-                            d_acc = np.minimum(
-                                d_acc,
-                                evaluate_epitaxial_bond_sdf_nm(sx, sy, Z_g, r_dot_nm=r_core_nm, diag=diag_obj),
-                            )
-                return d_acc
-            if diag_obj.topology == "square_2d":
-                d_acc = np.full(X_g.shape, np.inf, dtype=np.float64)
-                for kx in (-1.0, 0.0, 1.0):
-                    sx = X_g - kx * a
-                    for ky in (-1.0, 0.0, 1.0):
-                        sy = Y_g - ky * a
-                        d_acc = np.minimum(
-                            d_acc,
-                            evaluate_epitaxial_bond_sdf_nm(sx, sy, Z_g, r_dot_nm=r_core_nm, diag=diag_obj),
-                        )
-                return d_acc
-            return evaluate_epitaxial_bond_sdf_nm(X_g, Y_g, Z_g, r_dot_nm=r_core_nm, diag=diag_obj)
-
-        if spec.qd_radius_nm is not None:
-            R_dot = _validate_range(spec.qd_radius_nm, "qd_radius_nm", 0.0, 0.5 * math.sqrt(3.0) * a)
-            if R_dot <= 0.0:
-                chi = np.ones((N, N, N), dtype=np.float64)
-                xbar_target = 1.0
-                d_neck = 0.0
-            else:
-                d_neck = 0.0 if eta_val >= 1.0 - 1e-12 else min((1.0 - eta_val) * (2.0 * R_dot), (2.0 * R_dot) * 0.95)
-                t_sh = max(0.0, float(spec.shell_thickness_nm)) if spec.shell_thickness_nm is not None else 0.0
-                if is_2d_topo and eff_neck_mode != "legacy_cylinder":
-                    if 0.5 * a - (R_dot + t_sh) < min_2d_z_clear_nm - 1e-12:
-                        raise ValueError(
-                            f"2D continuum morphology {morph!r} with qd_radius_nm={R_dot} "
-                            f"(shell_thickness_nm={t_sh}) violates out-of-plane z-vacuum clearance "
-                            f"(>= {min_2d_z_clear_nm:.4f} nm) inside domain a_nm={a}."
-                        )
-                neck_diag = _resolve_field_diag(R_dot, t_sh, d_neck)
-                sdf_nm = _eval_field_sdf(X, Y, Z, R_dot, neck_diag)
-                phi = -sdf_nm
-                chi = 1.0 - np.clip(0.5 + phi / h, 0.0, 1.0)
-                xbar_target = float(chi.mean())
-            nominal.update(
-                qd_radius_nm=float(R_dot),
-                diameter_nm=float(2.0 * R_dot),
-                d_neck_nm=float(d_neck),
-            )
-        elif xb <= 1e-12:
-            if is_2d_topo and eff_neck_mode != "legacy_cylinder":
-                raise ValueError(
-                    f"2D continuum morphology {morph!r} cannot satisfy xbar={xb} without "
-                    "eliminating out-of-plane z-vacuum isolation."
-                )
-            chi = np.zeros((N, N, N), dtype=np.float64)
-            nominal.update(L_cav_nm=a, b_wall_nm=0.0, d_neck_nm=0.0)
-        elif xb >= 1.0 - 1e-12:
-            chi = np.ones((N, N, N), dtype=np.float64)
-            nominal.update(L_cav_nm=0.0, b_wall_nm=a, d_neck_nm=0.0)
-        else:
-            t_sh = max(0.0, float(spec.shell_thickness_nm)) if spec.shell_thickness_nm is not None else 0.0
-            if is_2d_topo and eff_neck_mode != "legacy_cylinder":
-                r_max_solve = 0.5 * a - min_2d_z_clear_nm - t_sh
-                if r_max_solve <= 1e-4:
-                    raise ValueError(
-                        f"2D continuum domain a_nm={a} (grid_n={N}) is too small to preserve "
-                        f"out-of-plane z-vacuum clearance (>= {min_2d_z_clear_nm:.4f} nm)."
-                    )
-            elif topo == "110_edge":
-                r_max_solve = 0.5 * a + 2.0 * h
-            else:
-                r_max_solve = 0.5 * math.sqrt(3.0) * a + 2.0 * h
-
-            def _eval_radius_state(r_cand: float):
-                dn_cand = (
-                    0.0
-                    if eta_val >= 1.0 - 1e-12
-                    else min((1.0 - eta_val) * (2.0 * r_cand), (2.0 * r_cand) * 0.95)
-                )
-                dg_cand = _resolve_field_diag(r_cand, t_sh, dn_cand)
-                sdf_cand = _eval_field_sdf(X, Y, Z, r_cand, dg_cand)
-                chi_cand = 1.0 - np.clip(0.5 + (-sdf_cand) / h, 0.0, 1.0)
-                return float(chi_cand.mean()), chi_cand, dg_cand, dn_cand, sdf_cand
-
-            r_min_solve = 1e-5
-            mx_at_rmin = _eval_radius_state(r_min_solve)[0]
-            mx_at_rmax = _eval_radius_state(r_max_solve)[0]
-            if xb > mx_at_rmin + 1e-9:
-                raise ValueError(
-                    f"Target composition xbar={xb} is unreachable on grid_n={N} for {morph!r} "
-                    f"(maximum achievable positive-radius xbar={mx_at_rmin:.6f}); increase grid_n or use xbar=1.0."
-                )
-            elif xb < mx_at_rmax - 1e-9:
-                if is_2d_topo and eff_neck_mode != "legacy_cylinder":
-                    raise ValueError(
-                        f"2D continuum morphology {morph!r} with xbar={xb} at a_nm={a} cannot be "
-                        f"satisfied without breaching periodic z-boundary isolation (minimum "
-                        f"z-isolated xbar={mx_at_rmax:.4f} at max R={r_max_solve:.4f} nm)."
-                    )
-                raise ValueError(
-                    f"Target composition xbar={xb} is unreachable on grid_n={N} for {morph!r} "
-                    f"(minimum achievable xbar={mx_at_rmax:.6f})."
-                )
-            else:
-                # Solve directly for R_dot with ramp_shift = 0.0 so the resolved bridge geometry
-                # and returned diagnostics describe the exact final unshifted SDF.
-                has_meniscus_jump = bool(eta_val < 1.0 - 1e-12 and eff_neck_mode != "legacy_cylinder")
-                bracket_lo, bracket_hi = r_min_solve, r_max_solve
-                if has_meniscus_jump:
-                    r_probe = max(1e-4, 0.25 * d_nn_est)
-                    probe_dg = _resolve_field_diag(r_probe, t_sh, 0.1 * r_probe)
-                    r_on = 0.5 * (float(probe_dg.d_nn_nm) - float(probe_dg.max_meniscus_gap_nm)) - t_sh
-                    eps_r = 1e-7
-                    if (r_min_solve + eps_r) < r_on < (r_max_solve - eps_r):
-                        mx_unbridged_min = _eval_radius_state(r_on - eps_r)[0]
-                        mx_bridged_max = _eval_radius_state(r_on + eps_r)[0]
-                        if xb >= mx_unbridged_min - 1e-12:
-                            bracket_lo, bracket_hi = r_min_solve, r_on - eps_r
-                        elif xb <= mx_bridged_max + 1e-12:
-                            bracket_lo, bracket_hi = r_on + eps_r, r_max_solve
-                        else:
-                            raise ValueError(
-                                f"Incompatible composition target xbar={xb} for {morph!r} at a_nm={a}, "
-                                f"eta={eta_val}, neck_mode={eff_neck_mode!r}: target lies inside the "
-                                f"meniscus-nucleation discontinuity (bridged xbar <= {mx_bridged_max:.4f}, "
-                                f"unbridged xbar >= {mx_unbridged_min:.4f})."
-                            )
-                f_lo = _eval_radius_state(bracket_lo)[0] - xb
-                f_hi = _eval_radius_state(bracket_hi)[0] - xb
-                if abs(f_lo) <= 1e-12:
-                    R_dot = bracket_lo
-                elif abs(f_hi) <= 1e-12:
-                    R_dot = bracket_hi
-                else:
-                    R_dot = float(
-                        brentq(
-                            lambda r_c: _eval_radius_state(r_c)[0] - xb,
-                            bracket_lo,
-                            bracket_hi,
-                            xtol=1e-13,
-                        )
-                    )
-
-            ramp_shift = 0.0
-            _, chi, neck_diag, d_neck, sdf_nm = _eval_radius_state(R_dot)
-            if is_2d_topo and eff_neck_mode != "legacy_cylinder":
-                z_top_sdf = _eval_field_sdf(
-                    X[:, :, :1],
-                    Y[:, :, :1],
-                    np.full_like(X[:, :, :1], 0.5 * a),
-                    R_dot,
-                    neck_diag,
-                )
-                eff_z_clear_nm = float(np.min(z_top_sdf))
-                if eff_z_clear_nm < min_2d_z_clear_nm - 1e-12:
-                    raise ValueError(
-                        f"2D continuum morphology {morph!r} with xbar={xb} at a_nm={a} reduces "
-                        f"z-boundary clearance to {eff_z_clear_nm:.4f} nm (< {min_2d_z_clear_nm:.4f} nm) "
-                        "and connects across the periodic z boundary."
-                    )
-            if eff_neck_mode != "legacy_cylinder":
-                chi_connected = _periodic_network_is_connected(chi, topo)
-                if chi_connected != bool(neck_diag.neck_bridged):
-                    raise ValueError(
-                        f"Continuum grid_n={N} (h={h:.4f} nm) is too coarse to faithfully resolve "
-                        f"the epitaxial {'neck throat' if neck_diag.neck_bridged else 'inter-dot separation gap'} "
-                        f"for {morph!r} at xbar={xb}."
-                    )
-            nominal.update(
-                qd_radius_nm=float(R_dot),
-                L_cav_nm=float(2.0 * R_dot),
-                b_wall_nm=float(max(0.0, a - 2.0 * R_dot)),
-                d_neck_nm=float(d_neck),
-            )
     else:
         # Exact parity with TB_GUI v8.6 tb_continuum_geometry.py
         if morph == "cdte_antidot" and xb > math.pi / 6.0 + 1e-14:
@@ -693,7 +319,7 @@ def generate_composition_field(
             )
             chi = 1.0 - np.clip(0.5 + (ramp_shift - W) / h, 0.0, 1.0)
         else:
-            # 200_cage or legacy_cylinder triple_neck
+            # 200_cage or triple_neck
             if morph == "triple_neck" and eta < 1.0:
                 delta = brentq(
                     lambda q: 8.0 * q ** 3 - 12.0 * q * q + 6.0 * eta * (2.0 - eta) * q - xb,
@@ -722,27 +348,11 @@ def generate_composition_field(
                 )
             chi = np.clip(1.0 - core, 0.0, 1.0)
 
-    chi = _apply_periodic_gaussian(chi, (hx, hy, hz), w_inter)
+    chi = _apply_periodic_gaussian(chi, h, w_inter)
     xbar_eff = float(chi.mean())
     field_x = (xbar_eff + lam * (chi - xbar_eff)).astype(np.float64, copy=False)
-    if morph in ("square_2d", "honeycomb_2d") and eff_neck_mode != "legacy_cylinder":
-        if (
-            np.any(chi[:, :, 0] < 0.95)
-            or np.any(chi[:, :, -1] < 0.95)
-            or np.any(field_x[:, :, 0] <= 0.5)
-            or np.any(field_x[:, :, -1] <= 0.5)
-        ):
-            raise ValueError(
-                f"2D continuum morphology {morph!r} breaches periodic z-boundary isolation "
-                f"in final composition field (w_inter_nm={w_inter}, lam={lam}, a_nm={a})."
-            )
 
     mean_error = float(abs(xbar_eff - xbar_target))
-    if is_necked_epitaxial_branch and spec.qd_radius_nm is None and mean_error > 1e-7:
-        raise ValueError(
-            f"Composition solver failed to match target xbar={xbar_target} within tolerance "
-            f"for {morph!r} on grid_n={N} (achieved {xbar_eff:.8f}, mean_error={mean_error:.3e})."
-        )
     diagnostics: Dict[str, Any] = {
         "grid_N": N,
         "voxel_count": N ** 3,
@@ -753,24 +363,8 @@ def generate_composition_field(
         "max_x": float(field_x.max()),
         "mean_error": mean_error,
         "ramp_shift_nm": ramp_shift,
-        "neck_mode": eff_neck_mode,
         "nominal": nominal,
     }
-    if neck_diag is not None:
-        if eff_neck_mode != "legacy_cylinder":
-            # Always evaluate actual periodic core connectivity on the returned final field_x
-            # (after Gaussian smoothing and lam contrast scaling) in both bridged and unbridged regimes.
-            final_bridged = _periodic_network_is_connected(field_x, neck_diag.topology)
-        else:
-            final_bridged = bool(neck_diag.neck_bridged)
-        diagnostics["exposed_rod_length_nm"] = neck_diag.exposed_rod_length_nm
-        diagnostics["neck_bridged"] = bool(final_bridged)
-        diagnostics["meniscus_active"] = bool(neck_diag.meniscus_active and final_bridged)
-    elif is_necked_epitaxial_branch:
-        deg_topo = "sc_necked" if morph == "triple_neck" else morph
-        diagnostics["exposed_rod_length_nm"] = 0.0
-        diagnostics["neck_bridged"] = bool(_periodic_network_is_connected(field_x, deg_topo))
-        diagnostics["meniscus_active"] = False
     if "qw_well_nm" in nominal:
         diagnostics["qw_well_nm"] = nominal["qw_well_nm"]
     if "qd_radius_nm" in nominal:

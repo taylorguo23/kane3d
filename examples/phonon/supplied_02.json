@@ -1,0 +1,23 @@
+{
+  "material": "PbSe",
+  "nx": 1,
+  "ny": 1,
+  "lz": 8,
+  "dot_diameter_nm": 6.49284,
+  "neck_ratio": 0.55887,
+  "sigma_e_eV": 0.023454,
+  "p_intact": 0.9962,
+  "throat_trap_fraction": 0.00054,
+  "throat_trap_energy_eV": 0.026735,
+  "unpassivated_surface_fraction": 0.01949,
+  "biplane_step_parity": 1,
+  "temperature_K": 112.425,
+  "fermi_energy_eV": 0.303602,
+  "bias_V": 0.04221,
+  "magnetic_field_T": 0.4461,
+  "fluence_uJ_cm2": 9.9767,
+  "polaron_reorg_eV": 0.022164,
+  "collective_boson_rank_m": 0,
+  "seed": 369421217,
+  "card_sha256": "3a1beaa429cb27415da96d5396a376e62fa9dd922be721044b9e588e0558ec67"
+}

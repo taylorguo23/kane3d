@@ -1,0 +1,17 @@
+{
+  "schema": "kane3d.v2_3.manifest.v1",
+  "files": {
+    "case1_hgte_fet_coherence.json": {
+      "bytes": 41995,
+      "sha256": "4f349c3c5f6b4cffefc87cc46a5fd63bb5fa8ebcd1b1fb421f36a2717e4547dd"
+    },
+    "case2_pbs_thermal_superlattice.json": {
+      "bytes": 10359,
+      "sha256": "eb0490cbe523370306d7f6aab9ec91a406739264eee4846efa5252405287bdfb"
+    },
+    "case3_perovskite_collective_optics.json": {
+      "bytes": 3276101,
+      "sha256": "839cb0f6bb9f12e4050728a8bcd23393d92bc4d293bc80acd8a1ea7f0efe77f9"
+    }
+  }
+}

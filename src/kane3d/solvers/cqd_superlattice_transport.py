@@ -3597,7 +3597,7 @@ class SuperlatticeTransportReport:
     wavelength_grid_um: Tuple[float, ...]
     sigma_re_spectrum_S_m: Tuple[float, ...]
     alpha_spectrum_cm1: Tuple[float, ...]
-    # Wave 3A explicit physical separation, conservation & validity fields
+    # Explicit physical separation, conservation & validity fields
     single_dot_quasiparticle_gap_eV: float = 0.0
     single_dot_optical_gap_eV: float = 0.0
     single_dot_exciton_binding_eV: float = 0.0
@@ -3652,8 +3652,8 @@ class SuperlatticeTransportReport:
         payload["spec"] = self.spec.to_dict()
         return payload
 
-    def to_cqd_ir_sim_handoff(self) -> Dict[str, Any]:
-        """Serialize clean JSON-ready microscopic parameters for Wave 2 cqd-ir-sim.
+    def to_photodiode_tcad_handoff(self) -> Dict[str, Any]:
+        """Serialize clean JSON-ready microscopic parameters for photodiode TCAD.
 
         Fails closed (raises ValueError) if the run is out of physical domain, violates
         charge neutrality against the unclipped request, exhibits band overlap/inversion,
@@ -3685,7 +3685,7 @@ class SuperlatticeTransportReport:
             or kirchhoff_jf_bad
         ):
             raise ValueError(
-                "Refusing to export cqd_ir_sim handoff for out-of-domain or unconverged transport state: "
+                "Refusing to export photodiode TCAD handoff for out-of-domain or unconverged transport state: "
                 f"out_of_domain={self.out_of_domain}, neutrality_satisfied={self.neutrality_satisfied}, "
                 f"band_overlap_or_inversion={self.band_overlap_or_inversion}, "
                 f"f_sum_converged={self.f_sum_converged}, "
@@ -3694,7 +3694,7 @@ class SuperlatticeTransportReport:
                 f"validity_flags={self.validity_flags}"
             )
         handoff: Dict[str, Any] = {
-            "schema_version": "kane3d.cqd_ir_sim_handoff.v1.0.0",
+            "schema_version": "kane3d.photodiode_tcad_handoff.v1.0.0",
             "kane3d_version": str(KANE3D_VERSION),
             "material": self.spec.material,
             "material_source": self.material_source,

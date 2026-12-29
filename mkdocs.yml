@@ -1,5 +1,4 @@
 site_name: kane3d
-site_description: Connectivity-certified 3D tight-binding, continuum 8-band Kane k.p, quality phase diagrams, and zero-fit literature auditing for infrared colloidal quantum-dot superlattices (v1.0.0).
 repo_url: https://github.com/taylorguo23/kane3d
 
 theme:
@@ -24,8 +23,20 @@ markdown_extensions:
 nav:
   - Home: index.md
   - Installation: installation.md
-  - "Theory & Algorithms": theory.md
-  - "Tutorials & Examples": tutorials.md
-  - "Matrix-Free GPU Engine": gpu_100m.md
-  - CLI Reference: cli.md
-  - API Reference: api.md
+  - Migration: migration.md
+  - Validation scope: validation.md
+  - Contact response: contact_response.md
+  - Refined integration: refined_transport.md
+  - Examples: tutorials.md
+  - HgTe directional limit: gamma.md
+  - Paired transport: paired.md
+  - Prediction audit: prediction.md
+  - Classical network: classical.md
+  - Dynamical models: dynamics.md
+  - Band edges and velocities: band_edges.md
+  - Command reference: cli.md
+  - API reference: api.md
+  - Historical design notes:
+      - Theory: theory.md
+      - Large GPU calculations: gpu_100m.md
+      - Method comparisons: methodology_and_comparison.md

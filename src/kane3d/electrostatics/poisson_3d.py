@@ -25,7 +25,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 import math
-import os
 import time
 from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 
@@ -47,76 +46,12 @@ CM3_PER_NM3: float = 1.0e21
 COULOMB_KE_EV_NM: float = 1.0 / (4.0 * math.pi * EPS0_E_PER_V_NM)  # ~1.43996454784 eV*nm
 
 
-@dataclass(frozen=True)
-class PoissonBackendMetadata:
-    """Honest execution-backend telemetry for 3D electrostatic Poisson solves."""
-
-    requested_backend: str
-    executed_backend: str
-    cpu_fallback: bool
-    fallback_reason: Optional[str]
-    boundary_condition: str
-    discretization: str
-
-    def to_dict(self) -> Dict[str, Any]:
-        return {
-            "requested_backend": self.requested_backend,
-            "executed_backend": self.executed_backend,
-            "cpu_fallback": self.cpu_fallback,
-            "fallback_reason": self.fallback_reason,
-            "boundary_condition": self.boundary_condition,
-            "discretization": self.discretization,
-        }
-
-
-def _make_poisson_backend_info(
-    *,
-    use_gpu: bool,
-    executed_on_gpu: bool,
-    bc: str,
-    discretization: str,
-    fallback_reason: Optional[str] = None,
-) -> Dict[str, Any]:
-    req = "gpu_cupy" if bool(use_gpu) else "cpu"
-    exe = "gpu_cupy" if bool(executed_on_gpu) else "cpu"
-    fell_back = bool(use_gpu) and (exe != "gpu_cupy")
-    reason = (fallback_reason or "cupy_cuda_unavailable") if fell_back else None
-    return PoissonBackendMetadata(
-        requested_backend=req,
-        executed_backend=exe,
-        cpu_fallback=fell_back,
-        fallback_reason=reason,
-        boundary_condition=str(bc),
-        discretization=str(discretization),
-    ).to_dict()
-
-
-_POISSON_CUPY_STATUS: Dict[Tuple[int, str, str], bool] = {}
-
-
 def _try_import_cupy() -> Any:
-    """Return CuPy module if available and a CUDA device + NVRTC compiler is usable, else None."""
+    """Return CuPy module if available and a CUDA device is usable, else None."""
     try:
         import cupy as cp  # type: ignore
 
         if cp.cuda.runtime.getDeviceCount() > 0:
-            if hasattr(cp, "RawKernel"):
-                cache_key = (
-                    id(cp),
-                    os.environ.get("CUDA_VISIBLE_DEVICES", ""),
-                    os.environ.get("CUDA_PATH", ""),
-                )
-                ok = _POISSON_CUPY_STATUS.get(cache_key)
-                if ok is None:
-                    try:
-                        probe = cp.zeros((1,), dtype=cp.float32)
-                        probe *= 1.0
-                        ok = True
-                    except Exception:
-                        ok = False
-                    _POISSON_CUPY_STATUS[cache_key] = ok
-                if not ok:
-                    return None
             return cp
     except Exception:
         return None
@@ -224,73 +159,28 @@ def _dirichlet_z_eigenvalues(
     spacing_nm: Tuple[float, float, float],
     *,
     spectral_xy: bool = True,
-    xp: Any = np,
-) -> Any:
+) -> np.ndarray:
     """Eigenvalues (nm^-2) for 2D periodic (x,y) + cell-centered Dirichlet-z (DST-II)."""
     nx, ny, nz = shape
     hx, hy, hz = spacing_nm
     if spectral_xy:
-        kx = (2.0 * math.pi) * xp.fft.fftfreq(nx, d=hx)
-        ky = (2.0 * math.pi) * xp.fft.rfftfreq(ny, d=hy)
+        kx = (2.0 * math.pi) * np.fft.fftfreq(nx, d=hx)
+        ky = (2.0 * math.pi) * np.fft.rfftfreq(ny, d=hy)
         lam_x = kx**2
         lam_y = ky**2
     else:
-        fx = xp.fft.fftfreq(nx)
-        fy = xp.fft.rfftfreq(ny)
-        lam_x = (4.0 / (hx * hx)) * xp.sin(math.pi * fx) ** 2
-        lam_y = (4.0 / (hy * hy)) * xp.sin(math.pi * fy) ** 2
-    m_z = xp.arange(1, nz + 1, dtype=xp.float64)
-    lam_z = (4.0 / (hz * hz)) * xp.sin(0.5 * math.pi * m_z / float(nz)) ** 2
+        fx = np.fft.fftfreq(nx)
+        fy = np.fft.rfftfreq(ny)
+        lam_x = (4.0 / (hx * hx)) * np.sin(math.pi * fx) ** 2
+        lam_y = (4.0 / (hy * hy)) * np.sin(math.pi * fy) ** 2
+    m_z = np.arange(1, nz + 1, dtype=np.float64)
+    lam_z = (4.0 / (hz * hz)) * np.sin(0.5 * math.pi * m_z / float(nz)) ** 2
     return lam_x[:, None, None] + lam_y[None, :, None] + lam_z[None, None, :]
 
 
-def _dst2_ortho_xp(arr: Any, *, axis: int = -1, xp: Any = np) -> Any:
-    """Exact complex-linear orthonormal DST-II along ``axis`` via length-``2N`` FFT.
-
-    Matches ``scipy.fft.dst(arr, type=2, axis=axis, norm='ortho')`` to machine
-    precision (``< 1e-14``) on both real and complex arrays for NumPy and CuPy.
-    """
-    x = xp.moveaxis(arr, axis, -1)
-    n = int(x.shape[-1])
-    v = xp.concatenate([x, -x[..., ::-1]], axis=-1)
-    k = xp.arange(1, n + 1, dtype=xp.float64)
-    f_pos = xp.fft.fft(v, axis=-1)[..., 1 : n + 1]
-    y_unnorm = 1j * f_pos * xp.exp(-1j * (math.pi / (2.0 * float(n))) * k)
-    scale = xp.full(n, 1.0 / math.sqrt(2.0 * float(n)), dtype=xp.float64)
-    scale[-1] = 1.0 / math.sqrt(4.0 * float(n))
-    y = y_unnorm * scale
-    if not xp.iscomplexobj(arr):
-        y = y.real
-    return xp.moveaxis(y, -1, axis)
-
-
-def _idst2_ortho_xp(arr: Any, *, axis: int = -1, xp: Any = np) -> Any:
-    """Exact complex-linear orthonormal IDST-II along ``axis`` via length-``2N`` IFFT.
-
-    Matches ``scipy.fft.idst(arr, type=2, axis=axis, norm='ortho')`` to machine
-    precision (``< 1e-14``) on both real and complex arrays for NumPy and CuPy.
-    """
-    y = xp.moveaxis(arr, axis, -1)
-    n = int(y.shape[-1])
-    inv_scale = xp.full(n, math.sqrt(2.0 * float(n)), dtype=xp.float64)
-    inv_scale[-1] = math.sqrt(4.0 * float(n))
-    y_unnorm = y * inv_scale
-    k_int = xp.arange(1, n, dtype=xp.float64)
-    f_rec = xp.zeros(y.shape[:-1] + (2 * n,), dtype=xp.complex128)
-    if n > 1:
-        phase = xp.exp(1j * (math.pi / (2.0 * float(n))) * k_int)
-        f_rec[..., 1:n] = -1j * y_unnorm[..., : n - 1] * phase
-        f_rec[..., n + 1 :] = 1j * y_unnorm[..., : n - 1][..., ::-1] * xp.conj(phase[::-1])
-    f_rec[..., n] = y_unnorm[..., n - 1]
-    x = xp.fft.ifft(f_rec, axis=-1)[..., :n]
-    if not xp.iscomplexobj(arr):
-        x = x.real
-    return xp.moveaxis(x, -1, axis)
-
-
-def _linear_z_ramp(nz: int, v_bot: float, v_top: float, xp: Any = np) -> Any:
+def _linear_z_ramp(nz: int, v_bot: float, v_top: float) -> np.ndarray:
     """Cell-centered linear harmonic potential ramp between ``z=0`` and ``z=L_z``."""
-    frac = (xp.arange(nz, dtype=xp.float64) + 0.5) / float(nz)
+    frac = (np.arange(nz, dtype=np.float64) + 0.5) / float(nz)
     return float(v_bot) + (float(v_top) - float(v_bot)) * frac
 
 
@@ -303,8 +193,7 @@ def solve_poisson_3d_fft(
     bc: str = "periodic",
     phi_z_bc_V: Optional[Tuple[float, float]] = None,
     use_gpu: bool = False,
-    return_info: bool = False,
-) -> Union[np.ndarray, Tuple[np.ndarray, Dict[str, Any]]]:
+) -> np.ndarray:
     """Solve 3D Poisson's equation ``-eps0 * kappa * laplacian(phi) = rho`` via spectral FFT.
 
     Parameters
@@ -326,16 +215,12 @@ def solve_poisson_3d_fft(
         Dirichlet boundary potentials in Volts at ``z=0`` and ``z=L_z`` when
         ``bc="dirichlet_z"`` (defaults to ``(0.0, 0.0)``).
     use_gpu : bool, default False
-        If True and CuPy with a CUDA GPU is available, executes FFTs on GPU;
-        otherwise falls back deterministically to CPU and sets ``cpu_fallback=True``.
-    return_info : bool, default False
-        If True, returns ``(phi_V, info_dict)`` with honest execution backend metadata
-        (``executed_backend``, ``requested_backend``, ``cpu_fallback``, ``boundary_condition``).
+        If True and CuPy with a CUDA GPU is available, executes FFTs on GPU.
 
     Returns
     -------
     phi_V : (nx, ny, nz) float64 ndarray
-        Electrostatic potential in Volts (or ``(phi_V, info)`` when ``return_info=True``).
+        Electrostatic potential in Volts.
     """
     rho = np.asarray(rho_e_per_nm3, dtype=np.float64)
     if rho.ndim != 3:
@@ -347,37 +232,18 @@ def solve_poisson_3d_fft(
     nx, ny, nz = rho.shape
     eps_eff = EPS0_E_PER_V_NM * kappa_f
 
-    cp = _try_import_cupy() if use_gpu else None
-    fallback_reason: Optional[str] = None
-    if use_gpu and cp is None:
-        fallback_reason = "cupy_cuda_unavailable"
-
     if bc == "periodic":
+        cp = _try_import_cupy() if use_gpu else None
         if cp is not None:
-            try:
-                rho_d = cp.asarray(rho)
-                k2 = _periodic_k2_rfft((nx, ny, nz), (hx, hy, hz), xp=cp)
-                rho_k = cp.fft.rfftn(rho_d)
-                denom = eps_eff * k2
-                denom[0, 0, 0] = 1.0
-                phi_k = rho_k / denom
-                phi_k[0, 0, 0] = float(nx * ny * nz) * float(phi_mean_V)
-                phi_d = cp.fft.irfftn(phi_k, s=(nx, ny, nz), axes=(0, 1, 2))
-                phi_out = cp.asnumpy(phi_d).astype(np.float64, copy=False)
-                info = {
-                    "iterations": 1,
-                    "rel_residual": 0.0,
-                    "converged": True,
-                    **_make_poisson_backend_info(
-                        use_gpu=use_gpu,
-                        executed_on_gpu=True,
-                        bc=bc,
-                        discretization="spectral",
-                    ),
-                }
-                return (phi_out, info) if return_info else phi_out
-            except Exception as exc:
-                fallback_reason = f"cupy_runtime_error:{type(exc).__name__}"
+            rho_d = cp.asarray(rho)
+            k2 = _periodic_k2_rfft((nx, ny, nz), (hx, hy, hz), xp=cp)
+            rho_k = cp.fft.rfftn(rho_d)
+            denom = eps_eff * k2
+            denom[0, 0, 0] = 1.0
+            phi_k = rho_k / denom
+            phi_k[0, 0, 0] = float(nx * ny * nz) * float(phi_mean_V)
+            phi_d = cp.fft.irfftn(phi_k, s=(nx, ny, nz), axes=(0, 1, 2))
+            return cp.asnumpy(phi_d).astype(np.float64, copy=False)
 
         k2 = _periodic_k2_rfft((nx, ny, nz), (hx, hy, hz), xp=np)
         rho_k = np.fft.rfftn(rho)
@@ -385,50 +251,12 @@ def solve_poisson_3d_fft(
         denom[0, 0, 0] = 1.0
         phi_k = rho_k / denom
         phi_k[0, 0, 0] = float(nx * ny * nz) * float(phi_mean_V)
-        phi = np.asarray(np.fft.irfftn(phi_k, s=(nx, ny, nz), axes=(0, 1, 2)), dtype=np.float64)
-        info = {
-            "iterations": 1,
-            "rel_residual": 0.0,
-            "converged": True,
-            **_make_poisson_backend_info(
-                use_gpu=use_gpu,
-                executed_on_gpu=False,
-                bc=bc,
-                discretization="spectral",
-                fallback_reason=fallback_reason,
-            ),
-        }
-        return (phi, info) if return_info else phi
+        phi = np.fft.irfftn(phi_k, s=(nx, ny, nz), axes=(0, 1, 2))
+        return np.asarray(phi, dtype=np.float64)
 
     if bc == "dirichlet_z":
         v_bot, v_top = (0.0, 0.0) if phi_z_bc_V is None else (float(phi_z_bc_V[0]), float(phi_z_bc_V[1]))
-        if cp is not None:
-            try:
-                rho_d = cp.asarray(rho)
-                lam_d = _dirichlet_z_eigenvalues((nx, ny, nz), (hx, hy, hz), spectral_xy=True, xp=cp)
-                rhs_xy_d = cp.fft.rfft2(rho_d, axes=(0, 1))
-                rhs_mode_d = _dst2_ortho_xp(rhs_xy_d, axis=2, xp=cp)
-                phi_mode_d = rhs_mode_d / (eps_eff * lam_d)
-                phi_xy_d = _idst2_ortho_xp(phi_mode_d, axis=2, xp=cp)
-                phi_hom_d = cp.fft.irfft2(phi_xy_d, s=(nx, ny), axes=(0, 1))
-                ramp_d = _linear_z_ramp(nz, v_bot, v_top, xp=cp)[None, None, :]
-                phi_out = cp.asnumpy(phi_hom_d + ramp_d).astype(np.float64, copy=False)
-                info = {
-                    "iterations": 1,
-                    "rel_residual": 0.0,
-                    "converged": True,
-                    **_make_poisson_backend_info(
-                        use_gpu=use_gpu,
-                        executed_on_gpu=True,
-                        bc=bc,
-                        discretization="spectral",
-                    ),
-                }
-                return (phi_out, info) if return_info else phi_out
-            except Exception as exc:
-                fallback_reason = f"cupy_runtime_error:{type(exc).__name__}"
-
-        lam = _dirichlet_z_eigenvalues((nx, ny, nz), (hx, hy, hz), spectral_xy=True, xp=np)
+        lam = _dirichlet_z_eigenvalues((nx, ny, nz), (hx, hy, hz), spectral_xy=True)
         # Transform: 2D rfft2 over (x, y) and orthonormal DST-II over z
         rhs_xy = np.fft.rfft2(rho, axes=(0, 1))
         rhs_mode = sp_fft.dst(rhs_xy.real, type=2, axis=2, norm="ortho") + 1j * sp_fft.dst(
@@ -439,21 +267,8 @@ def solve_poisson_3d_fft(
             phi_mode.imag, type=2, axis=2, norm="ortho"
         )
         phi_hom = np.fft.irfft2(phi_xy, s=(nx, ny), axes=(0, 1))
-        ramp = _linear_z_ramp(nz, v_bot, v_top, xp=np)[None, None, :]
-        phi = np.asarray(phi_hom + ramp, dtype=np.float64)
-        info = {
-            "iterations": 1,
-            "rel_residual": 0.0,
-            "converged": True,
-            **_make_poisson_backend_info(
-                use_gpu=use_gpu,
-                executed_on_gpu=False,
-                bc=bc,
-                discretization="spectral",
-                fallback_reason=fallback_reason,
-            ),
-        }
-        return (phi, info) if return_info else phi
+        ramp = _linear_z_ramp(nz, v_bot, v_top)[None, None, :]
+        return np.asarray(phi_hom + ramp, dtype=np.float64)
 
     raise ValueError(f"Unsupported bc={bc!r}; expected 'periodic' or 'dirichlet_z'.")
 
@@ -490,27 +305,26 @@ def _apply_variable_eps_spectral(
 
 
 def _build_fv_face_kappa(
-    kappa_3d: Any,
+    kappa_3d: np.ndarray,
     bc: str,
-    xp: Any = np,
-) -> Tuple[Any, Any, Any, Any, Any, Any]:
+) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     """Build harmonic face-averaged dielectric constants ``(kx_p, kx_m, ky_p, ky_m, kz_p, kz_m)``."""
-    k_xp_nbr = xp.roll(kappa_3d, -1, axis=0)
-    k_yp_nbr = xp.roll(kappa_3d, -1, axis=1)
+    k_xp_nbr = np.roll(kappa_3d, -1, axis=0)
+    k_yp_nbr = np.roll(kappa_3d, -1, axis=1)
     kx_p = (2.0 * kappa_3d * k_xp_nbr) / (kappa_3d + k_xp_nbr)
-    kx_m = xp.roll(kx_p, 1, axis=0)
+    kx_m = np.roll(kx_p, 1, axis=0)
     ky_p = (2.0 * kappa_3d * k_yp_nbr) / (kappa_3d + k_yp_nbr)
-    ky_m = xp.roll(ky_p, 1, axis=1)
+    ky_m = np.roll(ky_p, 1, axis=1)
 
     if bc == "periodic":
-        k_zp_nbr = xp.roll(kappa_3d, -1, axis=2)
+        k_zp_nbr = np.roll(kappa_3d, -1, axis=2)
         kz_p = (2.0 * kappa_3d * k_zp_nbr) / (kappa_3d + k_zp_nbr)
-        kz_m = xp.roll(kz_p, 1, axis=2)
+        kz_m = np.roll(kz_p, 1, axis=2)
     else:
         # Interior z-faces use harmonic average; boundary faces at z=0 and z=Lz
         # sit at distance h_z/2 from the first/last cell centers (factor 2 in flux).
-        kz_p = xp.empty_like(kappa_3d)
-        kz_m = xp.empty_like(kappa_3d)
+        kz_p = np.empty_like(kappa_3d)
+        kz_m = np.empty_like(kappa_3d)
         if kappa_3d.shape[2] > 1:
             k_int = (2.0 * kappa_3d[:, :, :-1] * kappa_3d[:, :, 1:]) / (
                 kappa_3d[:, :, :-1] + kappa_3d[:, :, 1:]
@@ -524,12 +338,11 @@ def _build_fv_face_kappa(
 
 
 def _apply_variable_eps_fv(
-    phi: Any,
-    face_kappa: Tuple[Any, Any, Any, Any, Any, Any],
+    phi: np.ndarray,
+    face_kappa: Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray],
     spacing_nm: Tuple[float, float, float],
     bc: str,
-    xp: Any = np,
-) -> Any:
+) -> np.ndarray:
     """Apply conservative finite-volume operator ``-div(kappa * grad(phi))`` (homogeneous BCs)."""
     hx, hy, hz = spacing_nm
     inv_hx2 = 1.0 / (hx * hx)
@@ -538,17 +351,17 @@ def _apply_variable_eps_fv(
     kx_p, kx_m, ky_p, ky_m, kz_p, kz_m = face_kappa
 
     out = (
-        inv_hx2 * (kx_p * (phi - xp.roll(phi, -1, axis=0)) + kx_m * (phi - xp.roll(phi, 1, axis=0)))
-        + inv_hy2 * (ky_p * (phi - xp.roll(phi, -1, axis=1)) + ky_m * (phi - xp.roll(phi, 1, axis=1)))
+        inv_hx2 * (kx_p * (phi - np.roll(phi, -1, axis=0)) + kx_m * (phi - np.roll(phi, 1, axis=0)))
+        + inv_hy2 * (ky_p * (phi - np.roll(phi, -1, axis=1)) + ky_m * (phi - np.roll(phi, 1, axis=1)))
     )
 
     if bc == "periodic":
         out += inv_hz2 * (
-            kz_p * (phi - xp.roll(phi, -1, axis=2)) + kz_m * (phi - xp.roll(phi, 1, axis=2))
+            kz_p * (phi - np.roll(phi, -1, axis=2)) + kz_m * (phi - np.roll(phi, 1, axis=2))
         )
     else:
         nz = phi.shape[2]
-        z_term = xp.zeros_like(phi)
+        z_term = np.zeros_like(phi)
         if nz > 1:
             flux_int = kz_p[:, :, :-1] * (phi[:, :, :-1] - phi[:, :, 1:])
             z_term[:, :, :-1] += flux_int
@@ -635,58 +448,28 @@ def solve_poisson_3d_variable_eps(
         raise ValueError("bc='dirichlet_z' requires discretization='fv'.")
 
     kappa_bar = float(np.mean(kap))
-    kappa_contrast = float(np.max(kap) / np.min(kap))
     rhs = rho / EPS0_E_PER_V_NM
-
-    cp = _try_import_cupy() if use_gpu else None
-    fallback_reason: Optional[str] = "cupy_cuda_unavailable" if (use_gpu and cp is None) else None
 
     # Fast exact path if kappa is uniform to machine precision
     if float(np.max(kap) - np.min(kap)) <= 1e-14 * max(1.0, kappa_bar):
         if disc == "spectral" and bc == "periodic":
-            phi_u, fft_info = solve_poisson_3d_fft(
-                rho,
-                (hx, hy, hz),
-                kappa_bar,
-                phi_mean_V=phi_mean_V,
-                bc="periodic",
-                use_gpu=use_gpu,
-                return_info=True,
+            phi = solve_poisson_3d_fft(
+                rho, (hx, hy, hz), kappa_bar, phi_mean_V=phi_mean_V, bc="periodic", use_gpu=use_gpu
             )
-            assert isinstance(phi_u, np.ndarray) and isinstance(fft_info, dict)
-            info = {
-                "iterations": 1,
-                "rel_residual": 0.0,
-                "converged": True,
-                "kappa_contrast": kappa_contrast,
-                **fft_info,
-                "discretization": disc,
-            }
-            return (phi_u, info) if return_info else phi_u
+            info = {"iterations": 1, "rel_residual": 0.0, "converged": True, "discretization": disc}
+            return (phi, info) if return_info else phi
 
     if bc == "periodic":
         rhs_work = rhs - float(np.mean(rhs))
         rhs_norm = float(np.linalg.norm(rhs_work))
         if rhs_norm == 0.0:
             phi = np.full((nx, ny, nz), float(phi_mean_V), dtype=np.float64)
-            info = {
-                "iterations": 0,
-                "rel_residual": 0.0,
-                "converged": True,
-                "kappa_contrast": kappa_contrast,
-                **_make_poisson_backend_info(
-                    use_gpu=use_gpu,
-                    executed_on_gpu=False,
-                    bc=bc,
-                    discretization=disc,
-                    fallback_reason=fallback_reason or ("trivial_zero_rhs_cpu" if use_gpu else None),
-                ),
-            }
+            info = {"iterations": 0, "rel_residual": 0.0, "converged": True, "discretization": disc}
             return (phi, info) if return_info else phi
 
         if disc == "spectral":
+            cp = _try_import_cupy() if use_gpu else None
             xp = cp if cp is not None else np
-            exec_gpu = cp is not None
             kx = (2.0 * math.pi) * xp.fft.fftfreq(nx, d=hx)[:, None, None]
             ky = (2.0 * math.pi) * xp.fft.fftfreq(ny, d=hy)[None, :, None]
             kz = (2.0 * math.pi) * xp.fft.fftfreq(nz, d=hz)[None, None, :]
@@ -735,210 +518,142 @@ def solve_poisson_3d_variable_eps(
                 rz = rz_new
 
             x = x - xp.mean(x) + float(phi_mean_V)
-            phi = cp.asnumpy(x).astype(np.float64, copy=False) if exec_gpu else np.asarray(x, dtype=np.float64)
+            phi = cp.asnumpy(x).astype(np.float64, copy=False) if cp is not None else np.asarray(x, dtype=np.float64)
             info = {
                 "iterations": n_iter,
                 "rel_residual": rel_res,
                 "converged": converged,
-                "kappa_contrast": kappa_contrast,
-                **_make_poisson_backend_info(
-                    use_gpu=use_gpu,
-                    executed_on_gpu=exec_gpu,
-                    bc=bc,
-                    discretization=disc,
-                    fallback_reason=fallback_reason,
-                ),
+                "discretization": disc,
+                "kappa_contrast": float(np.max(kap) / np.min(kap)),
             }
             return (phi, info) if return_info else phi
 
         # disc == "fv", bc == "periodic"
-        xp = cp if cp is not None else np
-        exec_gpu = cp is not None
-        kap_x = xp.asarray(kap)
-        face_kappa = _build_fv_face_kappa(kap_x, bc="periodic", xp=xp)
-        fx = xp.fft.fftfreq(nx)
-        fy = xp.fft.fftfreq(ny)
-        fz = xp.fft.rfftfreq(nz)
+        face_kappa = _build_fv_face_kappa(kap, bc="periodic")
+        fx = np.fft.fftfreq(nx)
+        fy = np.fft.fftfreq(ny)
+        fz = np.fft.rfftfreq(nz)
         lam_fd = (
-            (4.0 / (hx * hx)) * xp.sin(math.pi * fx)[:, None, None] ** 2
-            + (4.0 / (hy * hy)) * xp.sin(math.pi * fy)[None, :, None] ** 2
-            + (4.0 / (hz * hz)) * xp.sin(math.pi * fz)[None, None, :] ** 2
+            (4.0 / (hx * hx)) * np.sin(math.pi * fx)[:, None, None] ** 2
+            + (4.0 / (hy * hy)) * np.sin(math.pi * fy)[None, :, None] ** 2
+            + (4.0 / (hz * hz)) * np.sin(math.pi * fz)[None, None, :] ** 2
         )
         denom_pre = kappa_bar * lam_fd
         denom_pre[0, 0, 0] = 1.0
 
-        def precond_fv(r: Any) -> Any:
-            rk = xp.fft.rfftn(r)
+        def precond_fv(r: np.ndarray) -> np.ndarray:
+            rk = np.fft.rfftn(r)
             zk = rk / denom_pre
             zk[0, 0, 0] = 0.0
-            return xp.fft.irfftn(zk, s=(nx, ny, nz), axes=(0, 1, 2))
+            return np.fft.irfftn(zk, s=(nx, ny, nz), axes=(0, 1, 2))
 
-        b_x = xp.asarray(rhs_work)
-        x = xp.zeros_like(b_x)
-        r = b_x.copy()
+        x = np.zeros_like(rhs_work)
+        r = rhs_work.copy()
         z = precond_fv(r)
         p = z.copy()
-        rz = float(xp.sum(r * z))
+        rz = float(np.sum(r * z))
         rel_res = 1.0
         n_iter = 0
         converged = False
         for it in range(1, max_iter + 1):
             n_iter = it
-            Ap = _apply_variable_eps_fv(p, face_kappa, (hx, hy, hz), bc="periodic", xp=xp)
-            pAp = float(xp.sum(p * Ap))
+            Ap = _apply_variable_eps_fv(p, face_kappa, (hx, hy, hz), bc="periodic")
+            pAp = float(np.sum(p * Ap))
             if pAp <= 0.0:
                 break
             alpha = rz / pAp
-            x = x + alpha * p
-            r = r - alpha * Ap
-            r = r - xp.mean(r)
-            rel_res = float(xp.linalg.norm(r)) / rhs_norm
+            x += alpha * p
+            r -= alpha * Ap
+            r -= float(np.mean(r))
+            rel_res = float(np.linalg.norm(r)) / rhs_norm
             if rel_res <= tol:
                 converged = True
                 break
             z = precond_fv(r)
-            rz_new = float(xp.sum(r * z))
+            rz_new = float(np.sum(r * z))
             p = z + (rz_new / max(rz, 1e-300)) * p
             rz = rz_new
 
-        x = x - xp.mean(x) + float(phi_mean_V)
-        phi = cp.asnumpy(x).astype(np.float64, copy=False) if exec_gpu else np.asarray(x, dtype=np.float64)
+        x = x - float(np.mean(x)) + float(phi_mean_V)
         info = {
             "iterations": n_iter,
             "rel_residual": rel_res,
             "converged": converged,
-            "kappa_contrast": kappa_contrast,
-            **_make_poisson_backend_info(
-                use_gpu=use_gpu,
-                executed_on_gpu=exec_gpu,
-                bc=bc,
-                discretization=disc,
-                fallback_reason=fallback_reason,
-            ),
+            "discretization": disc,
+            "kappa_contrast": float(np.max(kap) / np.min(kap)),
         }
-        return (phi, info) if return_info else phi
+        return (x, info) if return_info else x
 
     # bc == "dirichlet_z", disc == "fv"
     v_bot, v_top = (0.0, 0.0) if phi_z_bc_V is None else (float(phi_z_bc_V[0]), float(phi_z_bc_V[1]))
-    xp = cp if cp is not None else np
-    exec_gpu = cp is not None
-    kap_x = xp.asarray(kap)
-    face_kappa = _build_fv_face_kappa(kap_x, bc="dirichlet_z", xp=xp)
+    face_kappa = _build_fv_face_kappa(kap, bc="dirichlet_z")
     kz_m_bot = face_kappa[5][:, :, 0]
     kz_p_top = face_kappa[4][:, :, -1]
-    rhs_dir = xp.asarray(rhs).copy()
+    rhs_dir = rhs.copy()
     rhs_dir[:, :, 0] += (kz_m_bot / (hz * hz)) * v_bot
     rhs_dir[:, :, -1] += (kz_p_top / (hz * hz)) * v_top
-    rhs_norm = float(xp.linalg.norm(rhs_dir))
+    rhs_norm = float(np.linalg.norm(rhs_dir))
     if rhs_norm == 0.0:
         phi = np.zeros((nx, ny, nz), dtype=np.float64)
-        info = {
-            "iterations": 0,
-            "rel_residual": 0.0,
-            "converged": True,
-            "kappa_contrast": kappa_contrast,
-            **_make_poisson_backend_info(
-                use_gpu=use_gpu,
-                executed_on_gpu=False,
-                bc=bc,
-                discretization=disc,
-                fallback_reason=fallback_reason or ("trivial_zero_rhs_cpu" if use_gpu else None),
-            ),
-        }
+        info = {"iterations": 0, "rel_residual": 0.0, "converged": True, "discretization": disc}
         return (phi, info) if return_info else phi
 
-    lam_pre = kappa_bar * _dirichlet_z_eigenvalues((nx, ny, nz), (hx, hy, hz), spectral_xy=False, xp=xp)
+    lam_pre = kappa_bar * _dirichlet_z_eigenvalues((nx, ny, nz), (hx, hy, hz), spectral_xy=False)
 
-    def precond_dir(r_in: Any) -> Any:
-        r_xy = xp.fft.rfft2(r_in, axes=(0, 1))
-        if exec_gpu:
-            r_mode = _dst2_ortho_xp(r_xy, axis=2, xp=xp)
-            z_mode = r_mode / lam_pre
-            z_xy = _idst2_ortho_xp(z_mode, axis=2, xp=xp)
-        else:
-            r_mode = sp_fft.dst(r_xy.real, type=2, axis=2, norm="ortho") + 1j * sp_fft.dst(
-                r_xy.imag, type=2, axis=2, norm="ortho"
-            )
-            z_mode = r_mode / lam_pre
-            z_xy = sp_fft.idst(z_mode.real, type=2, axis=2, norm="ortho") + 1j * sp_fft.idst(
-                z_mode.imag, type=2, axis=2, norm="ortho"
-            )
-        return xp.fft.irfft2(z_xy, s=(nx, ny), axes=(0, 1))
+    def precond_dir(r: np.ndarray) -> np.ndarray:
+        r_xy = np.fft.rfft2(r, axes=(0, 1))
+        r_mode = sp_fft.dst(r_xy.real, type=2, axis=2, norm="ortho") + 1j * sp_fft.dst(
+            r_xy.imag, type=2, axis=2, norm="ortho"
+        )
+        z_mode = r_mode / lam_pre
+        z_xy = sp_fft.idst(z_mode.real, type=2, axis=2, norm="ortho") + 1j * sp_fft.idst(
+            z_mode.imag, type=2, axis=2, norm="ortho"
+        )
+        return np.fft.irfft2(z_xy, s=(nx, ny), axes=(0, 1))
 
-    x = xp.broadcast_to(_linear_z_ramp(nz, v_bot, v_top, xp=xp)[None, None, :], (nx, ny, nz)).copy()
-    r = rhs_dir - _apply_variable_eps_fv(x, face_kappa, (hx, hy, hz), bc="dirichlet_z", xp=xp)
-    rel_res = float(xp.linalg.norm(r)) / rhs_norm
+    x = np.broadcast_to(_linear_z_ramp(nz, v_bot, v_top)[None, None, :], (nx, ny, nz)).copy()
+    r = rhs_dir - _apply_variable_eps_fv(x, face_kappa, (hx, hy, hz), bc="dirichlet_z")
+    rel_res = float(np.linalg.norm(r)) / rhs_norm
     if rel_res <= tol:
-        phi_init_out = cp.asnumpy(x).astype(np.float64, copy=False) if exec_gpu else np.asarray(x, dtype=np.float64)
-        info = {
-            "iterations": 0,
-            "rel_residual": rel_res,
-            "converged": True,
-            "kappa_contrast": kappa_contrast,
-            **_make_poisson_backend_info(
-                use_gpu=use_gpu,
-                executed_on_gpu=exec_gpu,
-                bc=bc,
-                discretization=disc,
-                fallback_reason=fallback_reason,
-            ),
-        }
-        return (phi_init_out, info) if return_info else phi_init_out
+        info = {"iterations": 0, "rel_residual": rel_res, "converged": True, "discretization": disc}
+        return (x, info) if return_info else x
 
     z = precond_dir(r)
     p = z.copy()
-    rz = float(xp.sum(r * z))
+    rz = float(np.sum(r * z))
     n_iter = 0
     converged = False
     for it in range(1, max_iter + 1):
         n_iter = it
-        Ap = _apply_variable_eps_fv(p, face_kappa, (hx, hy, hz), bc="dirichlet_z", xp=xp)
-        pAp = float(xp.sum(p * Ap))
+        Ap = _apply_variable_eps_fv(p, face_kappa, (hx, hy, hz), bc="dirichlet_z")
+        pAp = float(np.sum(p * Ap))
         if pAp <= 0.0:
             break
         alpha = rz / pAp
-        x = x + alpha * p
-        r = r - alpha * Ap
-        rel_res = float(xp.linalg.norm(r)) / rhs_norm
+        x += alpha * p
+        r -= alpha * Ap
+        rel_res = float(np.linalg.norm(r)) / rhs_norm
         if rel_res <= tol:
             converged = True
             break
         z = precond_dir(r)
-        rz_new = float(xp.sum(r * z))
+        rz_new = float(np.sum(r * z))
         p = z + (rz_new / max(rz, 1e-300)) * p
         rz = rz_new
 
-    phi = cp.asnumpy(x).astype(np.float64, copy=False) if exec_gpu else np.asarray(x, dtype=np.float64)
     info = {
         "iterations": n_iter,
         "rel_residual": rel_res,
         "converged": converged,
-        "kappa_contrast": kappa_contrast,
-        **_make_poisson_backend_info(
-            use_gpu=use_gpu,
-            executed_on_gpu=exec_gpu,
-            bc=bc,
-            discretization=disc,
-            fallback_reason=fallback_reason,
-        ),
+        "discretization": disc,
+        "kappa_contrast": float(np.max(kap) / np.min(kap)),
     }
-    return (phi, info) if return_info else phi
+    return (x, info) if return_info else x
 
 
 # ---------------------------------------------------------------------------
 # 3. Superlattice Hamiltonian Builder & Chebyshev Fermi-Dirac Probing
 # ---------------------------------------------------------------------------
-
-def _resolve_periodic_axes(bc: str) -> Tuple[bool, bool, bool]:
-    """Map boundary condition mode to per-axis periodicity across all three Cartesian axes."""
-    if bc == "periodic":
-        return (True, True, True)
-    if bc == "open":
-        return (False, False, False)
-    if bc in ("slab_z", "dirichlet_z"):
-        return (True, True, False)
-    raise ValueError(f"Unsupported boundary condition mode: {bc!r}")
-
 
 def build_cqd_superlattice_hamiltonian(
     grid_shape: Tuple[int, int, int],
@@ -952,8 +667,6 @@ def build_cqd_superlattice_hamiltonian(
     bc: str = "periodic",
     spinful: bool = False,
     seed: int = 0,
-    defect_site_idx: Optional[int] = None,
-    defect_dv_eV: float = 0.0,
 ) -> sp.csr_matrix:
     """Build a 3D Wannier-patch CQD superlattice Hamiltonian in CSR format.
 
@@ -968,19 +681,6 @@ def build_cqd_superlattice_hamiltonian(
     n_spin = 2 if spinful else 1
     n_orb = 2 * n_spin
     dim = n_dots * n_orb
-
-    dv_val = float(defect_dv_eV)
-    if not math.isfinite(dv_val):
-        raise ValueError("defect_dv_eV must be finite")
-    q_def: Optional[int] = None
-    if defect_site_idx is not None:
-        if isinstance(defect_site_idx, (bool, np.bool_)) or not isinstance(defect_site_idx, (int, np.integer)):
-            raise ValueError(f"defect_site_idx must be an integer site index, got {defect_site_idx!r}")
-        q_def = int(defect_site_idx)
-        if not (0 <= q_def < n_dots):
-            raise ValueError(f"defect_site_idx {q_def} out of bounds for {n_dots} sites")
-
-    periodic_axes = _resolve_periodic_axes(bc)
 
     rng = np.random.default_rng(seed)
     idx_3d = np.arange(n_dots, dtype=np.int64).reshape(nx, ny, nz)
@@ -1002,6 +702,7 @@ def build_cqd_superlattice_hamiltonian(
         vals.extend([np.full(n_dots, float(valence_eV)) + dis_v, np.full(n_dots, float(conduction_eV)) + dis_c])
 
     # 6 nearest-neighbor couplings along (+x, +y, +z) and Hermitian conjugates
+    periodic_axes = (True, True, bc == "periodic")
     for axis, is_per in enumerate(periodic_axes):
         n_ax = grid_shape[axis]
         if n_ax <= 1:
@@ -1042,12 +743,6 @@ def build_cqd_superlattice_hamiltonian(
                 rows.extend([sv, dc, sc, dv])
                 cols.extend([dc, sv, dv, sc])
                 vals.extend([ti, ti, -ti, -ti])
-
-    if q_def is not None and dv_val != 0.0:
-        def_orbs = q_def * n_orb + np.arange(n_orb, dtype=np.int64)
-        rows.append(def_orbs)
-        cols.append(def_orbs)
-        vals.append(np.full(n_orb, dv_val, dtype=np.float64))
 
     H = sp.coo_matrix(
         (np.concatenate(vals), (np.concatenate(rows), np.concatenate(cols))),
@@ -1116,7 +811,7 @@ def _build_3d_probing_colors(
     ix = np.arange(nx, dtype=np.int64)[:, None, None]
     iy = np.arange(ny, dtype=np.int64)[None, :, None]
     iz = np.arange(nz, dtype=np.int64)[None, None, :]
-    periodic = _resolve_periodic_axes(bc)
+    periodic = (True, True, bc == "periodic")
 
     if probing_distance <= 1:
         # Distance-1 coloring (eliminates all nearest neighbors):
@@ -1193,10 +888,6 @@ class PoissonSchrodingerResult:
     n_iterations: int = 0
     net_charge_e: float = 0.0
     method: str = "chebyshev_probing"
-    executed_backend: str = "cpu"
-    requested_backend: str = "cpu"
-    cpu_fallback: bool = False
-    boundary_condition: str = "periodic"
     diagnostics: Dict[str, Any] = field(default_factory=dict)
 
 
@@ -1265,8 +956,7 @@ def solve_self_consistent_poisson_schrodinger(
     use_gpu: bool = False,
     phi_init_V: Optional[np.ndarray] = None,
     seed: int = 42,
-    compensating_background: Optional[str] = None,
-    periodic_charge_neutrality_tol_e: float = 1e-6,
+    probe_workers: Optional[int] = None,
 ) -> PoissonSchrodingerResult:
     """Solve the coupled 3D Poisson-Schrödinger equations self-consistently.
 
@@ -1347,6 +1037,11 @@ def solve_self_consistent_poisson_schrodinger(
         Optional initial guess for ``phi(r)`` in Volts.
     seed : int, default 42
         RNG seed for stochastic KPM mode.
+    probe_workers : {1, 2} or None
+        CPU threads for the sparse Chebyshev recurrence, including the caller.
+        The default uses two when a probe block contains at least 262144
+        entries and two CPUs are available. Set to 1 inside a process pool.
+        Other stages keep their existing thread policies.
 
     Returns
     -------
@@ -1365,14 +1060,6 @@ def solve_self_consistent_poisson_schrodinger(
         raise ValueError(f"temperature_K must be positive, got {temperature_K}.")
     if bc not in ("periodic", "dirichlet_z"):
         raise ValueError(f"Unsupported bc={bc!r}; expected 'periodic' or 'dirichlet_z'.")
-    if compensating_background is not None and compensating_background not in ("uniform_jellium",):
-        raise ValueError(
-            f"Unsupported compensating_background={compensating_background!r}; expected None or 'uniform_jellium'."
-        )
-    if not math.isfinite(float(periodic_charge_neutrality_tol_e)) or float(periodic_charge_neutrality_tol_e) <= 0.0:
-        raise ValueError(
-            f"periodic_charge_neutrality_tol_e must be finite and positive, got {periodic_charge_neutrality_tol_e!r}."
-        )
     if fix_ef and ef_eV is None:
         raise ValueError("ef_eV must be provided when fix_ef=True.")
 
@@ -1485,16 +1172,6 @@ def solve_self_consistent_poisson_schrodinger(
     is_complex_H = np.iscomplexobj(H_csr)
     dtype_H = np.complex128 if is_complex_H else np.float64
     H_csr = H_csr.astype(dtype_H, copy=False)
-    if H_csr.nnz > 0 and not np.all(np.isfinite(H_csr.data)):
-        raise ValueError("H_eff contains non-finite (NaN/Inf) entries.")
-    h_scale = max(1.0, float(np.max(np.abs(H_csr.data)))) if H_csr.nnz > 0 else 1.0
-    h_skew = (H_csr - H_csr.conj().T).tocsr()
-    h_skew.eliminate_zeros()
-    herm_err = float(np.max(np.abs(h_skew.data))) if h_skew.nnz > 0 else 0.0
-    if herm_err > 1e-12 * h_scale:
-        raise ValueError(
-            f"H_eff must be Hermitian: ||H - H^dagger||_max = {herm_err:.3e} eV > {1e-12 * h_scale:.3e} eV."
-        )
     h_diag_base = np.asarray(H_csr.diagonal().real, dtype=np.float64)
     H_off = H_csr.copy()
     H_off.setdiag(0.0)
@@ -1519,8 +1196,7 @@ def solve_self_consistent_poisson_schrodinger(
 
     # Pre-build probing basis for Chebyshev methods
     probing_P: Optional[np.ndarray] = None
-    probing_rows: Optional[np.ndarray] = None
-    probing_cols: Optional[np.ndarray] = None
+    probing_flat: Optional[np.ndarray] = None
     kpm_probes: Optional[np.ndarray] = None
     n_probe_cols = 0
 
@@ -1533,7 +1209,8 @@ def solve_self_consistent_poisson_schrodinger(
         orb_ids = np.tile(np.arange(n_orb, dtype=np.int64), n_dots)
         probing_cols = np.repeat(dot_colors, n_orb) * n_orb + orb_ids
         probing_P = np.zeros((dim, n_probe_cols), dtype=dtype_H)
-        probing_P[probing_rows, probing_cols] = 1.0
+        probing_flat = probing_rows * n_probe_cols + probing_cols
+        probing_P.ravel()[probing_flat] = 1.0
     elif active_method == "kpm_stochastic" and not is_purely_diagonal:
         rng = np.random.default_rng(seed)
         if is_complex_H:
@@ -1542,6 +1219,17 @@ def solve_self_consistent_poisson_schrodinger(
         else:
             kpm_probes = rng.choice([-1.0, 1.0], size=(dim, n_kpm_probes)).astype(np.float64)
         n_probe_cols = n_kpm_probes
+
+    if probe_workers not in (None, 1, 2):
+        raise ValueError("probe_workers must be None, 1 or 2")
+    workers = 1
+    if H_work is not None and dim > 1:
+        if probe_workers is None:
+            import os
+            cpu_count = getattr(os, "process_cpu_count", os.cpu_count)() or 1
+            workers = 2 if dim*n_probe_cols >= 262_144 and cpu_count >= 2 else 1
+        else:
+            workers = int(probe_workers)
 
     # Helper: evaluate (n_e_nm3, p_h_nm3, chi_e_per_V_nm3, ef_cur) for given effective onsite shift v_onsite_q (eV)
     def eval_quantum_density(
@@ -1637,21 +1325,27 @@ def solve_self_consistent_poisson_schrodinger(
             order_M = int(math.ceil(4.5 * a_scale / max(kT_eV, 2e-3)))
             order_M = max(48, min(order_M, 180))
 
-        mu_c = np.zeros((n_dots, order_M + 1), dtype=np.float64)
-        mu_v = np.zeros((n_dots, order_M + 1), dtype=np.float64)
+        # Each recurrence produces a full column. Keep those writes contiguous
+        # and return to the original layout before the charge reductions.
+        mu_c = np.zeros((n_dots, order_M + 1), dtype=np.float64, order="F")
+        mu_v = np.zeros_like(mu_c)
 
         def _extract_diag_moments(V_m: np.ndarray, m_idx: int) -> None:
             if active_method == "chebyshev_probing":
-                assert probing_rows is not None and probing_cols is not None
-                d_orb = V_m[probing_rows, probing_cols].real.reshape(n_dots, n_orb)
+                assert probing_flat is not None
+                d_orb = V_m.ravel()[probing_flat].real.reshape(n_dots, n_orb)
             else:
                 assert kpm_probes is not None
                 d_orb = (np.sum(kpm_probes.conj() * V_m, axis=1).real / float(n_kpm_probes)).reshape(
                     n_dots, n_orb
                 )
-            if cond_idx.size:
+            if cond_idx.size == 1:
+                mu_c[:, m_idx] = d_orb[:, cond_idx[0]]
+            elif cond_idx.size:
                 mu_c[:, m_idx] = np.sum(d_orb[:, cond_idx], axis=1)
-            if val_idx.size:
+            if val_idx.size == 1:
+                mu_v[:, m_idx] = d_orb[:, val_idx[0]]
+            elif val_idx.size:
                 mu_v[:, m_idx] = np.sum(d_orb[:, val_idx], axis=1)
 
         V0 = probing_P if active_method == "chebyshev_probing" else kpm_probes
@@ -1667,12 +1361,31 @@ def solve_self_consistent_poisson_schrodinger(
         # Multiply H_work by 2 once so the Chebyshev recurrence is fused into a single SpMM
         H_work.data *= 2.0
         V_prev = V0.copy()
-        for m in range(2, order_M + 1):
-            HV = H_work @ V_curr
-            np.subtract(HV, V_prev, out=V_prev)
-            V_prev, V_curr = V_curr, V_prev
-            _extract_diag_moments(V_curr, m)
+        if workers == 1:
+            for m in range(2, order_M + 1):
+                HV = H_work @ V_curr
+                np.subtract(HV, V_prev, out=V_prev)
+                V_prev, V_curr = V_curr, V_prev
+                _extract_diag_moments(V_curr, m)
+        else:
+            # Each task owns complete rows. Keep the CSR column order and
+            # the subtraction order unchanged. Work on the lower rows on
+            # the calling thread, leaving only one helper thread to join.
+            from concurrent.futures import ThreadPoolExecutor
 
+            cut = dim // 2
+            top = H_work[:cut].tocsr()
+            bottom = H_work[cut:].tocsr()
+            with ThreadPoolExecutor(max_workers=1, thread_name_prefix="kane3d-probe") as pool:
+                for m in range(2, order_M + 1):
+                    first = pool.submit(top.dot, V_curr)
+                    np.subtract(bottom @ V_curr, V_prev[cut:], out=V_prev[cut:])
+                    np.subtract(first.result(), V_prev[:cut], out=V_prev[:cut])
+                    V_prev, V_curr = V_curr, V_prev
+                    _extract_diag_moments(V_curr, m)
+
+        mu_c = np.ascontiguousarray(mu_c)
+        mu_v = np.ascontiguousarray(mu_v)
         mu_tot_sum = np.sum(mu_c + mu_v, axis=0)  # length M+1
 
         if fix_ef:
@@ -1710,17 +1423,9 @@ def solve_self_consistent_poisson_schrodinger(
         lam_dir_kerker = _dirichlet_z_eigenvalues((nx, ny, nz), (hx, hy, hz), spectral_xy=True)
         phi_mean_target = 0.0
 
-    last_poisson_info: Dict[str, Any] = _make_poisson_backend_info(
-        use_gpu=use_gpu,
-        executed_on_gpu=False,
-        bc=bc,
-        discretization=("fv" if (is_var_kappa and bc == "dirichlet_z") else "spectral"),
-    )
-
     def solve_exact_poisson(rho_nm3: np.ndarray) -> np.ndarray:
-        nonlocal last_poisson_info
         if is_var_kappa and kappa_3d is not None:
-            res_var = solve_poisson_3d_variable_eps(
+            phi_p = solve_poisson_3d_variable_eps(
                 rho_nm3,
                 (hx, hy, hz),
                 kappa_3d,
@@ -1729,12 +1434,10 @@ def solve_self_consistent_poisson_schrodinger(
                 phi_z_bc_V=phi_z_bc_V,
                 tol=min(1e-10, 0.01 * tol_V),
                 use_gpu=use_gpu,
-                return_info=True,
             )
-            assert isinstance(res_var, tuple) and len(res_var) == 2
-            phi_p, p_info = res_var
+            assert isinstance(phi_p, np.ndarray)
         else:
-            res_fft = solve_poisson_3d_fft(
+            phi_p = solve_poisson_3d_fft(
                 rho_nm3,
                 (hx, hy, hz),
                 kappa_scalar,
@@ -1742,11 +1445,7 @@ def solve_self_consistent_poisson_schrodinger(
                 bc=bc,
                 phi_z_bc_V=phi_z_bc_V,
                 use_gpu=use_gpu,
-                return_info=True,
             )
-            assert isinstance(res_fft, tuple) and len(res_fft) == 2
-            phi_p, p_info = res_fft
-        last_poisson_info = dict(p_info)
         if has_phi_ext:
             phi_p = phi_p + phi_ext
         return phi_p
@@ -1809,20 +1508,7 @@ def solve_self_consistent_poisson_schrodinger(
 
         # Net charge density in e / nm^3: p - n + (N_D - N_A)
         rho_nm3 = p_h_nm3 - n_e_nm3 + doping_nm3
-        net_charge_iter_e = float(np.sum(rho_nm3) * v_cell_nm3)
-        if not math.isfinite(net_charge_iter_e):
-            raise ValueError(f"Non-finite net charge in Poisson-Schrodinger iteration {it}: {net_charge_iter_e!r}.")
-        if bc == "periodic":
-            q_tol = max(float(periodic_charge_neutrality_tol_e), float(periodic_charge_neutrality_tol_e) * float(n_dots))
-            if compensating_background is None and abs(net_charge_iter_e) > q_tol:
-                raise ValueError(
-                    f"Periodic Poisson Gauss-law violation: uncompensated net charge "
-                    f"Q_net={net_charge_iter_e:+.6g} e (|Q_net| > {q_tol:.3e} e) with no declared compensating_background."
-                )
-            rho_for_poisson = rho_nm3 - float(np.mean(rho_nm3)) if compensating_background == "uniform_jellium" else rho_nm3
-        else:
-            rho_for_poisson = rho_nm3
-        phi_pois = solve_exact_poisson(rho_for_poisson)
+        phi_pois = solve_exact_poisson(rho_nm3)
         delta_phi = phi_pois - phi
         res_phi = float(np.max(np.abs(delta_phi)))
 
@@ -1884,10 +1570,6 @@ def solve_self_consistent_poisson_schrodinger(
 
     elapsed_s = time.perf_counter() - t0
     net_charge_e = float(np.sum((p_h_nm3 - n_e_nm3 + doping_nm3)) * v_cell_nm3)
-    pois_exec_backend = str(last_poisson_info.get("executed_backend", "cpu"))
-    pois_req_backend = str(last_poisson_info.get("requested_backend", "gpu_cupy" if use_gpu else "cpu"))
-    pois_cpu_fallback = bool(last_poisson_info.get("cpu_fallback", bool(use_gpu and pois_exec_backend != "gpu_cupy")))
-    pois_fallback_reason = last_poisson_info.get("fallback_reason")
 
     return PoissonSchrodingerResult(
         phi_V=phi,
@@ -1900,34 +1582,20 @@ def solve_self_consistent_poisson_schrodinger(
         n_iterations=len(residual_history),
         net_charge_e=net_charge_e,
         method=active_method,
-        executed_backend=pois_exec_backend,
-        requested_backend=pois_req_backend,
-        cpu_fallback=pois_cpu_fallback,
-        boundary_condition=bc,
         diagnostics={
             "grid_shape": (nx, ny, nz),
             "n_dots": n_dots,
             "n_orb_per_dot": n_orb,
             "bc": bc,
-            "boundary_condition": bc,
-            "requested_backend": pois_req_backend,
-            "executed_backend": pois_exec_backend,
-            "poisson_executed_backend": pois_exec_backend,
-            "quantum_executed_backend": "cpu",
-            "cpu_fallback": pois_cpu_fallback,
-            "fallback_reason": pois_fallback_reason,
-            "poisson_discretization": last_poisson_info.get("discretization"),
             "variable_kappa": is_var_kappa,
             "has_charging_energy": has_charging,
             "cheb_order": last_order_M,
             "n_probe_cols": n_probe_cols,
+            "probe_workers": workers,
             "final_residual_V": residual_history[-1] if residual_history else 0.0,
             "max_abs_phi_V": float(np.max(np.abs(phi))),
             "mean_electron_cm3": float(np.mean(n_e_nm3) * CM3_PER_NM3),
             "mean_hole_cm3": float(np.mean(p_h_nm3) * CM3_PER_NM3),
-            "compensating_background": compensating_background,
-            "compensating_background_charge_e": (-net_charge_e if (bc == "periodic" and compensating_background == "uniform_jellium") else 0.0),
-            "gauss_law_neutrality_residual_e": (0.0 if (bc == "periodic" and compensating_background == "uniform_jellium") else net_charge_e),
         },
     )
 
@@ -1940,7 +1608,6 @@ __all__ = [
     "NM3_PER_CM3",
     "CM3_PER_NM3",
     "COULOMB_KE_EV_NM",
-    "PoissonBackendMetadata",
     "PoissonSchrodingerResult",
     "compute_dot_charging_energy_eV",
     "debye_screening_length_nm",

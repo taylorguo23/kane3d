@@ -1,0 +1,1398 @@
+{
+  "complete": true,
+  "conservation_gate_passed": true,
+  "finished_utc": "2026-12-24T02:51:12Z",
+  "max_conservation_residual": 2.2737367544323206e-13,
+  "regimes": [
+    {
+      "ams_16level_4096p": {
+        "backend": "cupy-nvrtc-c64-f64",
+        "crank_nicolson_cov_identity_defect": 2.220446049250313e-16,
+        "crank_nicolson_empirical_mean": -4.3539153702291506e-05,
+        "crank_nicolson_empirical_std": 0.9995369113518731,
+        "elapsed_seconds": 67.61742173899984,
+        "level_survival_factors": [
+          0.64990234375,
+          0.64990234375,
+          0.64990234375,
+          0.64990234375,
+          0.64990234375,
+          0.64990234375,
+          0.64990234375,
+          0.64990234375,
+          0.64990234375,
+          0.64990234375,
+          0.64990234375,
+          0.64990234375,
+          0.64990234375,
+          0.64990234375,
+          0.64990234375,
+          0.64990234375
+        ],
+        "level_thresholds": [
+          0.9999904918602975,
+          0.9999955930405484,
+          0.9999977987804041,
+          0.9999989024399848,
+          0.9999995380948683,
+          0.9999999337647079,
+          1.000000167406549,
+          1.0000006563774275,
+          1.0000012690628133,
+          1.000001962595017,
+          1.0000028210810665,
+          1.000003879984687,
+          1.0000054770350209,
+          1.0000078966048633,
+          1.0000128762108742,
+          1.0003063676732729
+        ],
+        "levels_executed": 16,
+        "max_conservation_residual": 3.552713678800501e-15,
+        "max_levels": 16,
+        "mcmc_acceptance_rate": 0.2882725331241283,
+        "mesa_upscaling_verdict": {
+          "classification": "CASE_I_MACROSCOPIC_MESA_DOMINANT",
+          "column_footprint_nm2": 181.87219600000003,
+          "excess_current_dominance_m_mesa": 1701.304941954362,
+          "mesas": {
+            "10x10_um2": {
+              "expected_active_quantum_columns": 414.30087097635044,
+              "mesa_area_um2": 100.0,
+              "n_parallel_columns": 549836.6556260198
+            },
+            "5x5_um2": {
+              "expected_active_quantum_columns": 103.57521774408761,
+              "mesa_area_um2": 25.0,
+              "n_parallel_columns": 137459.16390650495
+            }
+          },
+          "p_tail": 0.0007534980920918153,
+          "parallel_mesa_gq_over_gc": 135.17468563763578,
+          "tail_conditional_mean_ratio": 2257850.810014603,
+          "target_nanopillar_diameter_nm": 0.0
+        },
+        "n_harvested": 200,
+        "n_particles": 4096,
+        "p_tail_ams": 0.0007534980920918153,
+        "precision_policy": "c64_f64_accum",
+        "target_ratio": 10.0,
+        "tier": "colab-a100",
+        "top_10_harvested_ratios": [
+          9531050.524571251,
+          8625434.203342319,
+          8078285.1444628425,
+          7828855.1267037885,
+          7611697.491946154,
+          7152747.794465273,
+          6806102.572738449,
+          6784290.996320631,
+          6729727.513298428,
+          6632159.00486384
+        ]
+      },
+      "column_shape": [
+        2,
+        2,
+        20
+      ],
+      "count_above_100x": 264,
+      "count_above_10x": 73,
+      "elapsed_seconds": 133.193,
+      "material": "HgTe",
+      "max_chunk_q999_ratio": 4365287.95753984,
+      "max_conservation_residual": 6.70607620336433e-15,
+      "max_ratio_gq_over_gc": 4365287.95753984,
+      "mean_gc_G0": 1.148230537471195e-15,
+      "mean_gq_G0": 1.3417623775465521e-08,
+      "median_chunk_q50_ratio": 0.9999943438138754,
+      "median_chunk_q99_ratio": 46061.01326896974,
+      "n_seeds": 131072,
+      "parallel_mesa_gq_over_gc": 135.17468563763578,
+      "prob_above_100x": 0.00201416015625,
+      "prob_above_100x_wilson95": [
+        0.0017856016781651629,
+        0.0022719077217480134
+      ],
+      "prob_above_10x": 0.00055694580078125,
+      "prob_above_10x_per_1000": 0.55694580078125,
+      "prob_above_10x_wilson95": [
+        0.00044302314210339954,
+        0.0007001429604599696
+      ],
+      "regime_id": "HgTe_77K_unpassivated_cliff",
+      "temperature_K": 77.0
+    },
+    {
+      "ams_16level_4096p": {
+        "backend": "cupy-nvrtc-c64-f64",
+        "crank_nicolson_cov_identity_defect": 2.220446049250313e-16,
+        "crank_nicolson_empirical_mean": -0.0010133816595175177,
+        "crank_nicolson_empirical_std": 0.9995108100124586,
+        "elapsed_seconds": 67.74396093299947,
+        "level_survival_factors": [
+          0.64990234375,
+          0.64990234375,
+          0.64990234375,
+          0.64990234375,
+          0.64990234375,
+          0.64990234375,
+          0.64990234375,
+          0.64990234375,
+          0.64990234375,
+          0.64990234375,
+          0.64990234375,
+          0.64990234375,
+          0.64990234375,
+          0.64990234375,
+          0.64990234375,
+          0.64990234375
+        ],
+        "level_thresholds": [
+          0.9999999996226978,
+          0.9999999998746704,
+          0.9999999999641672,
+          1.0,
+          1.0000000000242926,
+          1.0000000000775386,
+          1.0000000001407212,
+          1.0000000002150593,
+          1.0000000002992155,
+          1.0000000004049843,
+          1.0000000005266128,
+          1.0000000006735335,
+          1.000000000856631,
+          1.0000000011016865,
+          1.0000000014341792,
+          1.0000000019153303
+        ],
+        "levels_executed": 16,
+        "max_conservation_residual": 7.105427357601002e-15,
+        "max_levels": 16,
+        "mcmc_acceptance_rate": 0.3045894351464435,
+        "mesa_upscaling_verdict": {
+          "classification": "CASE_II_SUBMICRON_NANOPILLAR_REQUIRED",
+          "column_footprint_nm2": 146.942884,
+          "excess_current_dominance_m_mesa": 0.05716324533873976,
+          "mesas": {
+            "10x10_um2": {
+              "expected_active_quantum_columns": 18.680311855076397,
+              "mesa_area_um2": 100.0,
+              "n_parallel_columns": 680536.5273761743
+            },
+            "5x5_um2": {
+              "expected_active_quantum_columns": 4.670077963769099,
+              "mesa_area_um2": 25.0,
+              "n_parallel_columns": 170134.1318440436
+            }
+          },
+          "p_tail": 2.7449388980043157e-05,
+          "parallel_mesa_gq_over_gc": 1.0529105355400248,
+          "tail_conditional_mean_ratio": 2083.4960934480537,
+          "target_nanopillar_diameter_nm": 882.7473746040987
+        },
+        "n_harvested": 94,
+        "n_particles": 4096,
+        "p_tail_ams": 2.7449388980043157e-05,
+        "precision_policy": "c64_f64_accum",
+        "target_ratio": 10.0,
+        "tier": "colab-a100",
+        "top_10_harvested_ratios": [
+          42037.27529585963,
+          25653.241440783717,
+          24283.355321602106,
+          18678.870256309438,
+          16640.829570298974,
+          13333.207626089492,
+          13250.821588444342,
+          9975.815995138433,
+          5907.835045308323,
+          4942.811172726615
+        ]
+      },
+      "column_shape": [
+        2,
+        2,
+        20
+      ],
+      "count_above_100x": 36,
+      "count_above_10x": 5,
+      "elapsed_seconds": 133.754,
+      "material": "HgTe",
+      "max_chunk_q999_ratio": 6310.675857672677,
+      "max_conservation_residual": 7.105427357601002e-15,
+      "max_ratio_gq_over_gc": 6310.675857672677,
+      "mean_gc_G0": 5.746690116813654e-20,
+      "mean_gq_G0": 5.29105361450999e-12,
+      "median_chunk_q50_ratio": 0.9999999998065398,
+      "median_chunk_q99_ratio": 3.2747411951380343,
+      "n_seeds": 131072,
+      "parallel_mesa_gq_over_gc": 1.0529105355400248,
+      "prob_above_100x": 0.000274658203125,
+      "prob_above_100x_wilson95": [
+        0.00019840967533579545,
+        0.0003801977780027421
+      ],
+      "prob_above_10x": 3.814697265625e-05,
+      "prob_above_10x_per_1000": 0.03814697265625,
+      "prob_above_10x_wilson95": [
+        1.629421315285535e-05,
+        8.930464218649881e-05
+      ],
+      "regime_id": "HgTe_77K_resonant_throat_bridge",
+      "temperature_K": 77.0
+    },
+    {
+      "ams_16level_4096p": {
+        "backend": "cupy-nvrtc-c64-f64",
+        "crank_nicolson_cov_identity_defect": 2.220446049250313e-16,
+        "crank_nicolson_empirical_mean": -0.0005791434326002819,
+        "crank_nicolson_empirical_std": 1.000348596648512,
+        "elapsed_seconds": 67.79911269600052,
+        "level_survival_factors": [
+          0.64990234375,
+          0.64990234375,
+          0.64990234375,
+          0.64990234375,
+          0.64990234375,
+          0.64990234375,
+          0.64990234375,
+          0.64990234375,
+          0.64990234375,
+          0.64990234375,
+          0.64990234375,
+          0.64990234375,
+          0.64990234375,
+          0.64990234375,
+          0.64990234375,
+          0.64990234375
+        ],
+        "level_thresholds": [
+          0.40481905300129467,
+          0.5249951306801226,
+          0.6345247975321415,
+          0.7438486847386525,
+          0.8625258657352581,
+          0.9921046933144517,
+          1.1118031680186138,
+          1.2468143574567123,
+          1.4147621716178118,
+          1.584693553180154,
+          1.7745398216726318,
+          1.9804591174857304,
+          2.2106300829754932,
+          2.4538684945852856,
+          2.7213061545300263,
+          2.9869923154201827
+        ],
+        "levels_executed": 16,
+        "max_conservation_residual": 7.105427357601002e-15,
+        "max_levels": 16,
+        "mcmc_acceptance_rate": 0.31193340306834033,
+        "mesa_upscaling_verdict": {
+          "classification": "CASE_I_MACROSCOPIC_MESA_DOMINANT",
+          "column_footprint_nm2": 165.58542400000002,
+          "excess_current_dominance_m_mesa": 1.7753118906246839,
+          "mesas": {
+            "10x10_um2": {
+              "expected_active_quantum_columns": 49.43284340951621,
+              "mesa_area_um2": 100.0,
+              "n_parallel_columns": 603917.8907438132
+            },
+            "5x5_um2": {
+              "expected_active_quantum_columns": 12.358210852379052,
+              "mesa_area_um2": 25.0,
+              "n_parallel_columns": 150979.4726859533
+            }
+          },
+          "p_tail": 8.185358335490348e-05,
+          "parallel_mesa_gq_over_gc": 1.3432474606572447,
+          "tail_conditional_mean_ratio": 32730.255110290338,
+          "target_nanopillar_diameter_nm": 0.0
+        },
+        "n_harvested": 200,
+        "n_particles": 4096,
+        "p_tail_ams": 8.185358335490348e-05,
+        "precision_policy": "c64_f64_accum",
+        "target_ratio": 10.0,
+        "tier": "colab-a100",
+        "top_10_harvested_ratios": [
+          671869.9274264342,
+          641175.597107467,
+          375394.15791560605,
+          334977.09778407024,
+          205398.79591524083,
+          177571.2834756156,
+          164593.05741658353,
+          161135.3725178455,
+          160293.05239940708,
+          152338.54049986406
+        ]
+      },
+      "column_shape": [
+        2,
+        2,
+        20
+      ],
+      "count_above_100x": 99,
+      "count_above_10x": 5,
+      "elapsed_seconds": 132.942,
+      "material": "HgTe",
+      "max_chunk_q999_ratio": 91909.637317508,
+      "max_conservation_residual": 7.105427357601002e-15,
+      "max_ratio_gq_over_gc": 91909.637317508,
+      "mean_gc_G0": 6.437985232112986e-10,
+      "mean_gq_G0": 8.991054775441853e-10,
+      "median_chunk_q50_ratio": 0.47202684019328867,
+      "median_chunk_q99_ratio": 3.2969383791434623,
+      "n_seeds": 131072,
+      "parallel_mesa_gq_over_gc": 1.3432474606572447,
+      "prob_above_100x": 0.00075531005859375,
+      "prob_above_100x_wilson95": [
+        0.0006204980562367606,
+        0.000919384934971085
+      ],
+      "prob_above_10x": 3.814697265625e-05,
+      "prob_above_10x_per_1000": 0.03814697265625,
+      "prob_above_10x_wilson95": [
+        1.629421315285535e-05,
+        8.930464218649881e-05
+      ],
+      "regime_id": "HgTe_150K_midtemp_mwir",
+      "temperature_K": 150.0
+    },
+    {
+      "ams_16level_4096p": null,
+      "column_shape": [
+        2,
+        2,
+        20
+      ],
+      "count_above_100x": 1,
+      "count_above_10x": 38,
+      "elapsed_seconds": 65.23,
+      "material": "HgTe",
+      "max_chunk_q999_ratio": 299.9985442792176,
+      "max_conservation_residual": 7.105427357601002e-15,
+      "max_ratio_gq_over_gc": 299.9985442792176,
+      "mean_gc_G0": 2.5279244333061334e-06,
+      "mean_gq_G0": 1.503181227478653e-06,
+      "median_chunk_q50_ratio": 0.5945808976318006,
+      "median_chunk_q99_ratio": 7.705776305922075,
+      "n_seeds": 131072,
+      "parallel_mesa_gq_over_gc": 0.5946466369839124,
+      "prob_above_100x": 7.62939453125e-06,
+      "prob_above_100x_wilson95": [
+        1.346776743577515e-06,
+        4.321871111201105e-05
+      ],
+      "prob_above_10x": 0.0002899169921875,
+      "prob_above_10x_per_1000": 0.2899169921875,
+      "prob_above_10x_wilson95": [
+        0.00021124189625872997,
+        0.00039788224082169034
+      ],
+      "regime_id": "HgTe_300K_room_temp_dephased_control",
+      "temperature_K": 300.0
+    },
+    {
+      "ams_16level_4096p": {
+        "backend": "cupy-nvrtc-c64-f64",
+        "crank_nicolson_cov_identity_defect": 2.220446049250313e-16,
+        "crank_nicolson_empirical_mean": 2.668243306278293e-05,
+        "crank_nicolson_empirical_std": 0.999106898343966,
+        "elapsed_seconds": 72.83354414000132,
+        "level_survival_factors": [
+          0.64990234375,
+          0.64990234375,
+          0.64990234375,
+          0.64990234375,
+          0.64990234375,
+          0.64990234375,
+          0.64990234375,
+          0.64990234375,
+          0.64990234375,
+          0.64990234375,
+          0.64990234375,
+          0.64990234375,
+          0.64990234375,
+          0.64990234375,
+          0.64990234375,
+          0.64990234375
+        ],
+        "level_thresholds": [
+          0.0014296502838120882,
+          0.0030051031752204205,
+          0.00508273493024572,
+          0.0076295441110089315,
+          0.011145712262069866,
+          0.015946909605752624,
+          0.02245772940585673,
+          0.030882314114406048,
+          0.04315039991660925,
+          0.061934855415254335,
+          0.08907630342489958,
+          0.13802530427967655,
+          0.23574279231346043,
+          0.5016448669294252,
+          1.0,
+          1.0
+        ],
+        "levels_executed": 16,
+        "max_conservation_residual": 7.105427357601002e-15,
+        "max_levels": 16,
+        "mcmc_acceptance_rate": 0.36985704323570434,
+        "mesa_upscaling_verdict": {
+          "classification": "CASE_II_SUBMICRON_NANOPILLAR_REQUIRED",
+          "column_footprint_nm2": 155.451024,
+          "excess_current_dominance_m_mesa": 6.783824523435117e-07,
+          "mesas": {
+            "10x10_um2": {
+              "expected_active_quantum_columns": 29.111675744367734,
+              "mesa_area_um2": 100.0,
+              "n_parallel_columns": 643289.4259995355
+            },
+            "5x5_um2": {
+              "expected_active_quantum_columns": 7.277918936091933,
+              "mesa_area_um2": 25.0,
+              "n_parallel_columns": 160822.35649988387
+            }
+          },
+          "p_tail": 4.525439804817926e-05,
+          "parallel_mesa_gq_over_gc": 0.0033028090333417914,
+          "tail_conditional_mean_ratio": 52.03272463940086,
+          "target_nanopillar_diameter_nm": 19.89604940818025
+        },
+        "n_harvested": 200,
+        "n_particles": 4096,
+        "p_tail_ams": 4.525439804817926e-05,
+        "precision_policy": "c64_f64_accum",
+        "target_ratio": 10.0,
+        "tier": "colab-a100",
+        "top_10_harvested_ratios": [
+          576.9418359842356,
+          249.48502035462062,
+          178.6117781769366,
+          157.75962345351448,
+          151.91647848578222,
+          146.7148471031686,
+          144.31087237580442,
+          141.0165596432297,
+          132.5231148162285,
+          130.93478280013773
+        ]
+      },
+      "column_shape": [
+        2,
+        2,
+        20
+      ],
+      "count_above_100x": 0,
+      "count_above_10x": 6,
+      "elapsed_seconds": 155.712,
+      "material": "PbSe",
+      "max_chunk_q999_ratio": 38.47036771315221,
+      "max_conservation_residual": 1.061824025873466e-14,
+      "max_ratio_gq_over_gc": 38.47036771315221,
+      "mean_gc_G0": 1.712980467001588e-06,
+      "mean_gq_G0": 5.557977641254219e-09,
+      "median_chunk_q50_ratio": 0.002328842161323511,
+      "median_chunk_q99_ratio": 1.9632183239223107,
+      "n_seeds": 131072,
+      "parallel_mesa_gq_over_gc": 0.0033028090333417914,
+      "prob_above_100x": 0.0,
+      "prob_above_100x_wilson95": [
+        0.0,
+        2.9307145984647167e-05
+      ],
+      "prob_above_10x": 4.57763671875e-05,
+      "prob_above_10x_per_1000": 0.0457763671875,
+      "prob_above_10x_wilson95": [
+        2.097988317723795e-05,
+        9.98773140330576e-05
+      ],
+      "regime_id": "PbSe_77K_odd_biplane_fano",
+      "temperature_K": 77.0
+    },
+    {
+      "ams_16level_4096p": null,
+      "column_shape": [
+        2,
+        2,
+        20
+      ],
+      "count_above_100x": 0,
+      "count_above_10x": 0,
+      "elapsed_seconds": 82.758,
+      "material": "PbSe",
+      "max_chunk_q999_ratio": 3.0047365845775342,
+      "max_conservation_residual": 1.0658141036401503e-14,
+      "max_ratio_gq_over_gc": 3.0047365845775342,
+      "mean_gc_G0": 0.0001421867067473546,
+      "mean_gq_G0": 3.32142068742101e-05,
+      "median_chunk_q50_ratio": 0.2327941870653058,
+      "median_chunk_q99_ratio": 1.037282516034074,
+      "n_seeds": 131072,
+      "parallel_mesa_gq_over_gc": 0.2335962641964885,
+      "prob_above_100x": 0.0,
+      "prob_above_100x_wilson95": [
+        0.0,
+        2.9307145984647167e-05
+      ],
+      "prob_above_10x": 0.0,
+      "prob_above_10x_per_1000": 0.0,
+      "prob_above_10x_wilson95": [
+        0.0,
+        2.9307145984647167e-05
+      ],
+      "regime_id": "PbSe_300K_room_temp_control",
+      "temperature_K": 300.0
+    },
+    {
+      "ams_16level_4096p": {
+        "backend": "cupy-nvrtc-c64-f64",
+        "crank_nicolson_cov_identity_defect": 2.220446049250313e-16,
+        "crank_nicolson_empirical_mean": -0.0001752297151449111,
+        "crank_nicolson_empirical_std": 0.9996985999808081,
+        "elapsed_seconds": 29.219469091000065,
+        "level_survival_factors": [
+          0.64990234375,
+          0.64990234375,
+          0.64990234375,
+          0.64990234375
+        ],
+        "level_thresholds": [
+          0.4566666738189313,
+          1.4823739651171968,
+          3.510669408291434,
+          7.369528909327611,
+          10.0
+        ],
+        "levels_executed": 5,
+        "max_conservation_residual": 1.0658141036401503e-14,
+        "max_levels": 16,
+        "mcmc_acceptance_rate": 0.6245205718270572,
+        "mesa_upscaling_verdict": {
+          "classification": "CASE_II_SUBMICRON_NANOPILLAR_REQUIRED",
+          "column_footprint_nm2": 118.70102499999999,
+          "excess_current_dominance_m_mesa": 0.5708675849387885,
+          "mesas": {
+            "10x10_um2": {
+              "expected_active_quantum_columns": 124534.54361743123,
+              "mesa_area_um2": 100.0,
+              "n_parallel_columns": 842452.7083906817
+            },
+            "5x5_um2": {
+              "expected_active_quantum_columns": 31133.63590435781,
+              "mesa_area_um2": 25.0,
+              "n_parallel_columns": 210613.1770976704
+            }
+          },
+          "p_tail": 0.14782377975296293,
+          "parallel_mesa_gq_over_gc": 1.2125108863699476,
+          "tail_conditional_mean_ratio": 12123.17144886264,
+          "target_nanopillar_diameter_nm": 34.167509388879765
+        },
+        "n_harvested": 200,
+        "n_particles": 4096,
+        "p_tail_ams": 0.14782377975296293,
+        "precision_policy": "c64_f64_accum",
+        "target_ratio": 10.0,
+        "tier": "colab-a100",
+        "top_10_harvested_ratios": [
+          278296.62082090846,
+          144548.41602883203,
+          62583.79259035015,
+          60497.392158095754,
+          40686.78276797374,
+          39739.33805493862,
+          38810.00669720727,
+          38031.194670996854,
+          36974.97138555267,
+          32858.86658773605
+        ]
+      },
+      "column_shape": [
+        2,
+        2,
+        20
+      ],
+      "count_above_100x": 264,
+      "count_above_10x": 18715,
+      "elapsed_seconds": 109.908,
+      "material": "PbS",
+      "max_chunk_q999_ratio": 171376.25622611315,
+      "max_conservation_residual": 1.0658141036401503e-14,
+      "max_ratio_gq_over_gc": 171376.25622611315,
+      "mean_gc_G0": 9.483808953745026e-07,
+      "mean_gq_G0": 1.1499434111554998e-06,
+      "median_chunk_q50_ratio": 0.9985120965726252,
+      "median_chunk_q99_ratio": 13115.2815691631,
+      "n_seeds": 131072,
+      "parallel_mesa_gq_over_gc": 1.2125108863699476,
+      "prob_above_100x": 0.00201416015625,
+      "prob_above_100x_wilson95": [
+        0.0017856016781651629,
+        0.0022719077217480134
+      ],
+      "prob_above_10x": 0.14278411865234375,
+      "prob_above_10x_per_1000": 142.78411865234375,
+      "prob_above_10x_wilson95": [
+        0.1409005942568518,
+        0.1446885810038011
+      ],
+      "regime_id": "PbS_77K_disordered_neck_percolation",
+      "temperature_K": 77.0
+    },
+    {
+      "ams_16level_4096p": null,
+      "column_shape": [
+        2,
+        2,
+        20
+      ],
+      "count_above_100x": 264,
+      "count_above_10x": 36059,
+      "elapsed_seconds": 78.697,
+      "material": "CsPbBr3",
+      "max_chunk_q999_ratio": 1552.510684816853,
+      "max_conservation_residual": 3.552713678800501e-15,
+      "max_ratio_gq_over_gc": 1552.510684816853,
+      "mean_gc_G0": 4.857091438263623e-11,
+      "mean_gq_G0": 1.3897147211689968e-09,
+      "median_chunk_q50_ratio": 4.394126448179922,
+      "median_chunk_q99_ratio": 281.36929543135625,
+      "n_seeds": 131072,
+      "parallel_mesa_gq_over_gc": 10.026960710037217,
+      "prob_above_100x": 0.00201416015625,
+      "prob_above_100x_wilson95": [
+        0.0017856016781651629,
+        0.0022719077217480134
+      ],
+      "prob_above_10x": 0.27510833740234375,
+      "prob_above_10x_per_1000": 275.10833740234375,
+      "prob_above_10x_wilson95": [
+        0.27269737086856694,
+        0.27753248580169354
+      ],
+      "regime_id": "CsPbBr3_77K_polaronic_anderson",
+      "temperature_K": 77.0
+    }
+  ],
+  "schema": "kane3d.neoai.stage2_million_tail.v1",
+  "seeds_per_regime": 131072,
+  "tier": "colab-a100",
+  "top_c128_certification": {
+    "anchors": [
+      {
+        "gq_over_gc_c128": 37.85568642769576,
+        "j_anomaly_c128": 42.20854803462581,
+        "j_anomaly_c64": 93098.84654622927,
+        "material": "PbS",
+        "max_conservation_residual": 3.697909351745173e-14,
+        "max_raw_g_rel_drift": 1.238190724064423e-06,
+        "rank": 1,
+        "regime_id": "PbS_77K_disordered_neck_percolation",
+        "seed": 32381188
+      },
+      {
+        "gq_over_gc_c128": 25.890312409523144,
+        "j_anomaly_c128": 28.164560796565702,
+        "j_anomaly_c64": 65871.02009802361,
+        "material": "PbS",
+        "max_conservation_residual": 7.105427357601002e-15,
+        "max_raw_g_rel_drift": 3.37339189492568e-06,
+        "rank": 2,
+        "regime_id": "PbS_77K_disordered_neck_percolation",
+        "seed": 32276558
+      },
+      {
+        "gq_over_gc_c128": 0.5075618995300316,
+        "j_anomaly_c128": 0.970203045039294,
+        "j_anomaly_c64": 59928.40280724087,
+        "material": "PbS",
+        "max_conservation_residual": 7.105427357601002e-15,
+        "max_raw_g_rel_drift": 9.347621163345112e-07,
+        "rank": 3,
+        "regime_id": "PbS_77K_disordered_neck_percolation",
+        "seed": 32346812
+      },
+      {
+        "gq_over_gc_c128": 2.386862526413532,
+        "j_anomaly_c128": 1.7213689994861558,
+        "j_anomaly_c64": 35772.63232906481,
+        "material": "PbS",
+        "max_conservation_residual": 7.105427357601002e-15,
+        "max_raw_g_rel_drift": 2.63345106367923e-06,
+        "rank": 4,
+        "regime_id": "PbS_77K_disordered_neck_percolation",
+        "seed": 32280378
+      },
+      {
+        "gq_over_gc_c128": 0.9074840514388215,
+        "j_anomaly_c128": 0.7353264661060023,
+        "j_anomaly_c64": 22118.748337525936,
+        "material": "PbS",
+        "max_conservation_residual": 2.2737367544323206e-13,
+        "max_raw_g_rel_drift": 4.77517229754084e-06,
+        "rank": 5,
+        "regime_id": "PbS_77K_disordered_neck_percolation",
+        "seed": 32312223
+      },
+      {
+        "gq_over_gc_c128": 283.95698857052327,
+        "j_anomaly_c128": 543.1122199671129,
+        "j_anomaly_c64": 6324.006019734102,
+        "material": "PbS",
+        "max_conservation_residual": 7.105427357601002e-15,
+        "max_raw_g_rel_drift": 5.424605518869582e-06,
+        "rank": 6,
+        "regime_id": "PbS_77K_disordered_neck_percolation",
+        "seed": 32336496
+      },
+      {
+        "gq_over_gc_c128": 1.0,
+        "j_anomaly_c128": 0.002225811581383856,
+        "j_anomaly_c64": 5335.092448644185,
+        "material": "PbS",
+        "max_conservation_residual": 7.105427357601002e-15,
+        "max_raw_g_rel_drift": 0.0,
+        "rank": 7,
+        "regime_id": "PbS_77K_disordered_neck_percolation",
+        "seed": 32302474
+      },
+      {
+        "gq_over_gc_c128": 10.633681732052596,
+        "j_anomaly_c128": 9.633681732052557,
+        "j_anomaly_c64": 4889.772221317453,
+        "material": "HgTe",
+        "max_conservation_residual": 3.552713678800501e-15,
+        "max_raw_g_rel_drift": 6.090760271975754e-07,
+        "rank": 8,
+        "regime_id": "HgTe_77K_unpassivated_cliff",
+        "seed": 20386788
+      },
+      {
+        "gq_over_gc_c128": 3.7228994822607695,
+        "j_anomaly_c128": 3.1275571399960103,
+        "j_anomaly_c64": 4026.586238127341,
+        "material": "PbS",
+        "max_conservation_residual": 7.105427357601002e-15,
+        "max_raw_g_rel_drift": 1.5168365742521686e-06,
+        "rank": 9,
+        "regime_id": "PbS_77K_disordered_neck_percolation",
+        "seed": 32361416
+      },
+      {
+        "gq_over_gc_c128": 1.2045829240843835,
+        "j_anomaly_c128": 0.3751365815938096,
+        "j_anomaly_c64": 2293.180656017509,
+        "material": "HgTe",
+        "max_conservation_residual": 7.105427357601002e-15,
+        "max_raw_g_rel_drift": 8.29634369523158e-09,
+        "rank": 10,
+        "regime_id": "HgTe_77K_unpassivated_cliff",
+        "seed": 20354571
+      },
+      {
+        "gq_over_gc_c128": 0.49195638836128047,
+        "j_anomaly_c128": 1.7544669256394307,
+        "j_anomaly_c64": 2134.3669890811266,
+        "material": "HgTe",
+        "max_conservation_residual": 5.329070518200751e-15,
+        "max_raw_g_rel_drift": 6.440580609705916e-08,
+        "rank": 11,
+        "regime_id": "HgTe_150K_midtemp_mwir",
+        "seed": 24334697
+      },
+      {
+        "gq_over_gc_c128": 1.0797830167690154,
+        "j_anomaly_c128": 0.10060561626457146,
+        "j_anomaly_c64": 1863.2487376622964,
+        "material": "HgTe",
+        "max_conservation_residual": 3.552713678800501e-15,
+        "max_raw_g_rel_drift": 1.241795992710125e-08,
+        "rank": 12,
+        "regime_id": "HgTe_77K_unpassivated_cliff",
+        "seed": 20263276
+      },
+      {
+        "gq_over_gc_c128": 1.074529324387378,
+        "j_anomaly_c128": 0.07452932438737744,
+        "j_anomaly_c64": 921.202950933368,
+        "material": "HgTe",
+        "max_conservation_residual": 5.329070518200751e-15,
+        "max_raw_g_rel_drift": 2.9506704073555996e-08,
+        "rank": 13,
+        "regime_id": "HgTe_77K_unpassivated_cliff",
+        "seed": 20284523
+      },
+      {
+        "gq_over_gc_c128": 2.2047994568001723,
+        "j_anomaly_c128": 2.108697134333152,
+        "j_anomaly_c64": 796.644409275947,
+        "material": "HgTe",
+        "max_conservation_residual": 7.105427357601002e-15,
+        "max_raw_g_rel_drift": 5.530360752392413e-07,
+        "rank": 14,
+        "regime_id": "HgTe_77K_unpassivated_cliff",
+        "seed": 20334331
+      },
+      {
+        "gq_over_gc_c128": 0.8364425692919719,
+        "j_anomaly_c128": 0.3171176785088988,
+        "j_anomaly_c64": 500.37862915543076,
+        "material": "HgTe",
+        "max_conservation_residual": 5.329070518200751e-15,
+        "max_raw_g_rel_drift": 4.436624622926406e-09,
+        "rank": 15,
+        "regime_id": "HgTe_150K_midtemp_mwir",
+        "seed": 24379616
+      },
+      {
+        "gq_over_gc_c128": 1.000009068352634,
+        "j_anomaly_c128": 0.0036610937727421856,
+        "j_anomaly_c64": 387.6480559260092,
+        "material": "HgTe",
+        "max_conservation_residual": 5.780524945551935e-15,
+        "max_raw_g_rel_drift": 5.3978696879274516e-09,
+        "rank": 16,
+        "regime_id": "HgTe_77K_unpassivated_cliff",
+        "seed": 20368361
+      },
+      {
+        "gq_over_gc_c128": 1.0000028306992341,
+        "j_anomaly_c128": 0.0027222731755465117,
+        "j_anomaly_c64": 266.6462406967921,
+        "material": "HgTe",
+        "max_conservation_residual": 3.552713678800501e-15,
+        "max_raw_g_rel_drift": 6.580980575654504e-10,
+        "rank": 17,
+        "regime_id": "HgTe_77K_resonant_throat_bridge",
+        "seed": 22293697
+      },
+      {
+        "gq_over_gc_c128": 0.638359663997219,
+        "j_anomaly_c128": 0.9968401235902995,
+        "j_anomaly_c64": 204.2673145449392,
+        "material": "HgTe",
+        "max_conservation_residual": 7.105427357601002e-15,
+        "max_raw_g_rel_drift": 6.425565170823488e-10,
+        "rank": 18,
+        "regime_id": "HgTe_150K_midtemp_mwir",
+        "seed": 24372942
+      },
+      {
+        "gq_over_gc_c128": 1.9029535053813542,
+        "j_anomaly_c128": 1.1198261927845174,
+        "j_anomaly_c64": 171.2383375112507,
+        "material": "HgTe",
+        "max_conservation_residual": 3.552713678800501e-15,
+        "max_raw_g_rel_drift": 7.53777446242048e-07,
+        "rank": 19,
+        "regime_id": "HgTe_150K_midtemp_mwir",
+        "seed": 24264360
+      },
+      {
+        "gq_over_gc_c128": 18.52167179436633,
+        "j_anomaly_c128": 17.521671794366252,
+        "j_anomaly_c64": 117.04364801498929,
+        "material": "HgTe",
+        "max_conservation_residual": 3.9377343002586196e-15,
+        "max_raw_g_rel_drift": 1.1986089740042738e-07,
+        "rank": 20,
+        "regime_id": "HgTe_77K_unpassivated_cliff",
+        "seed": 20319971
+      },
+      {
+        "gq_over_gc_c128": 1.000004369353442,
+        "j_anomaly_c128": 0.003948308701335631,
+        "j_anomaly_c64": 116.16979196765999,
+        "material": "HgTe",
+        "max_conservation_residual": 3.552713678800501e-15,
+        "max_raw_g_rel_drift": 3.472220033822835e-12,
+        "rank": 21,
+        "regime_id": "HgTe_77K_unpassivated_cliff",
+        "seed": 20297710
+      },
+      {
+        "gq_over_gc_c128": 1.0,
+        "j_anomaly_c128": 11.484820406273172,
+        "j_anomaly_c64": 62.471535245806024,
+        "material": "CsPbBr3",
+        "max_conservation_residual": 3.552713678800501e-15,
+        "max_raw_g_rel_drift": 0.0,
+        "rank": 22,
+        "regime_id": "CsPbBr3_77K_polaronic_anderson",
+        "seed": 34275675
+      },
+      {
+        "gq_over_gc_c128": 1.0000033371298451,
+        "j_anomaly_c128": 0.002450602525802162,
+        "j_anomaly_c64": 44.90085275873104,
+        "material": "HgTe",
+        "max_conservation_residual": 3.552713678800501e-15,
+        "max_raw_g_rel_drift": 1.7135127735583652e-10,
+        "rank": 23,
+        "regime_id": "HgTe_77K_resonant_throat_bridge",
+        "seed": 22310670
+      },
+      {
+        "gq_over_gc_c128": 1.1370320734768504,
+        "j_anomaly_c128": 5.1607152061287955,
+        "j_anomaly_c64": 40.9364464546801,
+        "material": "CsPbBr3",
+        "max_conservation_residual": 7.105427357601002e-15,
+        "max_raw_g_rel_drift": 5.24586451517377e-08,
+        "rank": 24,
+        "regime_id": "CsPbBr3_77K_polaronic_anderson",
+        "seed": 34300073
+      },
+      {
+        "gq_over_gc_c128": 0.004554643369295518,
+        "j_anomaly_c128": 312.6324658803679,
+        "j_anomaly_c64": 25.444866007461012,
+        "material": "PbSe",
+        "max_conservation_residual": 7.105427357601002e-15,
+        "max_raw_g_rel_drift": 6.774339353257914e-06,
+        "rank": 25,
+        "regime_id": "PbSe_77K_odd_biplane_fano",
+        "seed": 28269930
+      },
+      {
+        "gq_over_gc_c128": 0.7419281072546242,
+        "j_anomaly_c128": 9.55614048824916,
+        "j_anomaly_c64": 15.022485835312958,
+        "material": "CsPbBr3",
+        "max_conservation_residual": 3.552713678800501e-15,
+        "max_raw_g_rel_drift": 8.85291248795173e-09,
+        "rank": 26,
+        "regime_id": "CsPbBr3_77K_polaronic_anderson",
+        "seed": 34340278
+      },
+      {
+        "gq_over_gc_c128": 0.8676132130375823,
+        "j_anomaly_c128": 6.412971110379086,
+        "j_anomaly_c64": 11.051416818444151,
+        "material": "CsPbBr3",
+        "max_conservation_residual": 3.552713678800501e-15,
+        "max_raw_g_rel_drift": 1.173498446783501e-08,
+        "rank": 27,
+        "regime_id": "CsPbBr3_77K_polaronic_anderson",
+        "seed": 34377868
+      },
+      {
+        "gq_over_gc_c128": 0.0015562199656458278,
+        "j_anomaly_c128": 1582.6157304630058,
+        "j_anomaly_c64": 10.868295947544897,
+        "material": "PbSe",
+        "max_conservation_residual": 7.809495084784111e-15,
+        "max_raw_g_rel_drift": 1.1779012612870584e-05,
+        "rank": 28,
+        "regime_id": "PbSe_77K_odd_biplane_fano",
+        "seed": 28345687
+      },
+      {
+        "gq_over_gc_c128": 0.9430512247416606,
+        "j_anomaly_c128": 10.065500773386864,
+        "j_anomaly_c64": 9.80036258344925,
+        "material": "CsPbBr3",
+        "max_conservation_residual": 3.552713678800501e-15,
+        "max_raw_g_rel_drift": 4.399582560673963e-07,
+        "rank": 29,
+        "regime_id": "CsPbBr3_77K_polaronic_anderson",
+        "seed": 34366996
+      },
+      {
+        "gq_over_gc_c128": 1.0650822499161001,
+        "j_anomaly_c128": 0.07532512500140669,
+        "j_anomaly_c64": 8.80740062279053,
+        "material": "HgTe",
+        "max_conservation_residual": 7.105427357601002e-15,
+        "max_raw_g_rel_drift": 7.89830382999609e-09,
+        "rank": 30,
+        "regime_id": "HgTe_150K_midtemp_mwir",
+        "seed": 24358823
+      },
+      {
+        "gq_over_gc_c128": 0.9075619788632816,
+        "j_anomaly_c128": 2.7712179331233275,
+        "j_anomaly_c64": 8.721972923539363,
+        "material": "CsPbBr3",
+        "max_conservation_residual": 3.552713678800501e-15,
+        "max_raw_g_rel_drift": 4.64629907868586e-08,
+        "rank": 31,
+        "regime_id": "CsPbBr3_77K_polaronic_anderson",
+        "seed": 34281514
+      },
+      {
+        "gq_over_gc_c128": 1.0000855568074685,
+        "j_anomaly_c128": 0.0033321442076498313,
+        "j_anomaly_c64": 8.524790103701228,
+        "material": "HgTe",
+        "max_conservation_residual": 3.552713678800501e-15,
+        "max_raw_g_rel_drift": 9.734362037755776e-11,
+        "rank": 32,
+        "regime_id": "HgTe_77K_resonant_throat_bridge",
+        "seed": 22353655
+      },
+      {
+        "gq_over_gc_c128": 0.8547606776601108,
+        "j_anomaly_c128": 0.16991811408250293,
+        "j_anomaly_c64": 7.378177430381383,
+        "material": "HgTe",
+        "max_conservation_residual": 7.105427357601002e-15,
+        "max_raw_g_rel_drift": 5.571560164813957e-08,
+        "rank": 33,
+        "regime_id": "HgTe_300K_room_temp_dephased_control",
+        "seed": 26300506
+      },
+      {
+        "gq_over_gc_c128": 0.5127131934020662,
+        "j_anomaly_c128": 0.9535395769897631,
+        "j_anomaly_c64": 7.33244299463758,
+        "material": "HgTe",
+        "max_conservation_residual": 3.552713678800501e-15,
+        "max_raw_g_rel_drift": 6.12732053375171e-08,
+        "rank": 34,
+        "regime_id": "HgTe_300K_room_temp_dephased_control",
+        "seed": 26333531
+      },
+      {
+        "gq_over_gc_c128": 0.2890090879204306,
+        "j_anomaly_c128": 2.4615698933761694,
+        "j_anomaly_c64": 7.246014009511061,
+        "material": "PbSe",
+        "max_conservation_residual": 1.0658141036401503e-14,
+        "max_raw_g_rel_drift": 1.0704299477051453e-08,
+        "rank": 35,
+        "regime_id": "PbSe_300K_room_temp_control",
+        "seed": 30278610
+      },
+      {
+        "gq_over_gc_c128": 0.6397973072809502,
+        "j_anomaly_c128": 0.5629950120450804,
+        "j_anomaly_c64": 7.019752870653528,
+        "material": "HgTe",
+        "max_conservation_residual": 3.552713678800501e-15,
+        "max_raw_g_rel_drift": 7.686785807919557e-08,
+        "rank": 36,
+        "regime_id": "HgTe_300K_room_temp_dephased_control",
+        "seed": 26262741
+      },
+      {
+        "gq_over_gc_c128": 0.8279774004508504,
+        "j_anomaly_c128": 4.5362078605391725,
+        "j_anomaly_c64": 6.984634650120242,
+        "material": "CsPbBr3",
+        "max_conservation_residual": 3.552713678800501e-15,
+        "max_raw_g_rel_drift": 2.6812333355548157e-08,
+        "rank": 37,
+        "regime_id": "CsPbBr3_77K_polaronic_anderson",
+        "seed": 34357825
+      },
+      {
+        "gq_over_gc_c128": 1.837855322384134,
+        "j_anomaly_c128": 0.8405513099093544,
+        "j_anomaly_c64": 6.830351016596398,
+        "material": "HgTe",
+        "max_conservation_residual": 7.105427357601002e-15,
+        "max_raw_g_rel_drift": 1.7803928087779086e-07,
+        "rank": 38,
+        "regime_id": "HgTe_300K_room_temp_dephased_control",
+        "seed": 26359970
+      },
+      {
+        "gq_over_gc_c128": 0.38877411352056473,
+        "j_anomaly_c128": 1.57296745997623,
+        "j_anomaly_c64": 6.755833349967776,
+        "material": "PbSe",
+        "max_conservation_residual": 7.105427357601002e-15,
+        "max_raw_g_rel_drift": 1.5259816178339462e-07,
+        "rank": 39,
+        "regime_id": "PbSe_300K_room_temp_control",
+        "seed": 30316832
+      },
+      {
+        "gq_over_gc_c128": 0.47980233025563945,
+        "j_anomaly_c128": 1.0853624678005263,
+        "j_anomaly_c64": 6.69941311041807,
+        "material": "PbSe",
+        "max_conservation_residual": 7.105427357601002e-15,
+        "max_raw_g_rel_drift": 3.5141272121155514e-08,
+        "rank": 40,
+        "regime_id": "PbSe_300K_room_temp_control",
+        "seed": 30340816
+      },
+      {
+        "gq_over_gc_c128": 0.40113236355346826,
+        "j_anomaly_c128": 3.873321268080922,
+        "j_anomaly_c64": 6.570846203538923,
+        "material": "HgTe",
+        "max_conservation_residual": 7.105427357601002e-15,
+        "max_raw_g_rel_drift": 2.9259477715450975e-08,
+        "rank": 41,
+        "regime_id": "HgTe_300K_room_temp_dephased_control",
+        "seed": 26288538
+      },
+      {
+        "gq_over_gc_c128": 0.7364870808627254,
+        "j_anomaly_c128": 0.3577970693370384,
+        "j_anomaly_c64": 6.537672710214086,
+        "material": "HgTe",
+        "max_conservation_residual": 3.552713678800501e-15,
+        "max_raw_g_rel_drift": 4.018891137364418e-08,
+        "rank": 42,
+        "regime_id": "HgTe_300K_room_temp_dephased_control",
+        "seed": 26362842
+      },
+      {
+        "gq_over_gc_c128": 0.21273177974448232,
+        "j_anomaly_c128": 3.701750646211359,
+        "j_anomaly_c64": 6.440276452641998,
+        "material": "PbSe",
+        "max_conservation_residual": 7.105427357601002e-15,
+        "max_raw_g_rel_drift": 8.113346638549856e-08,
+        "rank": 43,
+        "regime_id": "PbSe_300K_room_temp_control",
+        "seed": 30384515
+      },
+      {
+        "gq_over_gc_c128": 1.1127901811023693,
+        "j_anomaly_c128": 0.11528635098068875,
+        "j_anomaly_c64": 6.342876454758989,
+        "material": "HgTe",
+        "max_conservation_residual": 3.552713678800501e-15,
+        "max_raw_g_rel_drift": 9.894537640296129e-08,
+        "rank": 44,
+        "regime_id": "HgTe_300K_room_temp_dephased_control",
+        "seed": 26390272
+      },
+      {
+        "gq_over_gc_c128": 0.3383673799888682,
+        "j_anomaly_c128": 1.9574172509001602,
+        "j_anomaly_c64": 5.9835258096748625,
+        "material": "PbSe",
+        "max_conservation_residual": 7.105427357601002e-15,
+        "max_raw_g_rel_drift": 7.256608232294695e-08,
+        "rank": 45,
+        "regime_id": "PbSe_300K_room_temp_control",
+        "seed": 30347298
+      },
+      {
+        "gq_over_gc_c128": 1.0276871563784191,
+        "j_anomaly_c128": 10.064032900821815,
+        "j_anomaly_c64": 5.964463367162966,
+        "material": "CsPbBr3",
+        "max_conservation_residual": 3.552713678800501e-15,
+        "max_raw_g_rel_drift": 4.298713515051945e-07,
+        "rank": 46,
+        "regime_id": "CsPbBr3_77K_polaronic_anderson",
+        "seed": 34320738
+      },
+      {
+        "gq_over_gc_c128": 0.5140373473990134,
+        "j_anomaly_c128": 0.9464699959012687,
+        "j_anomaly_c64": 5.36576277993533,
+        "material": "PbSe",
+        "max_conservation_residual": 1.0658141036401503e-14,
+        "max_raw_g_rel_drift": 1.0587450160019924e-07,
+        "rank": 47,
+        "regime_id": "PbSe_300K_room_temp_control",
+        "seed": 30370138
+      },
+      {
+        "gq_over_gc_c128": 0.006118475105995854,
+        "j_anomaly_c128": 386.0600077894056,
+        "j_anomaly_c64": 5.122630204040864,
+        "material": "PbSe",
+        "max_conservation_residual": 7.105427357601002e-15,
+        "max_raw_g_rel_drift": 3.538902644597366e-06,
+        "rank": 48,
+        "regime_id": "PbSe_77K_odd_biplane_fano",
+        "seed": 28312266
+      },
+      {
+        "gq_over_gc_c128": 0.7175637375200523,
+        "j_anomaly_c128": 0.5637288484376937,
+        "j_anomaly_c64": 4.0713517554157805,
+        "material": "HgTe",
+        "max_conservation_residual": 7.105427357601002e-15,
+        "max_raw_g_rel_drift": 2.4771339123744706e-07,
+        "rank": 49,
+        "regime_id": "HgTe_150K_midtemp_mwir",
+        "seed": 24296017
+      },
+      {
+        "gq_over_gc_c128": 0.40232656925023325,
+        "j_anomaly_c128": 1.4870280378332281,
+        "j_anomaly_c64": 3.940337470969367,
+        "material": "PbSe",
+        "max_conservation_residual": 1.0658141036401503e-14,
+        "max_raw_g_rel_drift": 1.3053578003996412e-07,
+        "rank": 50,
+        "regime_id": "PbSe_300K_room_temp_control",
+        "seed": 30311303
+      },
+      {
+        "gq_over_gc_c128": 0.46404268678102617,
+        "j_anomaly_c128": 1.683000648773286,
+        "j_anomaly_c64": 3.831789805757084,
+        "material": "HgTe",
+        "max_conservation_residual": 3.552713678800501e-15,
+        "max_raw_g_rel_drift": 3.398744818391051e-07,
+        "rank": 51,
+        "regime_id": "HgTe_150K_midtemp_mwir",
+        "seed": 24311542
+      },
+      {
+        "gq_over_gc_c128": 0.3031819971825311,
+        "j_anomaly_c128": 2.2997452595587013,
+        "j_anomaly_c64": 2.7297267005195867,
+        "material": "PbSe",
+        "max_conservation_residual": 7.105427357601002e-15,
+        "max_raw_g_rel_drift": 2.472777723553922e-07,
+        "rank": 52,
+        "regime_id": "PbSe_300K_room_temp_control",
+        "seed": 30285635
+      },
+      {
+        "gq_over_gc_c128": 1.0000000639027047,
+        "j_anomaly_c128": 0.003145858774322155,
+        "j_anomaly_c64": 1.7760869018292862,
+        "material": "HgTe",
+        "max_conservation_residual": 3.552713678800501e-15,
+        "max_raw_g_rel_drift": 1.4569809734327725e-11,
+        "rank": 53,
+        "regime_id": "HgTe_77K_resonant_throat_bridge",
+        "seed": 22374275
+      },
+      {
+        "gq_over_gc_c128": 0.0017155370235051016,
+        "j_anomaly_c128": 1010.1630657866222,
+        "j_anomaly_c64": 1.6003115731946702,
+        "material": "PbSe",
+        "max_conservation_residual": 7.105427357601002e-15,
+        "max_raw_g_rel_drift": 1.1388570120519324e-06,
+        "rank": 54,
+        "regime_id": "PbSe_77K_odd_biplane_fano",
+        "seed": 28372998
+      },
+      {
+        "gq_over_gc_c128": 1.0000000228695012,
+        "j_anomaly_c128": 0.002615996192638592,
+        "j_anomaly_c64": 1.3751088318431508,
+        "material": "HgTe",
+        "max_conservation_residual": 3.552713678800501e-15,
+        "max_raw_g_rel_drift": 9.7027448107457e-16,
+        "rank": 55,
+        "regime_id": "HgTe_77K_resonant_throat_bridge",
+        "seed": 22388079
+      },
+      {
+        "gq_over_gc_c128": 3.5918934832647227,
+        "j_anomaly_c128": 2.591893483264712,
+        "j_anomaly_c64": 1.278680338407218,
+        "material": "HgTe",
+        "max_conservation_residual": 3.552713678800501e-15,
+        "max_raw_g_rel_drift": 1.6348949882302096e-07,
+        "rank": 56,
+        "regime_id": "HgTe_77K_resonant_throat_bridge",
+        "seed": 22340323
+      },
+      {
+        "gq_over_gc_c128": 0.004775153700013643,
+        "j_anomaly_c128": 470.51283118264257,
+        "j_anomaly_c64": 1.2671943139492388,
+        "material": "PbSe",
+        "max_conservation_residual": 7.105427357601002e-15,
+        "max_raw_g_rel_drift": 2.2377806017157037e-06,
+        "rank": 57,
+        "regime_id": "PbSe_77K_odd_biplane_fano",
+        "seed": 28343193
+      },
+      {
+        "gq_over_gc_c128": 1.6290069316245892,
+        "j_anomaly_c128": 0.629560361138373,
+        "j_anomaly_c64": 0.6574556569064104,
+        "material": "HgTe",
+        "max_conservation_residual": 7.105427357601002e-15,
+        "max_raw_g_rel_drift": 1.4139434808663281e-09,
+        "rank": 58,
+        "regime_id": "HgTe_300K_room_temp_dephased_control",
+        "seed": 26316344
+      },
+      {
+        "gq_over_gc_c128": 0.004260504415361567,
+        "j_anomaly_c128": 513.1765465404748,
+        "j_anomaly_c64": 0.5134525870953957,
+        "material": "PbSe",
+        "max_conservation_residual": 3.552713678800501e-15,
+        "max_raw_g_rel_drift": 3.1874070326360747e-07,
+        "rank": 59,
+        "regime_id": "PbSe_77K_odd_biplane_fano",
+        "seed": 28290152
+      },
+      {
+        "gq_over_gc_c128": 0.0005999046237676172,
+        "j_anomaly_c128": 5230.706635830604,
+        "j_anomaly_c64": 0.2904489778336368,
+        "material": "PbSe",
+        "max_conservation_residual": 7.105427357601002e-15,
+        "max_raw_g_rel_drift": 8.695114603946165e-07,
+        "rank": 60,
+        "regime_id": "PbSe_77K_odd_biplane_fano",
+        "seed": 28382187
+      },
+      {
+        "gq_over_gc_c128": 1.0,
+        "j_anomaly_c128": 0.002844378925981875,
+        "j_anomaly_c64": 0.2702779143486204,
+        "material": "HgTe",
+        "max_conservation_residual": 3.552713678800501e-15,
+        "max_raw_g_rel_drift": 0.0,
+        "rank": 61,
+        "regime_id": "HgTe_77K_resonant_throat_bridge",
+        "seed": 22312016
+      },
+      {
+        "gq_over_gc_c128": 36.76618868979529,
+        "j_anomaly_c128": 35.76618868979516,
+        "j_anomaly_c64": 0.22051309023062232,
+        "material": "HgTe",
+        "max_conservation_residual": 3.552713678800501e-15,
+        "max_raw_g_rel_drift": 1.6402649404436656e-07,
+        "rank": 62,
+        "regime_id": "HgTe_150K_midtemp_mwir",
+        "seed": 24284097
+      },
+      {
+        "gq_over_gc_c128": 0.0184770959107577,
+        "j_anomaly_c128": 54.546229354766176,
+        "j_anomaly_c64": 0.08138628455858928,
+        "material": "PbSe",
+        "max_conservation_residual": 7.105427357601002e-15,
+        "max_raw_g_rel_drift": 3.1334497555001574e-06,
+        "rank": 63,
+        "regime_id": "PbSe_77K_odd_biplane_fano",
+        "seed": 28296548
+      },
+      {
+        "gq_over_gc_c128": 1.0,
+        "j_anomaly_c128": 0.0024234039579745623,
+        "j_anomaly_c64": 0.002578413822085629,
+        "material": "HgTe",
+        "max_conservation_residual": 3.552713678800501e-15,
+        "max_raw_g_rel_drift": 0.0,
+        "rank": 64,
+        "regime_id": "HgTe_77K_resonant_throat_bridge",
+        "seed": 22275912
+      }
+    ],
+    "max_raw_g_rel_drift": 1.1779012612870584e-05,
+    "n_certified": 64,
+    "passed": true
+  },
+  "total_columns_screened": 1048576,
+  "wall_clock_seconds": 1272.167
+}

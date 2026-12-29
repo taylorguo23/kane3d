@@ -20,8 +20,8 @@ Memory scaling at ``n = 256`` (134,217,728 atoms; 1,342,177,280 spin-orbitals in
 - Onsite + hopping lookup tables: ``< 8 KiB`` (``sp3s*+SOC``) / ``< 26 KiB``
   (``sp3d5s*+SOC``).
 - Zero CSR index arrays, zero ``AtomisticSupercell`` allocation.
-- Two ``complex64`` Chebyshev state vectors fit in ``21.5 GB`` VRAM on a single
-  24 GB NVIDIA L4 GPU, with in-place fused 64-bit-indexed CUDA kernels.
+- Two ``complex64`` Chebyshev state vectors require ``21.5 GB`` of storage
+  before accounting for other arrays and CUDA runtime allocations.
 """
 from __future__ import annotations
 

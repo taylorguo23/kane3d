@@ -1,0 +1,62 @@
+{
+  "schema_version": "kane3d.v21.cuda_parity.v1",
+  "backend": "gpu",
+  "gpu": {
+    "backend": "gpu",
+    "name": "NVIDIA L4",
+    "total_vram_gib": 22.034,
+    "free_vram_gib": 21.845,
+    "compute_capability": "8.9",
+    "cupy_version": "14.0.1"
+  },
+  "blocksparse_parity": {
+    "n": 4,
+    "block_size": 4,
+    "dim": 5120,
+    "matvec_c128_vs_csr_rel_err": 3.1296735382298494e-16,
+    "batched_spmmvm_c128_rel_err": 3.1296735382298494e-16,
+    "fused_kpm_vec_c128_rel_err": 1.8761315641513906e-16,
+    "fused_kpm_moments_f64_rel_err": 1.639726854074788e-16,
+    "sram_kpm_vec_c128_rel_err": 1.8761315641513906e-16,
+    "sram_kpm_moments_f64_rel_err": 1.639726854074788e-16,
+    "velocity_x_c128_vs_fd_rel_err": 2.7299020203206815e-15
+  },
+  "two_anion_cdse_zns_parity": {
+    "n": 4,
+    "vbo_eV": -0.75,
+    "dim": 5120,
+    "matrixfree_c128_vs_csr_rel_err": 1.9789813935734402e-16,
+    "blocksparse_c128_vs_csr_rel_err": 1.9789813935734402e-16,
+    "sulfur_onsite_s_eV": -12.385099
+  },
+  "rocksalt_parity": {
+    "PbS": {
+      "basis": "sp3d5s*",
+      "include_nnn": false,
+      "passivation_eV": [
+        0.0,
+        0.0
+      ],
+      "dim": 10240,
+      "c128_gpu_vs_cpu_rel_err": 2.1137938822494255e-16
+    },
+    "PbTe": {
+      "basis": "sp3",
+      "include_nnn": true,
+      "passivation_eV": [
+        -4.0,
+        4.0
+      ],
+      "dim": 4096,
+      "c128_gpu_vs_cpu_rel_err": 3.0525273629467554e-16
+    }
+  },
+  "perovskite_parity": {
+    "material": "CsPbBr3",
+    "nanocube_n_uc": 3,
+    "n_active_bx3_atoms": 81,
+    "dim": 40960,
+    "matvec_c128_vs_csr_rel_err": 8.609877001541026e-17,
+    "velocity_x_c128_vs_csr_rel_err": 1.2501983386550084e-16
+  }
+}

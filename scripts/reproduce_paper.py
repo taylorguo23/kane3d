@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Reproduce publication figures and verified numerical summaries for the
-kane3d v1.0.0 SciPost Physics Codebases Userguide.
+"""Reproduce all 6 publication figures and verified numerical summaries for the
+kane3d v2.1.0 SciPost Physics Codebases Userguide.
 
 Standardized figure filenames matching compiled PDF order (fig1 through fig6):
     fig1_pw_spurious_and_mffft        -- Spurious-free PW-Kane8 + fixed Dense JAX M=7 vs MF-FFT
@@ -41,23 +41,10 @@ import numpy as np
 from scipy.optimize import brentq
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-V1_DIR = REPO_ROOT / "tests" / "fixtures"
-V21_DIR = REPO_ROOT / "tests" / "fixtures"
+V1_DIR = REPO_ROOT / "benchmarks" / "v1_outputs"
+V21_DIR = REPO_ROOT / "benchmarks" / "v2_1_outputs"
 COLAB_DIR = REPO_ROOT / "benchmarks" / "colab_gpu_outputs"
 LOOP3_DIR = REPO_ROOT / "benchmarks" / "loop3_outputs"
-
-
-def _optional_artifact_dir(name: str, public_dir: Path) -> Path:
-    internal = os.environ.get("P13_INTERNAL_ESTIMATION_DIR")
-    if internal:
-        candidate = Path(internal).expanduser() / "benchmarks" / name
-        if candidate.is_dir():
-            return candidate
-    return public_dir
-
-
-COLAB_DIR = _optional_artifact_dir("colab_gpu_outputs", COLAB_DIR)
-LOOP3_DIR = _optional_artifact_dir("loop3_outputs", LOOP3_DIR)
 DEFAULT_FIG_DIR = REPO_ROOT / "paper" / "scipost_codebases" / "figures"
 
 HC_EV_NM = 1239.841984
@@ -248,13 +235,7 @@ def save_fig(fig: plt.Figure, out_dir: Path, stem: str) -> None:
     fig.savefig(pdf_path, bbox_inches="tight")
     fig.savefig(png_path, dpi=300, bbox_inches="tight")
     plt.close(fig)
-    def display_path(path: Path) -> str:
-        try:
-            return str(path.relative_to(REPO_ROOT))
-        except ValueError:
-            return str(path)
-
-    print(f"  Saved {display_path(pdf_path)} and {display_path(png_path)}")
+    print(f"  Saved {pdf_path.relative_to(REPO_ROOT)} and {png_path.relative_to(REPO_ROOT)}")
 
 
 # ---------------------------------------------------------------------------
@@ -263,13 +244,8 @@ def save_fig(fig: plt.Figure, out_dir: Path, stem: str) -> None:
 
 def render_fig1_pw_spurious_and_mffft(out_dir: Path, outputs_dir: Path) -> dict:
     """Figure 1: Spurious-free PW-Kane8 convergence + GPU dense (fixed mid-gap M=7) vs MF-FFT."""
-    exp1_path = COLAB_DIR / "exp1_gpu_speedup.json"
-    pw_mf_path = V1_DIR / "bench_pw_mffft.json"
-    if not exp1_path.is_file() or not pw_mf_path.is_file():
-        print("  [Skip Fig 1] Optional archived GPU/PW artifacts are unavailable")
-        return {"skipped": True}
-    exp1 = load_json(exp1_path)
-    pw_mf = load_json(pw_mf_path)
+    exp1 = load_json(COLAB_DIR / "exp1_gpu_speedup.json")
+    pw_mf = load_json(V1_DIR / "bench_pw_mffft.json")
     m7_path = outputs_dir / "bench_dense_m7_jax.json"
     m7_data = load_json(m7_path) if m7_path.exists() else None
 
@@ -830,14 +806,8 @@ def render_fig4_multimaterial_qd_and_chebfd(out_dir: Path, outputs_dir: Path) ->
 
 def render_fig5_llm_inspired_tracks_a2_and_b(out_dir: Path, outputs_dir: Path) -> dict:
     """Figure 5: Track A2 (Hutch++ DC/optics & real 3D AdamW) + Track B (real atomistic LoRA, blind QTT, 10k-QD P-S)."""
-    required = [outputs_dir / "track_a2_hutchpp_and_adjoints.json",
-                outputs_dir / "track_b_multiscale_10k_qd_pipeline.json"]
-    missing = [str(path) for path in required if not path.is_file()]
-    if missing:
-        print("  [Skip Fig 5] Missing archived Track A/B artifacts: " + ", ".join(missing))
-        return {"skipped": True}
-    a2 = load_json(required[0])
-    tb = load_json(required[1])
+    a2 = load_json(outputs_dir / "track_a2_hutchpp_and_adjoints.json")
+    tb = load_json(outputs_dir / "track_b_multiscale_10k_qd_pipeline.json")
 
     fig, (ax1, ax2, ax3) = plt.subplots(1, 3, figsize=(12.4, 3.95))
     fig.subplots_adjust(wspace=0.34)
@@ -952,11 +922,7 @@ def render_fig5_llm_inspired_tracks_a2_and_b(out_dir: Path, outputs_dir: Path) -
 
 def render_fig6_loop3_anchors(out_dir: Path, outputs_dir: Path) -> dict:
     """Figure 6: Loop-3 experimental anchors with direct Konig 2008 / Buttner 2011 QW points and unified continuum+atomistic HgTe QD comparison."""
-    l3_path = LOOP3_DIR / "loop3_anchors.json"
-    if not l3_path.is_file():
-        print("  [Skip Fig 6] Optional Loop-3 anchor archive is unavailable")
-        return {"skipped": True}
-    l3 = load_json(l3_path)
+    l3 = load_json(LOOP3_DIR / "loop3_anchors.json")
     a1 = l3["anchor1_1d_qw_kdotpy_konig"]["curves"]
     a2 = l3["anchor2_3d_spherical_qd_ruili_hagedelerue"]
 
@@ -1049,26 +1015,18 @@ def render_fig6_loop3_anchors(out_dir: Path, outputs_dir: Path) -> dict:
 def run_optional_benchmarks(run_cpu: bool, run_gpu: bool, outputs_dir: Path) -> None:
     py = sys.executable
     if run_cpu:
-        script = REPO_ROOT / "benchmarks" / "loop3_anchors.py"
-        if not script.is_file():
-            print("  [Skip CPU benchmarks] Optional Loop-3 driver is not public")
-        else:
-            print("Re-running CPU Loop-3 anchor verification...")
-            subprocess.run([py, str(script)], check=True)
+        print("Re-running CPU Loop-3 anchor verification...")
+        subprocess.run([py, str(REPO_ROOT / "benchmarks" / "loop3_anchors.py")], check=True)
     if run_gpu:
-        script = REPO_ROOT / "benchmarks" / "bench_large_scale_gpu.py"
-        if not script.is_file():
-            print("  [Skip GPU benchmarks] Optional GPU driver is unavailable")
-        else:
-            print("Re-running CUDA GPU large-scale benchmark suite...")
-            subprocess.run([py, str(script), "--track", "ALL", "--out-dir", str(outputs_dir)], check=True)
+        print("Re-running CUDA GPU v2.1 Two-Track benchmark suite...")
+        subprocess.run([py, str(REPO_ROOT / "benchmarks" / "bench_kane3d_v2_1_gpu.py"), "--track", "ALL", "--out-dir", str(outputs_dir)], check=True)
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Reproduce kane3d v1.0.0 SciPost Physics Codebases figures.")
+    parser = argparse.ArgumentParser(description="Reproduce kane3d v2.1.0 SciPost Physics Codebases figures (fig1..fig6).")
     parser.add_argument("--run-cpu-benchmarks", action="store_true", help="Re-run CPU Loop-3 anchors first.")
-    parser.add_argument("--run-gpu-benchmarks", action="store_true", help="Re-run CUDA GPU large-scale benchmarks first.")
-    parser.add_argument("--outputs-dir", type=Path, default=V21_DIR, help="Directory containing benchmark fixtures/outputs.")
+    parser.add_argument("--run-gpu-benchmarks", action="store_true", help="Re-run CUDA GPU v2.1 benchmarks first.")
+    parser.add_argument("--outputs-dir", type=Path, default=V21_DIR, help="Directory containing v2.1 benchmark outputs.")
     parser.add_argument("--out-dir", type=Path, default=DEFAULT_FIG_DIR, help="Output directory for figures.")
     args = parser.parse_args()
 
@@ -1076,7 +1034,7 @@ def main() -> None:
     run_optional_benchmarks(args.run_cpu_benchmarks, args.run_gpu_benchmarks, out_in)
     configure_style()
 
-    print("Generating kane3d v1.0.0 SciPost Physics Codebases figures from verified artifacts...")
+    print("Generating kane3d v2.1.0 SciPost Physics Codebases figures (fig1..fig6) from verified artifacts...")
     s1 = render_fig1_pw_spurious_and_mffft(args.out_dir, out_in)
     s2 = render_fig2_100m_gpu_scaling(args.out_dir, out_in)
     s3 = render_fig3_perovskite_and_2d_qdsl(args.out_dir, out_in)

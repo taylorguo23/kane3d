@@ -19,21 +19,13 @@ and ``trap`` regions (both slice-by-slice and full-mask / atom-index forms).
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field, replace
-import hashlib
+from dataclasses import asdict, dataclass, field
 import math
 from typing import Any, Dict, Iterator, Optional, Sequence, Tuple
 
 import numpy as np
 from scipy.special import erf
 
-from kane3d.gpu_tb.qd_geometries_necked import (
-    TOPOLOGY_BOND_VECTORS,
-    EpitaxialNeckDiagnostics,
-    evaluate_epitaxial_bond_sdf_nm,
-    resolve_epitaxial_qdsl_geometry,
-)
-from kane3d.schema.spec import normalize_neck_mode
 from kane3d.gpu_tb.stencil_cuda import (
     PRIMITIVE_BOND_OFFSETS,
     SITE_CORE,
@@ -120,7 +112,7 @@ def _validate_repeat_fcc(repeat: int | Sequence[int]) -> Tuple[int, int, int]:
     return nx, ny, nz
 
 
-def _choose_chunk_p1(n1: int, n2: int, n0: int, target_cells: int = 131_072) -> int:
+def _choose_chunk_p1(n1: int, n2: int, n0: int, target_cells: int = 1_048_576) -> int:
     """Choose chunk size along ``p1`` as a multiple of 4 so packed 2-bit bytes align cleanly."""
     slice_cells = max(1, n2 * n0)
     raw = max(4, (target_cells // slice_cells) // 4 * 4)
@@ -250,71 +242,6 @@ def atom_positions_A(
 # Signed distance functions for faceted / spherical QD shapes (exact normal thickness)
 # ---------------------------------------------------------------------------
 
-SUPPORTED_FACET_ORIENTATIONS: Tuple[str, ...] = ("[001]", "<111>")
-_SQRT6: float = math.sqrt(6.0)
-
-
-def _normalize_facet_orientation(facet_orientation: str) -> str:
-    if not isinstance(facet_orientation, str) or not facet_orientation.strip():
-        raise ValueError(
-            f"facet_orientation must be one of {SUPPORTED_FACET_ORIENTATIONS}, got {facet_orientation!r}."
-        )
-    compact = facet_orientation.strip().replace(" ", "")
-    aliases = {
-        "[001]": "[001]",
-        "001": "[001]",
-        "<001>": "[001]",
-        "(001)": "[001]",
-        "<111>": "<111>",
-        "[111]": "<111>",
-        "111": "<111>",
-        "(111)": "<111>",
-    }
-    if compact not in aliases:
-        raise ValueError(
-            f"Unsupported facet_orientation {facet_orientation!r}; expected one of {SUPPORTED_FACET_ORIENTATIONS}."
-        )
-    return aliases[compact]
-
-
-def crystal_to_slab_rotation_matrix(facet_orientation: str = "[001]") -> np.ndarray:
-    """Return ``R in SO(3)`` mapping crystal ``([100],[010],[001])`` to slab ``(x, y, z)``.
-
-    - ``'[001]'``: identity ``I_3``.
-    - ``'<111>'``: right-handed orthonormal frame ``e1 = (-1,1,0)/sqrt(2)``,
-      ``e2 = (-1,-1,2)/sqrt(6)``, ``e3 = (1,1,1)/sqrt(3)`` (``det = +1``) so crystal
-      ``[111]`` aligns with ``+z`` (out-of-plane 2D slab normal) and the three ``{100}``
-      attachment facets project onto the ``120 deg`` honeycomb bond triad
-      ``(0, 1, 0)``, ``(+-sqrt(3)/2, -1/2, 0)``.
-    """
-    orient = _normalize_facet_orientation(facet_orientation)
-    if orient == "[001]":
-        return np.eye(3, dtype=np.float64)
-    return np.array(
-        [
-            [-1.0 / _SQRT2, 1.0 / _SQRT2, 0.0],
-            [-1.0 / _SQRT6, -1.0 / _SQRT6, 2.0 / _SQRT6],
-            [1.0 / _SQRT3, 1.0 / _SQRT3, 1.0 / _SQRT3],
-        ],
-        dtype=np.float64,
-    )
-
-
-def _facet_111_slab_height_scale(shape: str, truncation_q: float) -> float:
-    """Out-of-plane ``<111>`` normal half-height ratio so slab thickness stays ``<= 2 * radius_A``."""
-    if shape == "sphere":
-        return 1.0
-    if shape == "cube":
-        return _SQRT3
-    if shape == "truncated_cube":
-        return max(1.0, (3.0 - 2.0 * float(truncation_q)) / _SQRT3)
-    if shape == "truncated_octahedron":
-        return 1.0
-    if shape == "cuboctahedron":
-        return 2.0 / _SQRT3
-    return 1.0
-
-
 def _shape_signed_distance_A(
     shape: str,
     dx: np.ndarray,
@@ -323,7 +250,6 @@ def _shape_signed_distance_A(
     radius_A: np.ndarray | float,
     *,
     truncation_q: float = 0.45,
-    facet_orientation: str = "[001]",
 ) -> np.ndarray:
     """Signed distance (Å, <= 0 inside) to a QD of nominal half-width ``radius_A``.
 
@@ -334,30 +260,10 @@ def _shape_signed_distance_A(
     """
     if shape == "sphere":
         return np.sqrt(dx * dx + dy * dy + dz * dz) - radius_A
-    is_111 = False
-    if facet_orientation != "[001]":
-        orient = _normalize_facet_orientation(facet_orientation)
-        if orient == "<111>":
-            is_111 = True
-            # Map slab displacement (dx, dy, dz) into local crystal frame: d_cryst = R^T d_slab
-            dx_c = (-dx / _SQRT2) - (dy / _SQRT6) + (dz / _SQRT3)
-            dy_c = (dx / _SQRT2) - (dy / _SQRT6) + (dz / _SQRT3)
-            dz_c = (2.0 * dy / _SQRT6) + (dz / _SQRT3)
-            dx, dy, dz = dx_c, dy_c, dz_c
-            radius_A = radius_A / _facet_111_slab_height_scale(shape, truncation_q)
     ax = np.abs(dx)
     ay = np.abs(dy)
     az = np.abs(dz)
     if shape == "cube":
-        if is_111:
-            qx = ax - radius_A
-            qy = ay - radius_A
-            qz = az - radius_A
-            inside_max = np.minimum(np.maximum(np.maximum(qx, qy), qz), 0.0)
-            outside_euc = np.sqrt(
-                np.maximum(qx, 0.0) ** 2 + np.maximum(qy, 0.0) ** 2 + np.maximum(qz, 0.0) ** 2
-            )
-            return inside_max + outside_euc
         return np.maximum(np.maximum(ax, ay), az) - radius_A
     if shape == "truncated_cube":
         # Exact Kalesaki (2013/2014) / Beugeling (2015) truncated cube with vertices
@@ -393,52 +299,6 @@ def _shape_signed_distance_A(
 # ---------------------------------------------------------------------------
 # Slice-by-slice neighbor pruning & surface tagging (O(1) host RAM)
 # ---------------------------------------------------------------------------
-
-def _shapes_directly_overlap_A(
-    shape: str,
-    vec_A: np.ndarray,
-    radius_A: float,
-    *,
-    truncation_q: float = 0.45,
-    facet_orientation: str = "[001]",
-) -> bool:
-    """Exact analytic test for non-empty intersection (K) ∩ (K + vec_A) of two identical QDs."""
-    tol = GEOMETRY_TOL_A
-    if shape != "tetrahedron":
-        # All other supported shapes (sphere, cube, truncated_cube, truncated_octahedron,
-        # cuboctahedron) are convex and centrally symmetric (-K = K), so K ∩ (K + v) != empty
-        # if and only if the midpoint 0.5 * v lies inside K.
-        d_mid = float(
-            _shape_signed_distance_A(
-                shape,
-                np.asarray(0.5 * float(vec_A[0]), dtype=np.float64),
-                np.asarray(0.5 * float(vec_A[1]), dtype=np.float64),
-                np.asarray(0.5 * float(vec_A[2]), dtype=np.float64),
-                radius_A,
-                truncation_q=truncation_q,
-                facet_orientation=facet_orientation,
-            )
-        )
-        return d_mid <= tol
-    # Regular tetrahedron K = {r : -(s_i . r) <= R + tol*sqrt(3), i=0..3} with sum(s_i) = 0:
-    # u_i = -(s_i . r) spans {u in R^4 : sum(u_i) = 0}, so u_i <= b_i for all i has a solution
-    # if and only if sum_{i=0}^3 b_i >= 0 where b_i = (R + tol*sqrt(3)) + min(0, -(s_i . v)).
-    vx, vy, vz = float(vec_A[0]), float(vec_A[1]), float(vec_A[2])
-    if _normalize_facet_orientation(facet_orientation) == "<111>":
-        vx, vy, vz = (
-            (-vx / _SQRT2) - (vy / _SQRT6) + (vz / _SQRT3),
-            (vx / _SQRT2) - (vy / _SQRT6) + (vz / _SQRT3),
-            (2.0 * vy / _SQRT6) + (vz / _SQRT3),
-        )
-    r_eff = float(radius_A) + tol * _SQRT3
-    dots = (
-        -(vx + vy + vz),
-        -(vx - vy - vz),
-        -(-vx + vy - vz),
-        -(-vx - vy + vz),
-    )
-    return (4.0 * r_eff + sum(min(0.0, d_i) for d_i in dots)) >= 0.0
-
 
 def _get_bond_offsets(lattice: str) -> Tuple[np.ndarray, int]:
     if lattice == "zincblende":
@@ -565,11 +425,6 @@ class QDMaskResult:
         return int(self.anion_codes.nbytes + self.cation_codes.nbytes)
 
     @property
-    def mask_sha256(self) -> str:
-        """Canonical SHA-256 digest over packed ``anion_codes + cation_codes`` bytes."""
-        return hashlib.sha256(self.anion_codes.tobytes() + self.cation_codes.tobytes()).hexdigest()
-
-    @property
     def has_vacuum(self) -> bool:
         return self.n_active_atoms < self.n_atoms
 
@@ -684,8 +539,8 @@ class QDMaskResult:
             out[..., 1] = (cat_core & cat_adj_sh) | (cat_sh & cat_adj_core)
             return out
 
-        if key in ("neck", "bridged_neck"):
-            return self._neck_mask_slice(s1, e1, an, cat, bridged_only=(key == "bridged_neck"))
+        if key == "neck":
+            return self._neck_mask_slice(s1, e1, an, cat)
 
         if key == "trap":
             if self.trap_center_A is None or self.trap_radius_A is None:
@@ -695,46 +550,25 @@ class QDMaskResult:
             L = np.array([nx * self.a_ref_A, ny * self.a_ref_A, nz * self.a_ref_A], dtype=np.float64)
             tc = np.asarray(self.trap_center_A, dtype=np.float64)
             r_trap = float(self.trap_radius_A) + GEOMETRY_TOL_A
-            shape = str(self.metadata.get("dot_shape", self.metadata.get("shape", "sphere")))
-            trunc_q_trap = float(self.metadata.get("truncation_q", 0.45))
-            orient_trap = str(self.metadata.get("facet_orientation", "[001]"))
+            shape = str(self.metadata.get("shape", "sphere"))
             d = pos - tc[None, None, None, None, :]
             d -= np.round(d / L[None, None, None, None, :]) * L[None, None, None, None, :]
-            inside = (
-                _shape_signed_distance_A(
-                    shape,
-                    d[..., 0],
-                    d[..., 1],
-                    d[..., 2],
-                    r_trap,
-                    truncation_q=trunc_q_trap,
-                    facet_orientation=orient_trap,
-                )
-                <= 0.0
-            )
+            inside = _shape_signed_distance_A(shape, d[..., 0], d[..., 1], d[..., 2], r_trap) <= 0.0
             out[..., 0] = inside[..., 0] & (an != SITE_VACUUM)
             out[..., 1] = inside[..., 1] & (cat != SITE_VACUUM)
             return out
 
         raise ValueError(
             f"Unknown region {region!r}. Supported: 'active', 'core', 'shell', 'surface', "
-            "'shell_or_surface', 'interface_1ml', 'neck', 'bridged_neck', 'trap'."
+            "'shell_or_surface', 'interface_1ml', 'neck', 'trap'."
         )
 
-    def _neck_mask_slice(
-        self,
-        s1: int,
-        e1: int,
-        an: np.ndarray,
-        cat: np.ndarray,
-        *,
-        bridged_only: bool = False,
-    ) -> np.ndarray:
+    def _neck_mask_slice(self, s1: int, e1: int, an: np.ndarray, cat: np.ndarray) -> np.ndarray:
         c = e1 - s1
         _, n2, n0 = self.grid_shape
         out = np.zeros((c, n2, n0, 2), dtype=bool)
         neck_r = float(self.metadata.get("neck_radius_A", 0.0))
-        if neck_r <= 0.0 and not bool(self.metadata.get("neck_bridged", False)):
+        if neck_r <= 0.0:
             return out
 
         pos = atom_positions_slice_A(self.repeat, s1, e1, self.a_ref_A, self.lattice)
@@ -748,18 +582,9 @@ class QDMaskResult:
             r_dot_outer = float(self.metadata.get("core_radius_A", 0.0)) + shell_t + GEOMETRY_TOL_A
             if geom in ("square_2d", "honeycomb_2d"):
                 dot_centers = np.asarray(self.metadata["dot_centers_A"], dtype=np.float64)
-                mode_2d = str(self.metadata.get("neck_mode", "legacy_cylinder")).strip().lower()
-                if mode_2d == "legacy_cylinder":
-                    neck_segs = self.metadata.get("neck_segments_A", ())
-                    seg_diags: Sequence[Optional[EpitaxialNeckDiagnostics]] = (None,) * len(neck_segs)
-                else:
-                    neck_segs = self.metadata.get("bridged_neck_segments_A", ())
-                    seg_diags = self.metadata.get("bridged_neck_diagnostics", ())
-                if not neck_segs:
-                    return out
+                neck_segs = self.metadata.get("neck_segments_A", ())
                 dot_shp = str(self.metadata.get("dot_shape", "truncated_cube"))
                 trunc_q = float(self.metadata.get("truncation_q", 0.45))
-                orient_2d = str(self.metadata.get("facet_orientation", "[001]"))
                 sq_neck = bool(self.metadata.get("square_neck", False))
                 in_dot = np.zeros(pos.shape[:-1], dtype=bool)
                 for dc in dot_centers:
@@ -769,19 +594,10 @@ class QDMaskResult:
                     dy_k -= np.round(dy_k / Ly) * Ly
                     dz_k = pos[..., 2] - dc[2]
                     in_dot |= (
-                        _shape_signed_distance_A(
-                            dot_shp,
-                            dx_k,
-                            dy_k,
-                            dz_k,
-                            r_dot_outer,
-                            truncation_q=trunc_q,
-                            facet_orientation=orient_2d,
-                        )
-                        <= 0.0
+                        _shape_signed_distance_A(dot_shp, dx_k, dy_k, dz_k, r_dot_outer, truncation_q=trunc_q) <= 0.0
                     )
                 in_n = np.zeros(pos.shape[:-1], dtype=bool)
-                for idx_seg, (p0_raw, p1_raw) in enumerate(neck_segs):
+                for p0_raw, p1_raw in neck_segs:
                     p0 = np.asarray(p0_raw, dtype=np.float64)
                     p1 = np.asarray(p1_raw, dtype=np.float64)
                     pm = 0.5 * (p0 + p1)
@@ -796,73 +612,15 @@ class QDMaskResult:
                     wy = pos[..., 1] - pm[1]
                     wy -= np.round(wy / Ly) * Ly
                     wz = pos[..., 2] - pm[2]
-                    raw_proj = wx * u[0] + wy * u[1] + wz * u[2]
-                    proj = np.clip(raw_proj, -half_l, half_l)
+                    proj = np.clip(wx * u[0] + wy * u[1] + wz * u[2], -half_l, half_l)
                     tx = wx - proj * u[0]
                     ty = wy - proj * u[1]
                     tz = wz - proj * u[2]
-                    if mode_2d == "legacy_cylinder":
-                        if sq_neck:
-                            in_n |= np.maximum(np.maximum(np.abs(tx), np.abs(ty)), np.abs(tz)) <= r_neck_outer
-                        else:
-                            in_n |= (tx * tx + ty * ty + tz * tz) <= (r_neck_outer * r_neck_outer)
+                    if sq_neck:
+                        in_n |= np.maximum(np.maximum(np.abs(tx), np.abs(ty)), np.abs(tz)) <= r_neck_outer
                     else:
-                        seg_d = seg_diags[idx_seg] if idx_seg < len(seg_diags) else None
-                        if not isinstance(seg_d, EpitaxialNeckDiagnostics) or not seg_d.neck_bridged:
-                            continue
-                        r_dot_nom = r_dot_outer - GEOMETRY_TOL_A
-                        in_d0 = (
-                            _shape_signed_distance_A(
-                                dot_shp,
-                                wx + half_l * u[0],
-                                wy + half_l * u[1],
-                                wz + half_l * u[2],
-                                r_dot_nom,
-                                truncation_q=trunc_q,
-                                facet_orientation=orient_2d,
-                            )
-                            <= GEOMETRY_TOL_A
-                        )
-                        in_d1 = (
-                            _shape_signed_distance_A(
-                                dot_shp,
-                                wx - half_l * u[0],
-                                wy - half_l * u[1],
-                                wz - half_l * u[2],
-                                r_dot_nom,
-                                truncation_q=trunc_q,
-                                facet_orientation=orient_2d,
-                            )
-                            <= GEOMETRY_TOL_A
-                        )
-                        if seg_d.meniscus_active:
-                            r_neck_seg_A = 10.0 * float(seg_d.r_neck_eff_nm) + GEOMETRY_TOL_A
-                            r_thr = max(r_neck_seg_A, 10.0 * float(seg_d.tangency_r_nm) + GEOMETRY_TOL_A)
-                            if sq_neck:
-                                r_p_A = np.maximum(np.maximum(np.abs(tx), np.abs(ty)), np.abs(tz))
-                            else:
-                                r_p_A = np.sqrt(tx * tx + ty * ty + tz * tz)
-                            u_abs_nm = 0.1 * np.abs(raw_proj)
-                            half_d_nm = 0.1 * half_l
-                            in_seg_sdf = (
-                                evaluate_epitaxial_bond_sdf_nm(
-                                    np.zeros_like(u_abs_nm),
-                                    half_d_nm + u_abs_nm,
-                                    0.1 * r_p_A,
-                                    r_dot_nm=float(seg_d.r_dot_eff_nm),
-                                    diag=seg_d,
-                                )
-                                <= 0.1 * GEOMETRY_TOL_A
-                            )
-                            within_span = u_abs_nm <= (
-                                float(seg_d.meniscus_half_span_nm) + 0.1 * GEOMETRY_TOL_A
-                            )
-                            in_n |= (in_seg_sdf & within_span & (r_p_A <= r_thr)) | (in_d0 & in_d1)
-                        else:
-                            # Direct dot-dot overlap: exact intersection lens Dot_0 ∩ Dot_1 of the two
-                            # endpoint dots straddling pm (no cylinder protrusion outside either dot).
-                            in_n |= in_d0 & in_d1
-                neck_flag = (in_n & (~in_dot)) if mode_2d == "legacy_cylinder" else in_n
+                        in_n |= (tx * tx + ty * ty + tz * tz) <= (r_neck_outer * r_neck_outer)
+                neck_flag = in_n & (~in_dot)
                 out[..., 0] = neck_flag[..., 0] & (an != SITE_VACUUM)
                 out[..., 1] = neck_flag[..., 1] & (cat != SITE_VACUUM)
                 return out
@@ -873,129 +631,14 @@ class QDMaskResult:
             dy -= np.round(dy / Ly) * Ly
             dz = pos[..., 2] - 0.5 * Lz
             dz -= np.round(dz / Lz) * Lz
-            mode_meta = str(self.metadata.get("neck_mode", "legacy_cylinder")).strip().lower()
-            if mode_meta != "legacy_cylinder":
-                topo = "sc_necked" if geom in ("sc_necked", "200_cage") else "110_edge"
-                diag_meta = self.metadata.get("epitaxial_diagnostics")
-                is_bridged = bool(
-                    isinstance(diag_meta, EpitaxialNeckDiagnostics) and diag_meta.neck_bridged
-                )
-                if bridged_only and not is_bridged:
-                    return out
-                r_neck_eff_A = (
-                    10.0 * float(diag_meta.r_neck_eff_nm) + GEOMETRY_TOL_A
-                    if isinstance(diag_meta, EpitaxialNeckDiagnostics)
-                    else r_neck_outer
-                )
-                d_nn_A = (
-                    10.0 * float(diag_meta.d_nn_nm)
-                    if isinstance(diag_meta, EpitaxialNeckDiagnostics)
-                    else (min(Lx, Ly, Lz) / (_SQRT2 if geom == "110_edge" else 1.0))
-                )
-                half_d_A = 0.5 * d_nn_A
-                r_eff_n = min(r_neck_eff_A, 0.999 * r_dot_outer)
-                s_cap = math.sqrt(max(0.0, r_dot_outer * r_dot_outer - r_eff_n * r_eff_n))
-                is_direct_overlap = bool(
-                    is_bridged
-                    and isinstance(diag_meta, EpitaxialNeckDiagnostics)
-                    and not diag_meta.meniscus_active
-                )
-                if is_bridged and isinstance(diag_meta, EpitaxialNeckDiagnostics):
-                    r_throat_max = max(
-                        r_neck_eff_A,
-                        10.0 * float(diag_meta.tangency_r_nm) + GEOMETRY_TOL_A,
-                    )
-                    s_start = min(s_cap, 10.0 * float(diag_meta.tangency_x_nm))
-                    s_end = d_nn_A - s_start
-                else:
-                    # Unbridged excessive-gap 3D QDSL: strictly forbid classifying any matrix/exterior
-                    # sites outside the QD surface (even when vacuum_pores=False), tagging only the
-                    # outermost 1-monolayer (a0/4) polar {100}/{110} neck-attachment facet cap on each
-                    # QD while region_mask('bridged_neck') returns strictly 0 sites.
-                    r_throat_max = r_neck_eff_A
-                    s_start = max(0.0, s_cap - 0.25 * self.a_ref_A)
-                    s_end = r_dot_outer + GEOMETRY_TOL_A
-                r2_throat = r_throat_max * r_throat_max
-                r2_dot_outer = r_dot_outer * r_dot_outer
-                fcc_shifts = (
-                    (
-                        (0.0, 0.0, 0.0),
-                        (0.0, 0.5, 0.5),
-                        (0.5, 0.0, 0.5),
-                        (0.5, 0.5, 0.0),
-                    )
-                    if geom == "110_edge"
-                    else ((0.0, 0.0, 0.0),)
-                )
-                neck_flag = np.zeros(pos.shape[:-1], dtype=bool)
-                for fx, fy, fz in fcc_shifts:
-                    dx_s = np.mod(pos[..., 0] - (0.5 + fx) * Lx + 0.5 * Lx, Lx) - 0.5 * Lx
-                    dy_s = np.mod(pos[..., 1] - (0.5 + fy) * Ly + 0.5 * Ly, Ly) - 0.5 * Ly
-                    dz_s = np.mod(pos[..., 2] - (0.5 + fz) * Lz + 0.5 * Lz, Lz) - 0.5 * Lz
-                    r_sq_s = dx_s * dx_s + dy_s * dy_s + dz_s * dz_s
-                    if is_direct_overlap:
-                        for ux, uy, uz in TOPOLOGY_BOND_VECTORS[topo]:
-                            if geom == "200_cage":
-                                in_d0 = (
-                                    (np.abs(dx_s) <= r_dot_outer)
-                                    & (np.abs(dy_s) <= r_dot_outer)
-                                    & (np.abs(dz_s) <= r_dot_outer)
-                                )
-                                in_d1 = (
-                                    (np.abs(dx_s - d_nn_A * ux) <= r_dot_outer)
-                                    & (np.abs(dy_s - d_nn_A * uy) <= r_dot_outer)
-                                    & (np.abs(dz_s - d_nn_A * uz) <= r_dot_outer)
-                                )
-                            else:
-                                s_proj = dx_s * ux + dy_s * uy + dz_s * uz
-                                perp_sq = np.maximum(0.0, r_sq_s - s_proj * s_proj)
-                                ds_nb = d_nn_A - s_proj
-                                in_d0 = r_sq_s <= r2_dot_outer
-                                in_d1 = (ds_nb * ds_nb + perp_sq) <= r2_dot_outer
-                            neck_flag |= in_d0 & in_d1
-                        continue
-                    if is_bridged and isinstance(diag_meta, EpitaxialNeckDiagnostics):
-                        in_allowed_domain = (
-                            evaluate_epitaxial_bond_sdf_nm(
-                                dx_s * 0.1,
-                                dy_s * 0.1,
-                                dz_s * 0.1,
-                                r_dot_nm=float(diag_meta.r_dot_eff_nm),
-                                diag=diag_meta,
-                            )
-                            <= 0.1 * GEOMETRY_TOL_A
-                        )
-                        if geom == "200_cage":
-                            in_allowed_domain |= (
-                                (np.abs(dx_s) <= r_dot_outer)
-                                & (np.abs(dy_s) <= r_dot_outer)
-                                & (np.abs(dz_s) <= r_dot_outer)
-                            )
-                    elif geom == "200_cage":
-                        in_allowed_domain = (
-                            (np.abs(dx_s) <= r_dot_outer)
-                            & (np.abs(dy_s) <= r_dot_outer)
-                            & (np.abs(dz_s) <= r_dot_outer)
-                        )
-                    else:
-                        in_allowed_domain = r_sq_s <= r2_dot_outer
-                    for ux, uy, uz in TOPOLOGY_BOND_VECTORS[topo]:
-                        s_proj = dx_s * ux + dy_s * uy + dz_s * uz
-                        perp_sq = np.maximum(0.0, r_sq_s - s_proj * s_proj)
-                        neck_flag |= (
-                            in_allowed_domain
-                            & (s_proj >= s_start)
-                            & (s_proj <= s_end)
-                            & (perp_sq <= r2_throat)
-                        )
-                out[..., 0] = neck_flag[..., 0] & (an != SITE_VACUUM)
-                out[..., 1] = neck_flag[..., 1] & (cat != SITE_VACUUM)
-                return out
-
             if geom == "sc_necked":
                 in_dot = (dx * dx + dy * dy + dz * dz) <= r_dot_outer * r_dot_outer
-                r2_n = r_neck_outer * r_neck_outer
-                in_n = ((dy * dy + dz * dz) <= r2_n) | ((dx * dx + dz * dz) <= r2_n) | ((dx * dx + dy * dy) <= r2_n)
+                if self.metadata.get("neck_mode", "legacy_cylinder") != "legacy_cylinder":
+                    # Menisci only exist next to the dot, so every active atom outside it is neck.
+                    in_n = np.ones_like(in_dot)
+                else:
+                    r2_n = r_neck_outer * r_neck_outer
+                    in_n = ((dy * dy + dz * dz) <= r2_n) | ((dx * dx + dz * dz) <= r2_n) | ((dx * dx + dy * dy) <= r2_n)
             elif geom == "200_cage":
                 in_dot = (np.abs(dx) <= r_dot_outer) & (np.abs(dy) <= r_dot_outer) & (np.abs(dz) <= r_dot_outer)
                 in_n = (
@@ -1162,12 +805,9 @@ def build_single_qd_mask(
     min_coordination: int = 1,
     interdiffusion_nm: float = 0.0,
     seed: int = 0,
-    truncation_q: float = 0.45,
-    facet_orientation: str = "[001]",
 ) -> QDMaskResult:
     """Build a 2-bit mask for a single finite core or core-shell QD suspended in vacuum."""
     shp = _normalize_shape(shape)
-    orient = _normalize_facet_orientation(facet_orientation)
     lat = _require_fcc_lattice(lattice)
     a_ref = float(a_ref_A)
     if not (math.isfinite(a_ref) and a_ref > 0.0):
@@ -1176,7 +816,6 @@ def build_single_qd_mask(
     t_shell_A = 10.0 * float(shell_thickness_nm)
     pad_A = 10.0 * float(padding_nm)
     w_diff_A = 10.0 * float(interdiffusion_nm)
-    q_val = float(truncation_q)
     if not (math.isfinite(d_core_A) and d_core_A > 0.0):
         raise ValueError(f"core_diameter_nm must be > 0, got {core_diameter_nm!r}.")
     if not (math.isfinite(t_shell_A) and t_shell_A >= 0.0):
@@ -1185,8 +824,6 @@ def build_single_qd_mask(
         raise ValueError(f"padding_nm must be >= 0, got {padding_nm!r}.")
     if not (math.isfinite(w_diff_A) and w_diff_A >= 0.0):
         raise ValueError(f"interdiffusion_nm must be >= 0, got {interdiffusion_nm!r}.")
-    if not (math.isfinite(q_val) and 0.0 <= q_val <= 1.0):
-        raise ValueError(f"truncation_q must lie in [0, 1], got {truncation_q!r}.")
 
     r_core_A = 0.5 * d_core_A
     r_outer_A = r_core_A + t_shell_A
@@ -1229,13 +866,7 @@ def build_single_qd_mask(
 
         # Anion codes
         da = _shape_signed_distance_A(
-            shp,
-            ax_c[p1_s:p1_e, None, None],
-            ay_c[None, :, None],
-            az_c[uz_idx],
-            r_core_A,
-            truncation_q=float(truncation_q),
-            facet_orientation=orient,
+            shp, ax_c[p1_s:p1_e, None, None], ay_c[None, :, None], az_c[uz_idx], r_core_A
         )
         an_sl = np.zeros(da.shape, dtype=np.uint8)
         an_sl[da <= tol] = SITE_CORE
@@ -1244,13 +875,7 @@ def build_single_qd_mask(
 
         # Cation codes
         dc = _shape_signed_distance_A(
-            shp,
-            cx_c[p1_s:p1_e, None, None],
-            cy_c[None, :, None],
-            cz_c[uz_idx],
-            r_core_A,
-            truncation_q=float(truncation_q),
-            facet_orientation=orient,
+            shp, cx_c[p1_s:p1_e, None, None], cy_c[None, :, None], cz_c[uz_idx], r_core_A
         )
         cat_sl = np.zeros(dc.shape, dtype=np.uint8)
         cat_sl[dc <= tol] = SITE_CORE
@@ -1275,7 +900,6 @@ def build_single_qd_mask(
     )
     total_act, counts = _summarize_counts(anion_codes, cation_codes, n_prim)
 
-    mask_sha = hashlib.sha256(anion_codes.tobytes() + cation_codes.tobytes()).hexdigest()
     return QDMaskResult(
         repeat=(nx, ny, nz),
         grid_shape=grid_shape,
@@ -1290,9 +914,6 @@ def build_single_qd_mask(
         geometry_kind="single_qd",
         metadata={
             "shape": shp,
-            "truncation_q": 0.0 if shp == "sphere" else q_val,
-            "facet_orientation": orient,
-            "mask_sha256": mask_sha,
             "core_diameter_nm": float(core_diameter_nm),
             "core_radius_A": r_core_A,
             "shell_thickness_nm": float(shell_thickness_nm),
@@ -1311,6 +932,81 @@ def build_single_qd_mask(
 # 2. Periodic Necked QD Superlattice (QDSL)
 # ---------------------------------------------------------------------------
 
+NECK_MODES: Tuple[str, ...] = ("legacy_cylinder", "epitaxial_contact", "meniscus_threshold")
+
+
+@dataclass(frozen=True)
+class MeniscusBond:
+    """Neck between two equal spheres (radius ``r_dot_A``, centers ``d_nn_A`` apart).
+
+    ``status`` is ``"sphere_overlap"`` (the sphere lens already has waist >= ``r_neck_A``),
+    ``"meniscus"`` (toroidal bridge of meridional radius ``rho_A``, tangent to both spheres
+    at ``u = +/- u_t_A`` from the bond midplane), or ``"open_gap"`` (isolated dots).
+    """
+
+    d_nn_A: float
+    r_dot_A: float
+    r_neck_A: float
+    status: str
+    rho_A: float
+    u_t_A: float
+    r_waist_A: float
+    gap_A: float
+
+
+def resolve_meniscus_bond(
+    *, r_dot_A: float, r_neck_A: float, d_nn_A: float, mode: str, max_gap_A: float
+) -> MeniscusBond:
+    """Resolve the C1 toroidal meniscus bridge joining two equal spheres."""
+    R, r_n, d = float(r_dot_A), float(r_neck_A), float(d_nn_A)
+    if not (R > 0.0 and r_n > 0.0 and d > 0.0):
+        raise ValueError(f"r_dot_A, r_neck_A, d_nn_A must be positive, got {R}, {r_n}, {d}.")
+    if r_n >= R:
+        raise ValueError(f"r_neck_A ({r_n}) must be smaller than r_dot_A ({R}).")
+    if mode not in ("epitaxial_contact", "meniscus_threshold"):
+        raise ValueError(f"mode must be 'epitaxial_contact' or 'meniscus_threshold', got {mode!r}.")
+
+    half = 0.5 * d
+    gap = d - 2.0 * R
+    excess = half * half + r_n * r_n - R * R
+    if excess <= 0.0:
+        return MeniscusBond(d, R, r_n, "sphere_overlap", 0.0, 0.0, math.sqrt(R * R - half * half), gap)
+    if gap > max_gap_A:
+        if mode == "epitaxial_contact":
+            raise ValueError(
+                f"Dot surfaces are {gap:.3f} A apart (> max gap {max_gap_A:.3f} A), so an epitaxial "
+                "contact cannot form; reduce `n` or use `auto_epitaxial_repeat`."
+            )
+        return MeniscusBond(d, R, r_n, "open_gap", 0.0, 0.0, 0.0, gap)
+    rho = excess / (2.0 * (R - r_n))
+    u_t = half - R * half / (R + rho)
+    return MeniscusBond(d, R, r_n, "meniscus", rho, u_t, r_n, gap)
+
+
+def _bridge_signed_distance_A(u: np.ndarray, r_perp: np.ndarray, bond: MeniscusBond) -> np.ndarray:
+    """Signed distance (negative inside) to a ``"meniscus"`` bridge in its meridional half plane."""
+    r_c = bond.r_neck_A + bond.rho_A
+    return np.maximum(
+        np.maximum(bond.rho_A - np.hypot(u, r_c - r_perp), np.abs(u) - bond.u_t_A),
+        r_perp - r_c,
+    )
+
+
+def auto_epitaxial_repeat(*, core_diameter_nm: float, neck_diameter_nm: float, a_ref_A: float) -> int:
+    """Smallest ``n >= 2`` whose period ``n * a_ref_A`` reaches the waist-``r_n`` sphere chord.
+
+    The midplane sphere chord is then at most ``r_n`` and the dot surface gap stays below
+    one lattice constant, so ``epitaxial_contact`` always resolves.
+    """
+    R = 5.0 * float(core_diameter_nm)
+    r_n = 5.0 * float(neck_diameter_nm)
+    a = float(a_ref_A)
+    if not (R > 0.0 and r_n > 0.0 and a > 0.0):
+        raise ValueError("core_diameter_nm, neck_diameter_nm, a_ref_A must be positive.")
+    if r_n >= R:
+        raise ValueError(f"neck diameter ({neck_diameter_nm} nm) must be below core diameter ({core_diameter_nm} nm).")
+    return max(2, math.ceil(2.0 * math.sqrt(R * R - r_n * r_n) / a))
+
 def build_qdsl_mask(
     *,
     geometry: str = "sc_necked",
@@ -1318,8 +1014,6 @@ def build_qdsl_mask(
     core_diameter_nm: float = 3.5,
     shell_thickness_nm: float = 0.0,
     neck_diameter_nm: float = 1.5,
-    neck_mode: str = "epitaxial_contact",
-    max_meniscus_gap_uc: float = 1.0,
     vacuum_pores: bool = True,
     a_ref_A: float = REFERENCE_A_ANGSTROM,
     lattice: str = "zincblende",
@@ -1333,17 +1027,28 @@ def build_qdsl_mask(
     honeycomb_cell: str = "orthorhombic_4dot",
     n_dots_xy: Optional[Tuple[int, int]] = None,
     vacuum_z_nm: float = 1.0,
-    facet_orientation: str = "[001]",
+    neck_mode: str = "legacy_cylinder",
+    max_meniscus_gap_A: Optional[float] = None,
 ) -> QDMaskResult:
     """Build a 2-bit periodic necked QD superlattice mask.
 
     Supports 3D QDSLs (``sc_necked``, ``200_cage``, ``110_edge``) and 2D QDSL
     slabs with vacuum along ``z`` (``square_2d`` matching Kalesaki PRB 2013 and
     ``honeycomb_2d`` matching Kalesaki PRX 2014 / Beugeling Nat. Commun. 2015).
+
+    ``neck_mode="legacy_cylinder"`` (default, used by every v2.1.0 benchmark) unions each
+    dot with full-cell cylinders. ``"epitaxial_contact"`` and ``"meniscus_threshold"``
+    (``sc_necked`` only) replace them with C1 toroidal menisci from
+    :func:`resolve_meniscus_bond`; ``max_meniscus_gap_A=None`` means one ``a_ref_A``.
     """
-    mode = normalize_neck_mode(neck_mode)
-    orient_3d = _normalize_facet_orientation(facet_orientation)
     geom = str(geometry).strip().lower()
+    mode = str(neck_mode).strip().lower()
+    if mode not in NECK_MODES:
+        raise ValueError(f"Unknown neck_mode {neck_mode!r}. Supported: {NECK_MODES}.")
+    if mode != "legacy_cylinder" and geom != "sc_necked":
+        raise ValueError(
+            f"neck_mode={mode!r} is supported only for geometry='sc_necked', got {geometry!r}."
+        )
     if geom in ("square_2d", "honeycomb_2d"):
         return build_2d_qdsl_mask(
             geometry=geom,
@@ -1352,11 +1057,8 @@ def build_qdsl_mask(
             core_diameter_nm=core_diameter_nm,
             shell_thickness_nm=shell_thickness_nm,
             neck_diameter_nm=neck_diameter_nm,
-            neck_mode=mode,
-            max_meniscus_gap_uc=max_meniscus_gap_uc,
             dot_shape=dot_shape,
             truncation_q=truncation_q,
-            facet_orientation=orient_3d,
             buckling_nm=buckling_nm,
             honeycomb_cell=honeycomb_cell,
             vacuum_z_nm=vacuum_z_nm,
@@ -1373,7 +1075,10 @@ def build_qdsl_mask(
             f"Unsupported QDSL geometry {geometry!r}; use 'sc_necked', '200_cage', "
             "'110_edge', 'square_2d', or 'honeycomb_2d'."
         )
+    if n is None:
+        raise ValueError("n must be specified for 3D QDSL geometries.")
     lat = _require_fcc_lattice(lattice)
+    nx, ny, nz = _validate_repeat_fcc(n)
     a_ref = float(a_ref_A)
     if not (math.isfinite(a_ref) and a_ref > 0.0):
         raise ValueError(f"a_ref_A must be finite and positive, got {a_ref_A!r}.")
@@ -1385,48 +1090,26 @@ def build_qdsl_mask(
     if r_core_A <= 0.0 or t_shell_A < 0.0 or r_neck_A < 0.0 or w_diff_A < 0.0:
         raise ValueError("Invalid negative or non-positive QDSL geometric dimensions.")
 
-    topo_3d = "sc_necked" if geom in ("sc_necked", "200_cage") else "110_edge"
-    epitaxial_diag: Optional[EpitaxialNeckDiagnostics] = None
-    if mode == "legacy_cylinder":
-        if n is None:
-            raise ValueError("n must be specified for 3D QDSL geometries in legacy_cylinder mode.")
-        nx, ny, nz = _validate_repeat_fcc(n)
-    else:
-        if n is None:
-            epitaxial_diag = resolve_epitaxial_qdsl_geometry(
-                topology=topo_3d,
-                core_diameter_nm=float(core_diameter_nm),
-                shell_thickness_nm=float(shell_thickness_nm),
-                neck_diameter_nm=float(neck_diameter_nm),
-                a0_A=a_ref,
-                n_uc=None,
-                neck_mode=mode,
-                max_meniscus_gap_uc=float(max_meniscus_gap_uc),
-            )
-            nx = ny = nz = int(epitaxial_diag.n_uc)
-        else:
-            nx, ny, nz = _validate_repeat_fcc(n)
-            if not (nx == ny == nz):
-                raise ValueError(
-                    f"Anisotropic 3D QDSL repeat {(nx, ny, nz)} is only supported with "
-                    f"neck_mode='legacy_cylinder'; epitaxial mode {mode!r} requires nx == ny == nz."
-                )
-            epitaxial_diag = resolve_epitaxial_qdsl_geometry(
-                topology=topo_3d,
-                core_diameter_nm=float(core_diameter_nm),
-                shell_thickness_nm=float(shell_thickness_nm),
-                neck_diameter_nm=float(neck_diameter_nm),
-                a0_A=a_ref,
-                n_uc=nx,
-                neck_mode=mode,
-                max_meniscus_gap_uc=float(max_meniscus_gap_uc),
-            )
-
     grid_shape = (2 * nx, 2 * ny, nz)
     n1, n2, n0 = grid_shape
     n_prim = n1 * n2 * n0
     n_bytes = (n_prim + 3) // 4
     Lx, Ly, Lz = nx * a_ref, ny * a_ref, nz * a_ref
+
+    # Per-axis neck bonds (one dot per periodic cell, so d_nn = L along each axis).
+    bonds: Tuple[Optional[MeniscusBond], ...] = (None, None, None)
+    exposed_rod_length_A: Optional[Tuple[float, float, float]] = None
+    if mode == "legacy_cylinder":
+        if geom == "sc_necked" and 0.0 < r_neck_A < r_core_A:
+            chord = 2.0 * math.sqrt(r_core_A * r_core_A - r_neck_A * r_neck_A)
+            exposed_rod_length_A = tuple(max(0.0, L - chord) for L in (Lx, Ly, Lz))
+    else:
+        max_gap = a_ref if max_meniscus_gap_A is None else float(max_meniscus_gap_A)
+        bonds = tuple(
+            resolve_meniscus_bond(r_dot_A=r_core_A, r_neck_A=r_neck_A, d_nn_A=L, mode=mode, max_gap_A=max_gap)
+            for L in (Lx, Ly, Lz)
+        )
+        exposed_rod_length_A = (0.0, 0.0, 0.0)
 
     (ax, ay, az), (cx, cy, cz) = _axis_coord_luts_A((nx, ny, nz), a_ref, lat)
 
@@ -1443,9 +1126,15 @@ def build_qdsl_mask(
     base_uz = np.mod(two_p0 - p2_col, mod_z)
     chunk_p1 = _choose_chunk_p1(n1, n2, n0)
 
-    def _eval_legacy_signed_dist(dx: np.ndarray, dy: np.ndarray, dz: np.ndarray) -> np.ndarray:
+    def _eval_signed_dist(dx: np.ndarray, dy: np.ndarray, dz: np.ndarray) -> np.ndarray:
         if geom == "sc_necked":
             d_dot = np.sqrt(dx * dx + dy * dy + dz * dz) - r_core_A
+            if mode != "legacy_cylinder":
+                for bond, u_ax, p, q, L_ax in zip(bonds, (dx, dy, dz), (dy, dx, dx), (dz, dz, dy), (Lx, Ly, Lz)):
+                    if bond.status == "meniscus":
+                        u = np.abs(u_ax) - 0.5 * L_ax
+                        d_dot = np.minimum(d_dot, _bridge_signed_distance_A(u, np.hypot(p, q), bond))
+                return d_dot
             if r_neck_A > 0.0:
                 dnx = np.sqrt(dy * dy + dz * dz) - r_neck_A
                 dny = np.sqrt(dx * dx + dz * dz) - r_neck_A
@@ -1477,58 +1166,6 @@ def build_qdsl_mask(
             return np.minimum(d_dot, d_n)
         return d_dot
 
-    r_core_nm = 0.5 * float(core_diameter_nm)
-    r_outer_nm = r_core_nm + float(shell_thickness_nm)
-
-    def _eval_epitaxial_A(
-        dx_A: np.ndarray,
-        dy_A: np.ndarray,
-        dz_A: np.ndarray,
-        r_target_nm: float,
-    ) -> np.ndarray:
-        assert epitaxial_diag is not None
-        if geom == "110_edge":
-            # Cell-centered origin convention (primary QD at fractional box center (0.5, 0.5, 0.5),
-            # matching sc_necked/200_cage/legacy 110_edge): applying the 4 FCC lattice translations
-            # (0,0,0), (0,1/2,1/2), (1/2,0,1/2), (1/2,1/2,0) places the 4 FCC QD centers at box
-            # coordinates (0.5,0.5,0.5), (0.5,0,0), (0,0.5,0), (0,0,0.5) and realizes all 24
-            # undirected <110> nearest-neighbor bridges with exact FCC translation invariance.
-            sdf_min_nm = np.full(dz_A.shape, np.inf, dtype=np.float64)
-            for fx, fy, fz in (
-                (0.0, 0.0, 0.0),
-                (0.0, 0.5, 0.5),
-                (0.5, 0.0, 0.5),
-                (0.5, 0.5, 0.0),
-            ):
-                sx_nm = 0.1 * (np.mod(dx_A - fx * Lx + 0.5 * Lx, Lx) - 0.5 * Lx)
-                sy_nm = 0.1 * (np.mod(dy_A - fy * Ly + 0.5 * Ly, Ly) - 0.5 * Ly)
-                sz_nm = 0.1 * (np.mod(dz_A - fz * Lz + 0.5 * Lz, Lz) - 0.5 * Lz)
-                sdf_min_nm = np.minimum(
-                    sdf_min_nm,
-                    evaluate_epitaxial_bond_sdf_nm(
-                        sx_nm,
-                        sy_nm,
-                        sz_nm,
-                        r_dot_nm=r_target_nm,
-                        diag=epitaxial_diag,
-                    ),
-                )
-            return 10.0 * sdf_min_nm
-        sdf_A = 10.0 * evaluate_epitaxial_bond_sdf_nm(
-            dx_A * 0.1,
-            dy_A * 0.1,
-            dz_A * 0.1,
-            r_dot_nm=r_target_nm,
-            diag=epitaxial_diag,
-        )
-        if geom == "200_cage":
-            d_cube = (
-                np.maximum(np.maximum(np.abs(dx_A), np.abs(dy_A)), np.abs(dz_A))
-                - 10.0 * r_target_nm
-            )
-            return np.minimum(d_cube, sdf_A)
-        return sdf_A
-
     anion_codes = np.empty(n_bytes, dtype=np.uint8)
     cation_codes = np.empty(n_bytes, dtype=np.uint8)
     rng = np.random.default_rng(int(seed))
@@ -1540,43 +1177,20 @@ def build_qdsl_mask(
         p1_vec = np.arange(p1_s, p1_e, dtype=np.int32)[:, None, None]
         uz_idx = np.mod(base_uz[None, :, :] - p1_vec, mod_z)
 
-        ax_sl = ax_c[p1_s:p1_e, None, None]
-        ay_sl = ay_c[None, :, None]
-        az_sl = az_c[uz_idx]
-        cx_sl = cx_c[p1_s:p1_e, None, None]
-        cy_sl = cy_c[None, :, None]
-        cz_sl = cz_c[uz_idx]
+        da = _eval_signed_dist(ax_c[p1_s:p1_e, None, None], ay_c[None, :, None], az_c[uz_idx])
+        dc = _eval_signed_dist(cx_c[p1_s:p1_e, None, None], cy_c[None, :, None], cz_c[uz_idx])
 
-        if mode == "legacy_cylinder":
-            da = _eval_legacy_signed_dist(ax_sl, ay_sl, az_sl)
-            dc = _eval_legacy_signed_dist(cx_sl, cy_sl, cz_sl)
-            if vacuum_pores:
-                an_sl = np.zeros(da.shape, dtype=np.uint8)
-                cat_sl = np.zeros(dc.shape, dtype=np.uint8)
-                an_sl[da <= tol] = SITE_CORE
-                cat_sl[dc <= tol] = SITE_CORE
-                if t_shell_A > 0.0:
-                    an_sl[(da > tol) & (da <= t_shell_A + tol)] = SITE_SHELL
-                    cat_sl[(dc > tol) & (dc <= t_shell_A + tol)] = SITE_SHELL
-            else:
-                an_sl = np.where(da <= tol, np.uint8(SITE_CORE), np.uint8(SITE_SHELL))
-                cat_sl = np.where(dc <= tol, np.uint8(SITE_CORE), np.uint8(SITE_SHELL))
+        if vacuum_pores:
+            an_sl = np.zeros(da.shape, dtype=np.uint8)
+            cat_sl = np.zeros(dc.shape, dtype=np.uint8)
+            an_sl[da <= tol] = SITE_CORE
+            cat_sl[dc <= tol] = SITE_CORE
+            if t_shell_A > 0.0:
+                an_sl[(da > tol) & (da <= t_shell_A + tol)] = SITE_SHELL
+                cat_sl[(dc > tol) & (dc <= t_shell_A + tol)] = SITE_SHELL
         else:
-            da = _eval_epitaxial_A(ax_sl, ay_sl, az_sl, r_core_nm)
-            dc = _eval_epitaxial_A(cx_sl, cy_sl, cz_sl, r_core_nm)
-            if vacuum_pores:
-                an_sl = np.zeros(da.shape, dtype=np.uint8)
-                cat_sl = np.zeros(dc.shape, dtype=np.uint8)
-                an_sl[da <= tol] = SITE_CORE
-                cat_sl[dc <= tol] = SITE_CORE
-                if t_shell_A > 0.0:
-                    da_out = _eval_epitaxial_A(ax_sl, ay_sl, az_sl, r_outer_nm)
-                    dc_out = _eval_epitaxial_A(cx_sl, cy_sl, cz_sl, r_outer_nm)
-                    an_sl[(da > tol) & (da_out <= tol)] = SITE_SHELL
-                    cat_sl[(dc > tol) & (dc_out <= tol)] = SITE_SHELL
-            else:
-                an_sl = np.where(da <= tol, np.uint8(SITE_CORE), np.uint8(SITE_SHELL))
-                cat_sl = np.where(dc <= tol, np.uint8(SITE_CORE), np.uint8(SITE_SHELL))
+            an_sl = np.where(da <= tol, np.uint8(SITE_CORE), np.uint8(SITE_SHELL))
+            cat_sl = np.where(dc <= tol, np.uint8(SITE_CORE), np.uint8(SITE_SHELL))
 
         if w_diff_A > 0.0 and ((not vacuum_pores) or t_shell_A > 0.0):
             _apply_interdiffusion_slice(cat_sl, dc, w_diff_A, rng)
@@ -1598,58 +1212,7 @@ def build_qdsl_mask(
         )
 
     total_act, counts = _summarize_counts(anion_codes, cation_codes, n_prim)
-    if epitaxial_diag is not None:
-        exposed_rod_nm = float(epitaxial_diag.exposed_rod_length_nm)
-        neck_bridged = bool(epitaxial_diag.neck_bridged)
-        meniscus_active = bool(epitaxial_diag.meniscus_active)
-    else:
-        pitch_factor_3d = _SQRT2 if geom == "110_edge" else 1.0
-        d_nn_legacy_nm = (0.1 * min(Lx, Ly, Lz)) / pitch_factor_3d
-        r_neck_out_nm = 0.5 * float(neck_diameter_nm) + float(shell_thickness_nm)
-        if r_neck_A > 0.0 and r_neck_out_nm < r_outer_nm:
-            chord_nm = 2.0 * math.sqrt(max(0.0, r_outer_nm * r_outer_nm - r_neck_out_nm * r_neck_out_nm))
-            exposed_rod_nm = max(0.0, d_nn_legacy_nm - chord_nm)
-        else:
-            exposed_rod_nm = 0.0
-        neck_bridged = bool(r_neck_A > 0.0)
-        meniscus_active = False
-
-    mask_sha_3d = hashlib.sha256(anion_codes.tobytes() + cation_codes.tobytes()).hexdigest()
-    meta_out: Dict[str, Any] = {
-        "qdsl_geometry": geom,
-        "neck_mode": mode,
-        "neck_mode_version": "neck_mode.v2",
-        "facet_orientation": orient_3d,
-        "mask_sha256": mask_sha_3d,
-        "exposed_rod_length_nm": exposed_rod_nm,
-        "neck_bridged": neck_bridged,
-        "meniscus_active": meniscus_active,
-        "core_diameter_nm": float(core_diameter_nm),
-        "core_radius_A": r_core_A,
-        "shell_thickness_nm": float(shell_thickness_nm),
-        "shell_thickness_A": t_shell_A,
-        "has_shell": bool(t_shell_A > 0.0 or (not vacuum_pores)),
-        "neck_diameter_nm": float(neck_diameter_nm),
-        "neck_radius_A": r_neck_A,
-        "vacuum_pores": bool(vacuum_pores),
-        "interdiffusion_nm": float(interdiffusion_nm),
-        "box_A": (Lx, Ly, Lz),
-    }
-    if epitaxial_diag is not None:
-        meta_out["epitaxial_diagnostics"] = epitaxial_diag
-        meta_out["origin_convention"] = "cell_centered"
-        meta_out["dot_centers_box_frac"] = (
-            (
-                (0.5, 0.5, 0.5),
-                (0.5, 0.0, 0.0),
-                (0.0, 0.5, 0.0),
-                (0.0, 0.0, 0.5),
-            )
-            if geom == "110_edge"
-            else ((0.5, 0.5, 0.5),)
-        )
-
-    res = QDMaskResult(
+    return QDMaskResult(
         repeat=(nx, ny, nz),
         grid_shape=grid_shape,
         lattice=lat,
@@ -1661,22 +1224,23 @@ def build_qdsl_mask(
         n_active_atoms=total_act,
         counts=counts,
         geometry_kind="qdsl",
-        metadata=meta_out,
+        metadata={
+            "qdsl_geometry": geom,
+            "core_diameter_nm": float(core_diameter_nm),
+            "core_radius_A": r_core_A,
+            "shell_thickness_nm": float(shell_thickness_nm),
+            "shell_thickness_A": t_shell_A,
+            "has_shell": bool(t_shell_A > 0.0 or (not vacuum_pores)),
+            "neck_diameter_nm": float(neck_diameter_nm),
+            "neck_radius_A": r_neck_A,
+            "vacuum_pores": bool(vacuum_pores),
+            "interdiffusion_nm": float(interdiffusion_nm),
+            "box_A": (Lx, Ly, Lz),
+            "neck_mode": mode,
+            "bonds": [asdict(b) for b in bonds if b is not None],
+            "exposed_rod_length_A": exposed_rod_length_A,
+        },
     )
-    if mode != "legacy_cylinder" and epitaxial_diag is not None and epitaxial_diag.neck_bridged:
-        # Reconcile continuous bridge state against finalized discrete throat occupancy so
-        # metadata['neck_bridged'] and region_mask('bridged_neck') / region_mask('neck') agree.
-        # Step 1 slice at a time (c=1 -> <0.4 MiB working set at n=64, zero VmHWM increase)
-        has_discrete_3d_bridge = any(
-            bool(np.any(res.region_mask_slice("bridged_neck", p1_s, p1_s + 1)))
-            for p1_s in range(n1)
-        )
-        if not has_discrete_3d_bridge:
-            epitaxial_diag = replace(epitaxial_diag, neck_bridged=False, meniscus_active=False)
-            res.metadata["epitaxial_diagnostics"] = epitaxial_diag
-            res.metadata["neck_bridged"] = False
-            res.metadata["meniscus_active"] = False
-    return res
 
 
 # ---------------------------------------------------------------------------
@@ -2094,11 +1658,8 @@ def build_2d_qdsl_mask(
     core_diameter_nm: float = 2.0,
     shell_thickness_nm: float = 0.0,
     neck_diameter_nm: float = 0.9,
-    neck_mode: str = "epitaxial_contact",
-    max_meniscus_gap_uc: float = 1.0,
     dot_shape: str = "truncated_cube",
     truncation_q: float = 0.45,
-    facet_orientation: str = "[001]",
     buckling_nm: float = 0.0,
     honeycomb_cell: str = "orthorhombic_4dot",
     vacuum_z_nm: float = 1.0,
@@ -2127,10 +1688,8 @@ def build_2d_qdsl_mask(
     geom = str(geometry).strip().lower()
     if geom not in ("square_2d", "honeycomb_2d"):
         raise ValueError(f"Unsupported 2D QDSL geometry {geometry!r}; use 'square_2d' or 'honeycomb_2d'.")
-    mode = normalize_neck_mode(neck_mode)
     lat = _require_fcc_lattice(lattice)
     shp = _normalize_shape(dot_shape)
-    orient = _normalize_facet_orientation(facet_orientation)
     hc_mode = str(honeycomb_cell).strip().lower()
     if hc_mode not in ("orthorhombic_4dot", "rectangular_2dot"):
         raise ValueError(
@@ -2152,45 +1711,8 @@ def build_2d_qdsl_mask(
     if not (0.0 <= q_val <= 1.0):
         raise ValueError(f"truncation_q must lie in [0, 1], got {truncation_q!r}.")
 
-    base_diag_2d: Optional[EpitaxialNeckDiagnostics] = None
-    if mode != "legacy_cylinder":
-        # Resolve pure in-plane bond pitch without coupling to a fictitious cubic z-box;
-        # out-of-plane z vacuum is sized and validated independently against actual Lz = nz * a_ref.
-        inplane_pitch_fac = math.sqrt(3.0) if geom == "honeycomb_2d" else 1.0
-        raw_base_2d = resolve_epitaxial_qdsl_geometry(
-            topology="sc_necked",
-            core_diameter_nm=float(core_diameter_nm),
-            shell_thickness_nm=float(shell_thickness_nm),
-            neck_diameter_nm=float(neck_diameter_nm),
-            a0_A=a_ref / inplane_pitch_fac,
-            n_uc=None,
-            max_n_uc=None,
-            neck_mode=mode,
-            max_meniscus_gap_uc=float(max_meniscus_gap_uc) * inplane_pitch_fac,
-        )
-        base_diag_2d = replace(
-            raw_base_2d,
-            topology=geom,
-            a0_A=a_ref,
-            a0_nm=0.1 * a_ref,
-            pitch_factor=inplane_pitch_fac,
-            pitch_nm=float(raw_base_2d.d_nn_nm) * inplane_pitch_fac,
-            coordination_number=3 if geom == "honeycomb_2d" else 4,
-            is_2d=True,
-        )
-
     if n_dots_xy is None:
         mx, my = 1, 1
-        if (
-            n is not None
-            and geom == "honeycomb_2d"
-            and hc_mode == "orthorhombic_4dot"
-            and orient == "<111>"
-        ):
-            nx_chk, ny_chk, _nz_chk = _validate_repeat_fcc(n)
-            if nx_chk % 8 == 0 and ny_chk % 14 == 0 and (nx_chk // 8) == (ny_chk // 14) and (nx_chk // 8) >= 2:
-                mx = nx_chk // 8
-                my = ny_chk // 14
     else:
         if len(n_dots_xy) != 2:
             raise ValueError(f"n_dots_xy must be a 2-tuple (mx, my), got {n_dots_xy!r}.")
@@ -2200,39 +1722,7 @@ def build_2d_qdsl_mask(
 
     d_outer_A = 2.0 * (r_core_A + t_shell_A)
     if n is None:
-        if base_diag_2d is not None and geom == "square_2d":
-            n_ep = int(base_diag_2d.n_uc)
-            req_z_A = d_outer_A + buck_A + max(vac_z_A, 3.2)
-            nz_req = max(2, int(math.ceil(req_z_A / a_ref - 1e-12)))
-            nx_ep = mx * n_ep
-            ny_ep = my * n_ep
-            g_xy = math.gcd(nx_ep, ny_ep)
-            divisors_ok = [d_z for d_z in range(nz_req, g_xy + 1) if (g_xy % d_z == 0)]
-            if divisors_ok:
-                nz = divisors_ok[0]
-                nx, ny = nx_ep, ny_ep
-            elif n_dots_xy is None:
-                # Choose minimal supercell tiling k_xy so Px = Py = n_ep * a_ref (preserving
-                # epitaxial bridging) AND nz >= nz_req (preserving requested vacuum_z_nm)
-                # while satisfying primitive-FCC divisibility nz | nx, nz | ny.
-                best_choice: Optional[Tuple[int, int, int]] = None
-                for cand_nz in range(nz_req, nz_req + n_ep + 1):
-                    k_xy = math.lcm(n_ep, cand_nz) // n_ep
-                    vol = (k_xy * n_ep) * (k_xy * n_ep) * cand_nz
-                    if best_choice is None or vol < best_choice[0]:
-                        best_choice = (vol, k_xy, cand_nz)
-                assert best_choice is not None
-                _, k_best, nz = best_choice
-                mx = my = k_best
-                nx = ny = k_best * n_ep
-            else:
-                raise ValueError(
-                    f"Cannot satisfy requested vacuum_z_nm={vacuum_z_nm} (requires nz >= {nz_req}) "
-                    f"with explicit n_dots_xy={(mx, my)} at epitaxial pitch n_uc={n_ep} under "
-                    f"primitive-FCC divisibility (nz must divide nx={nx_ep} and ny={ny_ep})."
-                )
-        else:
-            nx, ny, nz = _auto_2d_qdsl_repeat(geom, hc_mode, (mx, my), d_outer_A, buck_A, vac_z_A, a_ref)
+        nx, ny, nz = _auto_2d_qdsl_repeat(geom, hc_mode, (mx, my), d_outer_A, buck_A, vac_z_A, a_ref)
     else:
         nx, ny, nz = _validate_repeat_fcc(n)
 
@@ -2259,7 +1749,7 @@ def build_2d_qdsl_mask(
                 p0 = (cx_i, cy_i, z_mid)
                 dot_centers_list.append(p0)
                 dot_sublattice.append("A")
-                if r_neck_A > 0.0 or mode != "legacy_cylinder":
+                if r_neck_A > 0.0:
                     neck_segments.append((p0, (cx_i + Px, cy_i, z_mid)))
                     neck_segments.append((p0, (cx_i, cy_i + Py, z_mid)))
     else:
@@ -2279,7 +1769,7 @@ def build_2d_qdsl_mask(
                     p_b1 = (ox + 0.75 * Px, oy + (11.0 / 12.0) * Py, z_b)
                     dot_centers_list.extend([p_a0, p_b0, p_a1, p_b1])
                     dot_sublattice.extend(["A", "B", "A", "B"])
-                    if r_neck_A > 0.0 or mode != "legacy_cylinder":
+                    if r_neck_A > 0.0:
                         neck_segments.extend(
                             [
                                 (p_a0, p_b0),
@@ -2299,7 +1789,7 @@ def build_2d_qdsl_mask(
                     p_b0 = (ox + (2.0 / 3.0) * Px, oy + (2.0 / 3.0) * Py, z_b)
                     dot_centers_list.extend([p_a0, p_b0])
                     dot_sublattice.extend(["A", "B"])
-                    if r_neck_A > 0.0 or mode != "legacy_cylinder":
+                    if r_neck_A > 0.0:
                         neck_segments.extend(
                             [
                                 (p_a0, p_b0),
@@ -2309,205 +1799,17 @@ def build_2d_qdsl_mask(
                         )
 
     dot_centers_A = np.asarray(dot_centers_list, dtype=np.float64)
-    # Precompute neck segment descriptors via PR 2 resolve_epitaxial_qdsl_geometry
-    r_core_nm_2d = 0.5 * float(core_diameter_nm)
-    r_outer_nm_2d = r_core_nm_2d + float(shell_thickness_nm)
-    pitch_fac_2d = float(base_diag_2d.pitch_factor) if base_diag_2d is not None else (
-        math.sqrt(3.0) if geom == "honeycomb_2d" else 1.0
-    )
-    max_gap_2d_nm = (
-        float(base_diag_2d.max_meniscus_gap_nm)
-        if base_diag_2d is not None
-        else float(max_meniscus_gap_uc) * (0.1 * a_ref)
-    )
-
-    neck_desc: list[
-        Tuple[
-            np.ndarray,
-            np.ndarray,
-            float,
-            Optional[EpitaxialNeckDiagnostics],
-            Optional[EpitaxialNeckDiagnostics],
-        ]
-    ] = []
+    # Precompute neck segment descriptors (pm, u, half_len) for fast slice evaluation
+    neck_desc: list[Tuple[np.ndarray, np.ndarray, float]] = []
     neck_lengths_A: list[float] = []
-    bridged_neck_segments: list[Tuple[Tuple[float, float, float], Tuple[float, float, float]]] = []
-    bridged_neck_diagnostics: list[EpitaxialNeckDiagnostics] = []
-    seg_exposed_rods_nm: list[float] = []
-    resolved_seg_diags: list[EpitaxialNeckDiagnostics] = []
-    any_seg_bridged = False
-    any_seg_meniscus = False
-
     for p0_t, p1_t in neck_segments:
         p0 = np.asarray(p0_t, dtype=np.float64)
         p1 = np.asarray(p1_t, dtype=np.float64)
         vec = p1 - p0
         seg_len = float(np.linalg.norm(vec))
-        if seg_len <= 1e-12:
-            continue
-        d_seg_nm = 0.1 * seg_len
-        if mode == "legacy_cylinder":
-            r_neck_out_leg_nm = 0.1 * (r_neck_A + t_shell_A) if r_neck_A > 0.0 else 0.0
-            r_neck_leg_clamped = min(r_neck_out_leg_nm, (1.0 - 1e-6) * r_outer_nm_2d)
-            contact_leg_nm = (
-                2.0 * math.sqrt(max(0.0, r_outer_nm_2d ** 2 - r_neck_leg_clamped ** 2))
-                if r_neck_leg_clamped > 0.0
-                else 2.0 * r_outer_nm_2d
-            )
-            seg_bridged = bool(r_neck_A > 0.0)
-            seg_meniscus = False
-            seg_rod = max(0.0, d_seg_nm - contact_leg_nm) if r_neck_A > 0.0 else 0.0
-            seg_diag: Optional[EpitaxialNeckDiagnostics] = None
-            core_seg_diag: Optional[EpitaxialNeckDiagnostics] = None
-        else:
-            n_seg_uc = max(2, int(round(d_seg_nm / (0.1 * a_ref))))
-            a0_seg_A = 10.0 * d_seg_nm / float(n_seg_uc)
-            gap_uc_seg = max_gap_2d_nm / (0.1 * a0_seg_A)
-            # Resolve pure 1D in-plane bond distance d_seg_nm via PR 2 without fictitious
-            # cubic z-box n_uc inflation or diameter clamping; actual out-of-plane z clearance
-            # is validated below against the true slab thickness Lz = nz * a_ref.
-            raw_seg_diag = resolve_epitaxial_qdsl_geometry(
-                topology="sc_necked",
-                core_diameter_nm=float(core_diameter_nm),
-                shell_thickness_nm=float(shell_thickness_nm),
-                neck_diameter_nm=float(neck_diameter_nm),
-                a0_A=a0_seg_A,
-                n_uc=n_seg_uc,
-                max_n_uc=None,
-                neck_mode=mode,
-                max_meniscus_gap_uc=gap_uc_seg,
-            )
-            seg_diag = replace(
-                raw_seg_diag,
-                topology=geom,
-                a0_A=a_ref,
-                a0_nm=0.1 * a_ref,
-                pitch_factor=pitch_fac_2d,
-                pitch_nm=float(raw_seg_diag.d_nn_nm) * pitch_fac_2d,
-                coordination_number=coord_num,
-                is_2d=True,
-            )
-            # When no toroidal meniscus collar is active (d_neck == 0 or bare intersection already
-            # satisfies the requested waist), reconcile direct dot-dot overlap against the actual
-            # faceted endpoint polyhedra (e.g. diagonal honeycomb cube contacts where d_nn > 2*R_sphere,
-            # or recessed facets where d_nn < 2*R_sphere without polyhedral contact).
-            if not seg_diag.meniscus_active:
-                outer_facet_overlap = _shapes_directly_overlap_A(
-                    shp,
-                    vec,
-                    r_core_A + t_shell_A,
-                    truncation_q=q_val,
-                    facet_orientation=orient,
-                )
-                seg_diag = replace(seg_diag, neck_bridged=bool(outer_facet_overlap))
-
-            if t_shell_A <= 0.0:
-                core_seg_diag = seg_diag
-            else:
-                radial_off_nm = max(0.0, float(seg_diag.r_dot_eff_nm) - r_core_nm_2d)
-                core_neck_d_nm = max(0.0, 2.0 * (float(seg_diag.r_neck_eff_nm) - radial_off_nm))
-                raw_core_diag = resolve_epitaxial_qdsl_geometry(
-                    topology="sc_necked",
-                    core_diameter_nm=float(core_diameter_nm),
-                    shell_thickness_nm=0.0,
-                    neck_diameter_nm=core_neck_d_nm,
-                    a0_A=a0_seg_A,
-                    n_uc=n_seg_uc,
-                    max_n_uc=None,
-                    neck_mode=mode,
-                    max_meniscus_gap_uc=gap_uc_seg,
-                )
-                core_seg_diag = replace(
-                    raw_core_diag,
-                    topology=geom,
-                    a0_A=a_ref,
-                    a0_nm=0.1 * a_ref,
-                    pitch_factor=pitch_fac_2d,
-                    pitch_nm=float(raw_core_diag.d_nn_nm) * pitch_fac_2d,
-                    coordination_number=coord_num,
-                    is_2d=True,
-                )
-                if not seg_diag.meniscus_active:
-                    # Core cannot activate a spherical meniscus collar when the outer shell has none.
-                    core_facet_overlap = _shapes_directly_overlap_A(
-                        shp,
-                        vec,
-                        r_core_A,
-                        truncation_q=q_val,
-                        facet_orientation=orient,
-                    )
-                    core_seg_diag = replace(
-                        core_seg_diag,
-                        neck_bridged=bool(core_facet_overlap),
-                        meniscus_active=False,
-                        meniscus_rho_nm=0.0,
-                        tangency_x_nm=0.0,
-                        tangency_r_nm=0.0,
-                        meniscus_half_span_nm=0.0,
-                    )
-                elif not core_seg_diag.meniscus_active:
-                    core_facet_overlap = _shapes_directly_overlap_A(
-                        shp,
-                        vec,
-                        r_core_A,
-                        truncation_q=q_val,
-                        facet_orientation=orient,
-                    )
-                    core_seg_diag = replace(core_seg_diag, neck_bridged=bool(core_facet_overlap))
-            resolved_seg_diags.append(seg_diag)
-            seg_bridged = bool(seg_diag.neck_bridged)
-            seg_meniscus = bool(seg_diag.meniscus_active)
-            seg_rod = float(seg_diag.exposed_rod_length_nm)
-
-        neck_desc.append((0.5 * (p0 + p1), vec / seg_len, 0.5 * seg_len, seg_diag, core_seg_diag))
-        neck_lengths_A.append(seg_len)
-        seg_exposed_rods_nm.append(seg_rod)
-        if seg_bridged:
-            bridged_neck_segments.append((p0_t, p1_t))
-            if seg_diag is not None:
-                bridged_neck_diagnostics.append(seg_diag)
-            any_seg_bridged = True
-        if seg_meniscus:
-            any_seg_meniscus = True
-
-    epitaxial_diag_2d: Optional[EpitaxialNeckDiagnostics] = None
-    if base_diag_2d is not None:
-        if resolved_seg_diags:
-            rep_diag = min(resolved_seg_diags, key=lambda d_item: d_item.d_nn_nm)
-            derived_rod_nm = max(d_item.exposed_rod_length_nm for d_item in resolved_seg_diags)
-        else:
-            rep_diag = base_diag_2d
-            derived_rod_nm = float(base_diag_2d.exposed_rod_length_nm)
-        epitaxial_diag_2d = EpitaxialNeckDiagnostics(
-            topology=geom,
-            neck_mode=mode,
-            n_uc=min(nx, ny, nz),
-            a0_A=a_ref,
-            a0_nm=0.1 * a_ref,
-            pitch_factor=float(rep_diag.pitch_factor),
-            pitch_nm=float(rep_diag.d_nn_nm) * float(rep_diag.pitch_factor),
-            d_nn_nm=float(rep_diag.d_nn_nm),
-            r_core_eff_nm=float(rep_diag.r_core_eff_nm),
-            shell_thickness_eff_nm=float(rep_diag.shell_thickness_eff_nm),
-            r_dot_eff_nm=float(rep_diag.r_dot_eff_nm),
-            r_neck_eff_nm=float(rep_diag.r_neck_eff_nm),
-            contact_distance_nm=float(rep_diag.contact_distance_nm),
-            surface_gap_nm=float(rep_diag.surface_gap_nm),
-            max_meniscus_gap_nm=float(rep_diag.max_meniscus_gap_nm),
-            meniscus_active=any_seg_meniscus if resolved_seg_diags else False,
-            neck_bridged=any_seg_bridged if resolved_seg_diags else False,
-            meniscus_rho_nm=float(rep_diag.meniscus_rho_nm) if resolved_seg_diags else 0.0,
-            tangency_x_nm=float(rep_diag.tangency_x_nm) if resolved_seg_diags else 0.0,
-            tangency_r_nm=float(rep_diag.tangency_r_nm) if resolved_seg_diags else 0.0,
-            meniscus_half_span_nm=float(rep_diag.meniscus_half_span_nm) if resolved_seg_diags else 0.0,
-            exposed_rod_length_nm=derived_rod_nm,
-            budget_scale_factor=1.0,
-            coordination_number=coord_num,
-            is_2d=True,
-            warnings=rep_diag.warnings,
-        )
-    else:
-        derived_rod_nm = max(seg_exposed_rods_nm) if seg_exposed_rods_nm else 0.0
+        if seg_len > 1e-12:
+            neck_desc.append((0.5 * (p0 + p1), vec / seg_len, 0.5 * seg_len))
+            neck_lengths_A.append(seg_len)
 
     (ax, ay, az), (cx, cy, cz) = _axis_coord_luts_A((nx, ny, nz), a_ref, lat)
     mod_z = 2 * nz
@@ -2516,15 +1818,7 @@ def build_2d_qdsl_mask(
     base_uz = np.mod(two_p0 - p2_col, mod_z)
     chunk_p1 = _choose_chunk_p1(n1, n2, n0)
 
-    def _eval_2d_signed_dist(
-        x_sl: np.ndarray,
-        y_sl: np.ndarray,
-        z_sl: np.ndarray,
-        r_target_nm: float = r_core_nm_2d,
-        *,
-        is_core_eval: bool = True,
-    ) -> np.ndarray:
-        r_dot_call_A = 10.0 * r_target_nm
+    def _eval_2d_signed_dist(x_sl: np.ndarray, y_sl: np.ndarray, z_sl: np.ndarray) -> np.ndarray:
         d_min = np.full(z_sl.shape, np.inf, dtype=np.float64)
         for dc in dot_centers_A:
             dx_k = x_sl - dc[0]
@@ -2532,53 +1826,23 @@ def build_2d_qdsl_mask(
             dy_k = y_sl - dc[1]
             dy_k = dy_k - np.round(dy_k / Ly) * Ly
             dz_k = z_sl - dc[2]  # Non-periodic along z!
-            d_k = _shape_signed_distance_A(
-                shp, dx_k, dy_k, dz_k, r_dot_call_A, truncation_q=q_val, facet_orientation=orient
-            )
+            d_k = _shape_signed_distance_A(shp, dx_k, dy_k, dz_k, r_core_A, truncation_q=q_val)
             d_min = np.minimum(d_min, d_k)
 
-        for pm, u, half_l, seg_diag, core_seg_diag in neck_desc:
-            active_diag = core_seg_diag if is_core_eval else seg_diag
-            if mode == "legacy_cylinder":
-                if r_neck_A <= 0.0:
-                    continue
-            else:
-                # Per Fix Architecture Proposal §2.4: add no bridge term for direct dot-dot
-                # intersection (meniscus_active == False), preserving exact faceted dot unions.
-                if active_diag is None or not active_diag.neck_bridged or not active_diag.meniscus_active:
-                    continue
+        for pm, u, half_l in neck_desc:
             wx = x_sl - pm[0]
             wx = wx - np.round(wx / Lx) * Lx
             wy = y_sl - pm[1]
             wy = wy - np.round(wy / Ly) * Ly
             wz = z_sl - pm[2]  # Non-periodic along z!
-            raw_proj = wx * u[0] + wy * u[1] + wz * u[2]
-            proj = np.clip(raw_proj, -half_l, half_l)
+            proj = np.clip(wx * u[0] + wy * u[1] + wz * u[2], -half_l, half_l)
             tx = wx - proj * u[0]
             ty = wy - proj * u[1]
             tz = wz - proj * u[2]
             if square_neck:
-                r_perp_A = np.maximum(np.maximum(np.abs(tx), np.abs(ty)), np.abs(tz))
+                d_s = np.maximum(np.maximum(np.abs(tx), np.abs(ty)), np.abs(tz)) - r_neck_A
             else:
-                r_perp_A = np.sqrt(tx * tx + ty * ty + tz * tz)
-            if mode == "legacy_cylinder":
-                d_s = r_perp_A - r_neck_A
-            else:
-                assert active_diag is not None
-                u_abs_nm = 0.1 * np.abs(raw_proj)
-                half_d_nm = 0.1 * half_l
-                span_nm = float(active_diag.meniscus_half_span_nm)
-                # Restrict the delegated SDF strictly to the active toroidal meniscus span
-                # |u| <= meniscus_half_span_nm ([x_t, d_nn - x_t]), where r_meniscus(u) >= r_sphere(s)
-                # everywhere so neighboring spherical endpoint volumes never protrude outside faceted dots.
-                d_eval_A = 10.0 * evaluate_epitaxial_bond_sdf_nm(
-                    np.zeros_like(u_abs_nm),
-                    half_d_nm + u_abs_nm,
-                    0.1 * r_perp_A,
-                    r_dot_nm=r_target_nm,
-                    diag=active_diag,
-                )
-                d_s = np.where(u_abs_nm <= span_nm, d_eval_A, np.inf)
+                d_s = np.sqrt(tx * tx + ty * ty + tz * tz) - r_neck_A
             d_min = np.minimum(d_min, d_s)
         return d_min
 
@@ -2593,61 +1857,30 @@ def build_2d_qdsl_mask(
         p1_vec = np.arange(p1_s, p1_e, dtype=np.int32)[:, None, None]
         uz_idx = np.mod(base_uz[None, :, :] - p1_vec, mod_z)
 
-        da = _eval_2d_signed_dist(ax[p1_s:p1_e, None, None], ay[None, :, None], az[uz_idx], r_core_nm_2d)
-        dc = _eval_2d_signed_dist(cx[p1_s:p1_e, None, None], cy[None, :, None], cz[uz_idx], r_core_nm_2d)
-
-        da_out: Optional[np.ndarray] = None
-        dc_out: Optional[np.ndarray] = None
-        if t_shell_A > 0.0 and mode != "legacy_cylinder":
-            da_out = _eval_2d_signed_dist(
-                ax[p1_s:p1_e, None, None],
-                ay[None, :, None],
-                az[uz_idx],
-                r_outer_nm_2d,
-                is_core_eval=False,
-            )
-            dc_out = _eval_2d_signed_dist(
-                cx[p1_s:p1_e, None, None],
-                cy[None, :, None],
-                cz[uz_idx],
-                r_outer_nm_2d,
-                is_core_eval=False,
-            )
+        da = _eval_2d_signed_dist(ax[p1_s:p1_e, None, None], ay[None, :, None], az[uz_idx])
+        dc = _eval_2d_signed_dist(cx[p1_s:p1_e, None, None], cy[None, :, None], cz[uz_idx])
 
         if vacuum_pores:
             an_sl = np.zeros(da.shape, dtype=np.uint8)
             cat_sl = np.zeros(dc.shape, dtype=np.uint8)
-            if t_shell_A > 0.0 and mode != "legacy_cylinder":
-                assert da_out is not None and dc_out is not None
-                an_in_out = da_out <= tol
-                cat_in_out = dc_out <= tol
-                an_in_core = (da <= tol) & an_in_out
-                cat_in_core = (dc <= tol) & cat_in_out
-                an_sl[an_in_core] = SITE_CORE
-                cat_sl[cat_in_core] = SITE_CORE
-                an_sl[an_in_out & (~an_in_core)] = SITE_SHELL
-                cat_sl[cat_in_out & (~cat_in_core)] = SITE_SHELL
-            else:
-                an_sl[da <= tol] = SITE_CORE
-                cat_sl[dc <= tol] = SITE_CORE
-                if t_shell_A > 0.0:
-                    an_sl[(da > tol) & (da <= t_shell_A + tol)] = SITE_SHELL
-                    cat_sl[(dc > tol) & (dc <= t_shell_A + tol)] = SITE_SHELL
+            an_sl[da <= tol] = SITE_CORE
+            cat_sl[dc <= tol] = SITE_CORE
+            if t_shell_A > 0.0:
+                an_sl[(da > tol) & (da <= t_shell_A + tol)] = SITE_SHELL
+                cat_sl[(dc > tol) & (dc <= t_shell_A + tol)] = SITE_SHELL
         else:
             # Even if vacuum_pores=False in-plane, preserve vacuum slab along z outside slab thickness
             z_half_slab = r_core_A + t_shell_A + 0.5 * buck_A + tol
             an_in_z = np.abs(az[uz_idx] - z_mid) <= z_half_slab
             cat_in_z = np.abs(cz[uz_idx] - z_mid) <= z_half_slab
-            an_core_cond = (da <= tol) if da_out is None else ((da <= tol) & (da_out <= tol))
-            cat_core_cond = (dc <= tol) if dc_out is None else ((dc <= tol) & (dc_out <= tol))
             an_sl = np.where(
                 an_in_z,
-                np.where(an_core_cond, np.uint8(SITE_CORE), np.uint8(SITE_SHELL)),
+                np.where(da <= tol, np.uint8(SITE_CORE), np.uint8(SITE_SHELL)),
                 np.uint8(SITE_VACUUM),
             )
             cat_sl = np.where(
                 cat_in_z,
-                np.where(cat_core_cond, np.uint8(SITE_CORE), np.uint8(SITE_SHELL)),
+                np.where(dc <= tol, np.uint8(SITE_CORE), np.uint8(SITE_SHELL)),
                 np.uint8(SITE_VACUUM),
             )
 
@@ -2670,144 +1903,23 @@ def build_2d_qdsl_mask(
     )
     total_act, counts = _summarize_counts(anion_codes, cation_codes, n_prim)
 
-    # Measure exact active z-bounds and reconcile finalized discrete throat occupancy (slice-by-slice)
+    # Measure exact active z-bounds and verify z-vacuum slab isolation (slice-by-slice)
     z_min_act = math.inf
     z_max_act = -math.inf
-    r_dot_outer_chk_A = r_core_A + t_shell_A
-    seg_discrete_hits = [False] * len(neck_desc)
-    check_bridged_segs = [
-        idx_s
-        for idx_s, (_pm_s, _u_s, _hl_s, s_diag, _c_diag) in enumerate(neck_desc)
-        if mode != "legacy_cylinder" and s_diag is not None and s_diag.neck_bridged
-    ]
     for p1_s in range(0, n1, chunk_p1):
         p1_e = min(n1, p1_s + chunk_p1)
         p1_vec = np.arange(p1_s, p1_e, dtype=np.int32)[:, None, None]
         uz_idx = np.mod(base_uz[None, :, :] - p1_vec, mod_z)
         an_sl = _unpack_2bit_p1_range(anion_codes, grid_shape, p1_s, p1_e)
         cat_sl = _unpack_2bit_p1_range(cation_codes, grid_shape, p1_s, p1_e)
-        an_act = an_sl != SITE_VACUUM
-        cat_act = cat_sl != SITE_VACUUM
-        if np.any(an_act):
-            za_act = az[uz_idx][an_act]
+        if np.any(an_sl != SITE_VACUUM):
+            za_act = az[uz_idx][an_sl != SITE_VACUUM]
             z_min_act = min(z_min_act, float(np.min(za_act)))
             z_max_act = max(z_max_act, float(np.max(za_act)))
-        if np.any(cat_act):
-            zc_act = cz[uz_idx][cat_act]
+        if np.any(cat_sl != SITE_VACUUM):
+            zc_act = cz[uz_idx][cat_sl != SITE_VACUUM]
             z_min_act = min(z_min_act, float(np.min(zc_act)))
             z_max_act = max(z_max_act, float(np.max(zc_act)))
-        if check_bridged_segs and (np.any(an_act) or np.any(cat_act)):
-            ax_s = ax[p1_s:p1_e, None, None]
-            ay_s = ay[None, :, None]
-            az_s = az[uz_idx]
-            cx_s = cx[p1_s:p1_e, None, None]
-            cy_s = cy[None, :, None]
-            cz_s = cz[uz_idx]
-            for idx_s in check_bridged_segs:
-                if seg_discrete_hits[idx_s]:
-                    continue
-                pm_s, u_s, hl_s, sd_s, _cd_s = neck_desc[idx_s]
-                assert sd_s is not None
-                for x_g, y_g, z_g, act_g in (
-                    (ax_s, ay_s, az_s, an_act),
-                    (cx_s, cy_s, cz_s, cat_act),
-                ):
-                    if not np.any(act_g):
-                        continue
-                    wx_s = (x_g - pm_s[0]) - np.round((x_g - pm_s[0]) / Lx) * Lx
-                    wy_s = (y_g - pm_s[1]) - np.round((y_g - pm_s[1]) / Ly) * Ly
-                    wz_s = z_g - pm_s[2]
-                    d0_s = _shape_signed_distance_A(
-                        shp,
-                        wx_s + hl_s * u_s[0],
-                        wy_s + hl_s * u_s[1],
-                        wz_s + hl_s * u_s[2],
-                        r_dot_outer_chk_A,
-                        truncation_q=q_val,
-                        facet_orientation=orient,
-                    )
-                    d1_s = _shape_signed_distance_A(
-                        shp,
-                        wx_s - hl_s * u_s[0],
-                        wy_s - hl_s * u_s[1],
-                        wz_s - hl_s * u_s[2],
-                        r_dot_outer_chk_A,
-                        truncation_q=q_val,
-                        facet_orientation=orient,
-                    )
-                    in_lens_s = (d0_s <= GEOMETRY_TOL_A) & (d1_s <= GEOMETRY_TOL_A)
-                    if sd_s.meniscus_active:
-                        raw_proj_s = wx_s * u_s[0] + wy_s * u_s[1] + wz_s * u_s[2]
-                        proj_s = np.clip(raw_proj_s, -hl_s, hl_s)
-                        tx_s = wx_s - proj_s * u_s[0]
-                        ty_s = wy_s - proj_s * u_s[1]
-                        tz_s = wz_s - proj_s * u_s[2]
-                        if square_neck:
-                            r_p_s = np.maximum(np.maximum(np.abs(tx_s), np.abs(ty_s)), np.abs(tz_s))
-                        else:
-                            r_p_s = np.sqrt(tx_s * tx_s + ty_s * ty_s + tz_s * tz_s)
-                        r_neck_seg_s = 10.0 * float(sd_s.r_neck_eff_nm) + GEOMETRY_TOL_A
-                        r_thr_s = max(r_neck_seg_s, 10.0 * float(sd_s.tangency_r_nm) + GEOMETRY_TOL_A)
-                        u_abs_nm_s = 0.1 * np.abs(raw_proj_s)
-                        half_d_nm_s = 0.1 * hl_s
-                        in_seg_sdf_s = (
-                            evaluate_epitaxial_bond_sdf_nm(
-                                np.zeros_like(u_abs_nm_s),
-                                half_d_nm_s + u_abs_nm_s,
-                                0.1 * r_p_s,
-                                r_dot_nm=float(sd_s.r_dot_eff_nm),
-                                diag=sd_s,
-                            )
-                            <= 0.1 * GEOMETRY_TOL_A
-                        )
-                        within_span_s = u_abs_nm_s <= (
-                            float(sd_s.meniscus_half_span_nm) + 0.1 * GEOMETRY_TOL_A
-                        )
-                        seg_hit_s = (in_seg_sdf_s & within_span_s & (r_p_s <= r_thr_s)) | in_lens_s
-                    else:
-                        seg_hit_s = in_lens_s
-                    if np.any(act_g & seg_hit_s):
-                        seg_discrete_hits[idx_s] = True
-                        break
-
-    if check_bridged_segs:
-        # Ensure all epitaxial segments (both direct-overlap and active-meniscus) report
-        # neck_bridged=True iff >= 1 finalized active lattice site occupies their discrete throat,
-        # keeping diagnostics and region_mask('bridged_neck') / region_mask('neck') 100% consistent.
-        valid_seg_pairs = [(p0_t, p1_t) for p0_t, p1_t in neck_segments if float(np.linalg.norm(np.asarray(p1_t) - np.asarray(p0_t))) > 1e-12]
-        bridged_neck_segments = []
-        bridged_neck_diagnostics = []
-        resolved_seg_diags = []
-        any_seg_bridged = False
-        any_seg_meniscus = False
-        for idx_s, (pm_s, u_s, hl_s, s_diag, c_diag) in enumerate(neck_desc):
-            assert s_diag is not None
-            if s_diag.neck_bridged and not seg_discrete_hits[idx_s]:
-                s_diag = replace(s_diag, neck_bridged=False, meniscus_active=False)
-                neck_desc[idx_s] = (pm_s, u_s, hl_s, s_diag, c_diag)
-            resolved_seg_diags.append(s_diag)
-            if s_diag.neck_bridged:
-                bridged_neck_segments.append(valid_seg_pairs[idx_s])
-                bridged_neck_diagnostics.append(s_diag)
-                any_seg_bridged = True
-            if s_diag.meniscus_active:
-                any_seg_meniscus = True
-        if epitaxial_diag_2d is not None:
-            bridged_candidates = [d_it for d_it in resolved_seg_diags if d_it.neck_bridged]
-            rep_d2 = (
-                min(bridged_candidates, key=lambda d_it: d_it.d_nn_nm)
-                if bridged_candidates
-                else min(resolved_seg_diags, key=lambda d_it: d_it.d_nn_nm)
-            )
-            epitaxial_diag_2d = replace(
-                epitaxial_diag_2d,
-                d_nn_nm=float(rep_d2.d_nn_nm),
-                pitch_nm=float(rep_d2.d_nn_nm) * float(rep_d2.pitch_factor),
-                contact_distance_nm=float(rep_d2.contact_distance_nm),
-                surface_gap_nm=float(rep_d2.surface_gap_nm),
-                meniscus_active=any_seg_meniscus,
-                neck_bridged=any_seg_bridged,
-            )
 
     if math.isfinite(z_min_act) and math.isfinite(z_max_act):
         vac_slab_z_A = max(0.0, Lz - (z_max_act - z_min_act))
@@ -2820,16 +1932,6 @@ def build_2d_qdsl_mask(
         z_bounds_active_A = None
         has_z_vacuum_slab = True
 
-    z_clear_each_nm = 0.5 * (0.1 * Lz - 0.1 * (d_outer_A + buck_A))
-    z_clearance_ok = bool(has_z_vacuum_slab and (z_clear_each_nm >= 0.15 - 1e-12))
-    if mode != "legacy_cylinder" and not z_clearance_ok:
-        raise ValueError(
-            f"2D epitaxial QDSL slab (Lz={0.1 * Lz:.4f} nm, repeat={(nx, ny, nz)}) violates "
-            f"out-of-plane z-vacuum isolation (z_clearance_each_side={z_clear_each_nm:.4f} nm, "
-            f"vac_slab_z={vac_slab_z_A:.4f} A, has_z_vacuum_slab={has_z_vacuum_slab})."
-        )
-
-    mask_sha_2d = hashlib.sha256(anion_codes.tobytes() + cation_codes.tobytes()).hexdigest()
     return QDMaskResult(
         repeat=(nx, ny, nz),
         grid_shape=grid_shape,
@@ -2844,17 +1946,6 @@ def build_2d_qdsl_mask(
         geometry_kind="qdsl",
         metadata={
             "qdsl_geometry": geom,
-            "neck_mode": mode,
-            "neck_mode_version": "neck_mode.v2",
-            "facet_orientation": orient,
-            "crystal_to_slab_rotation": tuple(tuple(float(v) for v in row) for row in crystal_to_slab_rotation_matrix(orient)),
-            "mask_sha256": mask_sha_2d,
-            "exposed_rod_length_nm": float(derived_rod_nm),
-            "neck_bridged": bool(any_seg_bridged),
-            "meniscus_active": bool(any_seg_meniscus),
-            "epitaxial_diagnostics": epitaxial_diag_2d,
-            "bridged_neck_segments_A": tuple(bridged_neck_segments),
-            "bridged_neck_diagnostics": tuple(bridged_neck_diagnostics),
             "is_2d_slab": True,
             "honeycomb_cell": hc_mode if geom == "honeycomb_2d" else None,
             "n_dots_xy": (mx, my),
@@ -2882,8 +1973,6 @@ def build_2d_qdsl_mask(
             "z_bounds_active_A": z_bounds_active_A,
             "vacuum_slab_z_A": vac_slab_z_A,
             "has_z_vacuum_slab": has_z_vacuum_slab,
-            "z_clearance_each_side_nm": z_clear_each_nm,
-            "z_clearance_ok": z_clearance_ok,
         },
     )
 
@@ -2930,10 +2019,6 @@ class PerovskiteMaskResult:
     @property
     def mask_nbytes(self) -> int:
         return int(self.site_bits.nbytes)
-
-    @property
-    def mask_sha256(self) -> str:
-        return hashlib.sha256(self.site_bits.tobytes()).hexdigest()
 
     @property
     def has_vacuum(self) -> bool:
@@ -3349,77 +2434,6 @@ def build_perovskite_superlattice_mask(
     )
 
 
-def commensurate_honeycomb_repeat(
-    n_tiles_xy: Tuple[int, int] = (3, 3),
-    *,
-    nz: int = 6,
-    base_tile_xy: Tuple[int, int] = (8, 14),
-) -> Tuple[int, int, int]:
-    """Return primitive-FCC-commensurate orthorhombic honeycomb repeat ``(nx, ny, nz)``.
-
-    The default ``(3, 3)`` tiling of ``(8, 14)`` cells with ``nz = 6`` yields the
-    canonical ``(24, 42, 6)`` supercell (aspect ratio ``42/24 = 7/4 = 1.75 ~ sqrt(3)``,
-    satisfying ``nz | nx`` and ``nz | ny``).
-    """
-    if len(n_tiles_xy) != 2 or int(n_tiles_xy[0]) < 1 or int(n_tiles_xy[1]) < 1:
-        raise ValueError(f"n_tiles_xy must be positive (mx, my), got {n_tiles_xy!r}.")
-    nz_i = int(nz)
-    if nz_i < 2:
-        raise ValueError(f"nz must be >= 2, got {nz!r}.")
-    bx, by = int(base_tile_xy[0]), int(base_tile_xy[1])
-    nx = int(n_tiles_xy[0]) * bx
-    ny = int(n_tiles_xy[1]) * by
-    return _validate_repeat_fcc((nx, ny, nz_i))
-
-
-def build_commensurate_honeycomb_qdsl_mask(
-    *,
-    n: Sequence[int] = (24, 42, 6),
-    n_dots_xy: Tuple[int, int] = (3, 3),
-    core_diameter_nm: float = 2.8,
-    shell_thickness_nm: float = 0.0,
-    neck_diameter_nm: float = 1.2,
-    neck_mode: str = "epitaxial_contact",
-    max_meniscus_gap_uc: float = 1.0,
-    dot_shape: str = "truncated_cube",
-    truncation_q: float = 0.45,
-    facet_orientation: str = "<111>",
-    buckling_nm: float = 0.0,
-    vacuum_z_nm: float = 0.8,
-    vacuum_pores: bool = True,
-    a_ref_A: float = 6.124,
-    lattice: str = "rocksalt",
-    mark_surface_sites: bool = True,
-    min_coordination: int = 1,
-    interdiffusion_nm: float = 0.0,
-    seed: int = 0,
-) -> QDMaskResult:
-    """Build a commensurate ``24x42x6`` / ``<111>``-oriented 2D honeycomb QDSL slab mask."""
-    return build_2d_qdsl_mask(
-        geometry="honeycomb_2d",
-        n=n,
-        n_dots_xy=n_dots_xy,
-        core_diameter_nm=core_diameter_nm,
-        shell_thickness_nm=shell_thickness_nm,
-        neck_diameter_nm=neck_diameter_nm,
-        neck_mode=neck_mode,
-        max_meniscus_gap_uc=max_meniscus_gap_uc,
-        dot_shape=dot_shape,
-        truncation_q=truncation_q,
-        facet_orientation=facet_orientation,
-        buckling_nm=buckling_nm,
-        honeycomb_cell="orthorhombic_4dot",
-        vacuum_z_nm=vacuum_z_nm,
-        vacuum_pores=vacuum_pores,
-        a_ref_A=a_ref_A,
-        lattice=lattice,
-        mark_surface_sites=mark_surface_sites,
-        min_coordination=min_coordination,
-        interdiffusion_nm=interdiffusion_nm,
-        seed=seed,
-    )
-
-
 __all__ = [
     "SITE_VACUUM",
     "SITE_CORE",
@@ -3427,18 +2441,14 @@ __all__ = [
     "SITE_SURFACE",
     "SUPPORTED_LATTICES",
     "SUPPORTED_QD_SHAPES",
-    "SUPPORTED_FACET_ORIENTATIONS",
     "SUPPORTED_PEROVSKITE_TERMINATIONS",
     "QDMaskResult",
     "PerovskiteMaskResult",
-    "crystal_to_slab_rotation_matrix",
-    "commensurate_honeycomb_repeat",
     "atom_positions_slice_A",
     "atom_positions_A",
     "build_single_qd_mask",
     "build_qdsl_mask",
     "build_2d_qdsl_mask",
-    "build_commensurate_honeycomb_qdsl_mask",
     "build_disordered_cqd_supercrystal_mask",
     "build_perovskite_nanocube_mask",
     "build_perovskite_superlattice_mask",

@@ -1,0 +1,148 @@
+% =========================================================================
+% kane3d v2.1.0 (Revised) - SciPost Physics Codebases Userguide
+% Benefit-first opening, simulated QDSL structure scheme, and direct method comparisons
+% =========================================================================
+
+\documentclass{SciPost}
+
+\binoppenalty=10000
+\relpenalty=10000
+
+\hypersetup{
+    colorlinks,
+    linkcolor={red!50!black},
+    citecolor={blue!50!black},
+    urlcolor={blue!80!black}
+}
+
+\IfFileExists{mathdesign.sty}{%
+  \usepackage[bitstream-charter]{mathdesign}
+  \DeclareSymbolFont{usualmathcal}{OMS}{cmsy}{m}{n}
+  \DeclareSymbolFontAlphabet{\mathcal}{usualmathcal}
+}{%
+  \usepackage{charter}
+  \usepackage{amssymb}
+}
+\urlstyle{same}
+
+\usepackage{amsmath}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{microtype}
+\IfFileExists{v23_metrics_macros.tex}{\input{v23_metrics_macros.tex}}{}
+\IfFileExists{neoai_discovery_macros.tex}{\input{neoai_discovery_macros.tex}}{}
+
+\definecolor{codebg}{RGB}{247,249,252}
+\definecolor{codeframe}{RGB}{208,218,229}
+\definecolor{codekw}{RGB}{0,90,156}
+\definecolor{codestr}{RGB}{163,21,21}
+\definecolor{codecmt}{RGB}{90,105,120}
+
+\lstset{
+    basicstyle=\ttfamily\footnotesize,
+    backgroundcolor=\color{codebg},
+    frame=single,
+    rulecolor=\color{codeframe},
+    frameround=tttt,
+    breaklines=true,
+    breakatwhitespace=true,
+    columns=fullflexible,
+    keepspaces=true,
+    showstringspaces=false,
+    keywordstyle=\color{codekw}\bfseries,
+    stringstyle=\color{codestr},
+    commentstyle=\color{codecmt}\itshape,
+    xleftmargin=4pt,
+    xrightmargin=4pt,
+    aboveskip=6pt,
+    belowskip=6pt,
+}
+
+\fancypagestyle{SPstyle}{
+\fancyhf{}
+\lhead{\colorbox{scipostblue}{\bf \color{white} ~SciPost Physics Codebases }}
+\rhead{{\bf \color{scipostdeepblue} ~Userguide Submission }}
+\renewcommand{\headrulewidth}{1pt}
+\fancyfoot[C]{\textbf{\thepage}}
+}
+
+\begin{document}
+
+\pagestyle{SPstyle}
+
+\begin{center}{\Large \textbf{\color{scipostdeepblue}{
+\texttt{kane3d} v2.4.0: Single-GPU Cubic-Stencil Quantum-Dot Superlattice Tight-Binding, Plane-Wave 3D 8-Band Kane $\mathbf{k}\cdot\mathbf{p}$, Multi-Physics Transport/Optics, and Zero-Fit Quantum Anomaly Discovery\\
+}}}\end{center}
+
+\begin{center}\textbf{
+Tianle Guo\textsuperscript{1$\star$}
+}\end{center}
+
+\begin{center}
+{\bf 1} Independent Research Group, Infrared Semiconductor Nanostructures
+\\[\baselineskip]
+$\star$ \href{https://github.com/taylorguo23/kane3d}{\small https://github.com/taylorguo23/kane3d}
+\end{center}
+
+\section*{\color{scipostdeepblue}{Abstract}}
+\textbf{\boldmath{%
+Simulating coupled colloidal quantum-dot superlattices (QDSLs) and narrow-gap 3D heterostructures across $10^7$ to $1.34\times 10^8$ active atoms on unstructured meshes typically requires $406$--$604\,\mathrm{GiB}$ of explicit sparse-matrix memory on distributed MPI clusters, while unregularized collocated 3D finite-difference $\mathbf{k}\cdot\mathbf{p}$ grids introduce Nyquist fermion-doubling states.
+By specializing atomistic tight-binding to commensurate cubic Bravais grids (zincblende, rocksalt, and cubic $Pm\bar{3}m$ halide perovskites) with quantized radial \texttt{int8} Lam\'e--Eshelby strain rather than general non-affine coordinates, \texttt{kane3d} v2.4.0 executes $10^7$ to $1.34\times 10^8$ active-atom spectral calculations and $10{,}164$-dot downfolded device electrostatics on a single workstation or cloud GPU ($14.6$--$39.5\,\mathrm{GiB}$ VRAM) in an MIT-licensed Python, JAX, and CuPy codebase.
+For close-packed 3D QDSLs ($60\%$--$100\%$ crystal occupation, $0\%$--$40\%$ interstitial ligand/pore sites encoded as \texttt{00}), zero-CSR 1-bit and 2-bit crystal stencils replace $406$--$604\,\mathrm{GiB}$ CSR matrices with $8$--$32\,\mathrm{MiB}$ masks ($72{,}960\times$--$243{,}158\times$ operator compression at $<3.7\times 10^{-16}$ CSR parity, fitting $1.34\times 10^8$ sites in $20.60\,\mathrm{GiB}$), while $B=4$ ($4^3$) block-sparse void skipping specifically accelerates isolated QDs, 2D QDSL slabs, and dilute ($\approx 15\%$ occupied) porous networks whose $>4a_0$ voids save $62.2\%$--$62.6\%$ of state-vector VRAM ($2.11\times$--$2.59\times$ step speedup, $4.01\times 10^7$ active crystal atoms / $2.62\times 10^8$ box-equivalent atoms across $8{,}000$ QDs in $15.31\,\mathrm{GiB}$).
+For 3D continuum modeling, spherical plane-wave Burt--Foreman 8-band Kane operators avoid fermion doubling without Wilson-mass shifts, with matrix-free 3D-FFT (\texttt{MF-FFT c128}) reaching cutoff $M=8$ ($\dim=16{,}872$, $1.50\,\mathrm{GiB}$ vs.\ $4.24\,\mathrm{GiB}$ for one dense matrix, $8.17\times 10^{-10}\,\mathrm{eV}$ residual, $0.0004\%$ outer-shell weight).
+Across 19 DOI-verified cards (including zero-overhead two-anion \texttt{CdSe/\allowbreak ZnS} and $46{,}656$-nanocube $Pm\bar{3}m$ $\mathrm{CsPbBr_3}$ at $3.93\times 10^7$ active $\mathrm{BX_3}$ atoms in $29.14\,\mathrm{GiB}$), stoichiometric GPU \texttt{ChebFD} resolves deterministic interior trap eigenstates up to $1.68\times 10^7$ active atoms ($33.50\,\mathrm{GiB}$, $3.15\times 10^{-7}\,\mathrm{eV}$ residual), core-projected LDOS removes $2.33\times$ barrier-DOS gap dilution ($0.452\to 0.358\,\mathrm{eV}$ at $10\%$ polydispersity), window-converged 4-vector single-particle Kubo optics enforces $W(t_{\max})\le 10^{-3}$, deflated \texttt{Hutch++} with an automated flat-band Hutchinson fallback evaluates Kubo--Bastin DC transport, and overlapping Wannier-patch Schur downfolding ($0.0\%$ cut bonds, $0.248\,\mathrm{meV}$ 256-atom dimer MAE) with quaternion \texttt{LoRA}/\texttt{MoE} compresses $10{,}000$-dot arrays ($3.35\times 10^7$ physical atoms at $R=3\,\mathrm{nm}$) to $D_{\mathrm{eff}}=40{,}000$ for 3D FFT Poisson--Schr\"odinger electrostatics ($10{,}164$ gated QDs), validated end-to-end across dense gated HgTe QDSL FETs, temperature-dependent rocksalt PbS superlattice crossovers, and collective superfluorescence and superabsorption in cubic $Pm\bar{3}m$ $\mathrm{CsPbBr_3}$ nanocube superlattices.
+Finally, \texttt{kane3d.\allowbreak discovery} adds a zero-fit quantum-versus-classical mesoscopic discovery and falsification engine: across \dNeoNDeepRounds{} GPU rounds (\dNeoTotalSchurEvals{} full-Schur evaluations, \dNeoTotalGpuTailCols{} rare-tail columns with 16-level Crank--Nicolson adaptive multilevel splitting, unitarity $\le \dNeoMaxUnitarityRes$, and \texttt{complex128} drift $\le \dNeoMaxCOneTwoEightDrift$), it distills macro-free bare-primitive minimum-description-length (MDL) scaling laws ($R^2 = \dNeoAFourOodRTwo$--$\dNeoATwoOodRTwo$ on blind $L_z=20$ holdouts and $\dNeoSlabAOneFourErrPct\%$ zero-shot error on $256$-dot 3D HgTe slabs), certifies worst-case dirty-film separability up to $\dNeoATwoPathBSigma\sigma_{\mathrm{meas}}$, and resolves mesoscopic dynamical regimes spanning SWIR HgTe solid-state multiple exciton generation ($\dNeoQTwoPeakIqePct\%$ peak IQE), folded GHz superlattice phonons, neck-ligand $1/f^{\dNeoQSevenBroadAlpha}$ noise, and reversible ferroelectric domain-wall exciton conveyors ($v_c = \dNeoQTenVCritNmPs\,\mathrm{nm/ps}$).
+}}
+
+\vspace{\baselineskip}
+
+\noindent\textcolor{white!90!black}{%
+\fbox{\parbox{0.975\linewidth}{%
+\textcolor{white!40!black}{\begin{tabular}{@{}lr@{}}%
+  \begin{minipage}{0.60\linewidth}%
+    {\small Copyright attribution to authors. \newline
+    This work is a submission to SciPost Physics Codebases. \newline
+    License information to appear upon publication. \newline
+    Publication information to appear upon publication.}
+  \end{minipage} & \begin{minipage}{0.36\linewidth}%
+    {\small Received Date \newline Accepted Date \newline Published Date}%
+  \end{minipage}
+\end{tabular}}
+}}
+}
+
+\linenumbers
+
+\vspace{10pt}
+\noindent\rule{\textwidth}{1pt}
+\tableofcontents
+\noindent\rule{\textwidth}{1pt}
+\vspace{10pt}
+
+\input{sec1_intro}
+\input{sec2_architecture}
+\input{sec3_pw_kane8}
+\input{sec4_gpu_tb}
+\input{sec5_benchmarks}
+\input{sec6_tutorials}
+\input{sec7_conclusion}
+
+\section*{Acknowledgements}
+The author thanks the developers of the open-source NumPy, SciPy, JAX, CuPy, \texttt{kdotpy}, \texttt{nextnano}, \texttt{Kwant}, \texttt{pybinding}, \texttt{KITE}, \texttt{TBPLaS}, \texttt{GPUQT}, \texttt{NEMO 3-D}, \texttt{NEMO5}, \texttt{OMEN}, and \texttt{PESCAN} ecosystems whose numerical standards and published benchmarks informed the design and verification of \texttt{kane3d}.
+
+\paragraph{Code and data availability}
+The complete source code, automated test suite (605 tests across 34 modules), strict MkDocs API documentation, Dockerfile, v2.1/v2.3/v2.4 benchmark and discovery scripts, archived SHA-256-verified JSON/NPZ artifacts, and one-command reproducibility drivers for \texttt{kane3d} v2.4.0 are publicly available under the MIT license at \url{https://github.com/taylorguo23/kane3d} with release metadata (\texttt{CITATION.\allowbreak cff} and \texttt{.\allowbreak zenodo.\allowbreak json}) prepared for permanent Zenodo archival.
+
+\paragraph{Author contributions}
+T.~G.\ conceived the software architecture, implemented the continuum and GPU atomistic tight-binding engines, executed the verification and benchmark suites, and wrote the Userguide.
+
+\paragraph{Funding information}
+This work was developed without external commercial sponsorship. All GPU scaling benchmarks were executed on standard cloud single-GPU instances (NVIDIA A100-SXM4-40GB, L4, and Tesla T4) to guarantee community reproducibility on accessible hardware.
+
+\IfFileExists{tocbibind.sty}{}{\addcontentsline{toc}{section}{References}}
+\bibliography{references}
+
+\end{document}

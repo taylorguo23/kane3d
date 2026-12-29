@@ -394,7 +394,6 @@ def compute_optical_absorption(
     refractive_index: float = 3.5,
     lineshape: str = "gaussian",
     transition_threshold: float = 1e-10,
-    degeneracy_tol_eV: float = 1e-7,
 ) -> Dict[str, Any]:
     """Compute dipole oscillator strengths, Kubo-Greenwood optical conductivity
     ``Re sigma(omega)``, optical absorption ``alpha(omega)``, and dipole-allowed
@@ -520,9 +519,6 @@ def compute_optical_absorption(
     jdos = np.zeros_like(omega, dtype=np.float64)
     transitions: List[Dict[str, Any]] = []
 
-    from kane3d.hamiltonians.layer0_symmetry import group_degenerate_multiplets
-
-    deg_tol = max(0.0, float(degeneracy_tol_eV))
     prefactor = SIGMA_PREFACTOR_S_M / float(cell_volume_nm3)
 
     for ki in range(n_k):
@@ -545,17 +541,8 @@ def compute_optical_absorption(
         de_mat = ek[None, :] - ek[:, None]   # (n_bands, n_bands)
         df_mat = fk[:, None] - fk[None, :]   # (n_bands, n_bands)
 
-        if include_intraband:
-            groups_k = group_degenerate_multiplets(ek, tol_eV=deg_tol)
-            same_multiplet = np.zeros((n_bands, n_bands), dtype=bool)
-            for g in groups_k:
-                g_idx = list(g)
-                same_multiplet[np.ix_(g_idx, g_idx)] = True
-            # Active interband transitions exclude intraband degenerate-multiplet pairs to avoid double counting
-            active = (~same_multiplet) & (de_mat > 1e-12) & (df_mat > 1e-12)
-        else:
-            groups_k = []
-            active = (de_mat > 1e-12) & (df_mat > 1e-12)
+        # Active absorption transitions: E_m > E_n and f_n > f_m
+        active = (de_mat > 1e-12) & (df_mat > 1e-12)
         n_idx, m_idx = np.nonzero(active)
         if n_idx.size > 0:
             de_act = de_mat[n_idx, m_idx]
@@ -593,15 +580,10 @@ def compute_optical_absorption(
                     )
 
         if include_intraband:
-            # Gauge-invariant Drude intraband Lorentzian response summed over full degenerate multiplets
-            # Tr(P_g (e_hat . v) P_g (e_hat . v)) = sum_{a in g, b in g} |<a | e_hat . v | b>|^2
+            # Drude intraband (n == m) Lorentzian response
             w_fs = _minus_df_de(ek, fermi_eV, temperature_K, broadening_eV)
-            drude_weight = 0.0
-            for g in groups_k:
-                g_idx = list(g)
-                w_g = float(np.mean(w_fs[g_idx]))
-                osc_g_trace = float(np.sum(osc_k[np.ix_(g_idx, g_idx)]))
-                drude_weight += w_g * osc_g_trace
+            diag_osc = np.diag(osc_k)
+            drude_weight = float(np.sum(w_fs * diag_osc))
             if drude_weight > 0.0:
                 lorentz = (broadening_eV / math.pi) / (omega**2 + broadening_eV**2)
                 sigma_intra += wk[ki] * prefactor * drude_weight * lorentz
@@ -611,39 +593,6 @@ def compute_optical_absorption(
 
     # Sort dipole-allowed transition table by ascending transition energy, then strength desc
     transitions.sort(key=lambda row: (row["transition_eV"], -row["oscillator_strength"]))
-
-    # Gauge-invariant multiplet-summed oscillator strength table across degenerate Kramers/valley groups
-    multiplet_transitions: List[Dict[str, Any]] = []
-    for ki in range(n_k):
-        ek = e_arr[ki]
-        fk = _fermi_dirac(ek, fermi_eV, temperature_K)
-        osc_k = osc[ki]
-        groups = group_degenerate_multiplets(ek, tol_eV=deg_tol)
-        g_E = [float(np.mean(ek[list(g)])) for g in groups]
-        g_f = [float(np.mean(fk[list(g)])) for g in groups]
-        for ia, ga in enumerate(groups):
-            for ib, gb in enumerate(groups):
-                dE_g = g_E[ib] - g_E[ia]
-                df_g = g_f[ia] - g_f[ib]
-                if dE_g > max(1e-12, deg_tol) and df_g > 1e-12:
-                    s_sum = float(np.sum(osc_k[np.ix_(list(ga), list(gb))]))
-                    if s_sum >= transition_threshold:
-                        multiplet_transitions.append(
-                            {
-                                "k_index": int(ki),
-                                "initial_multiplet": tuple(int(x) for x in ga),
-                                "final_multiplet": tuple(int(x) for x in gb),
-                                "e_initial_eV": g_E[ia],
-                                "e_final_eV": g_E[ib],
-                                "transition_eV": dE_g,
-                                "occupation_diff": df_g,
-                                "summed_oscillator_strength": s_sum,
-                                "f_osc_weight": float(df_g * s_sum / dE_g),
-                            }
-                        )
-    multiplet_transitions.sort(
-        key=lambda row: (row["transition_eV"], -row["summed_oscillator_strength"])
-    )
 
     return {
         "photon_eV": omega,
@@ -655,7 +604,6 @@ def compute_optical_absorption(
         "oscillator_strength": osc[0] if single_k else osc,
         "dipole_matrix": dipole[0] if single_k else dipole,
         "transitions": transitions,
-        "multiplet_transitions": multiplet_transitions,
         "polarization": e_hat,
     }
 

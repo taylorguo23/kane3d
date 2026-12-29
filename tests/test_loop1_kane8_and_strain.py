@@ -5,9 +5,6 @@ from __future__ import annotations
 
 from dataclasses import replace
 import math
-import os
-import sys
-from pathlib import Path
 
 import numpy as np
 import pytest
@@ -36,22 +33,13 @@ from kane3d.solvers.pw_solvers import (
     solve_pw_mffft_k,
 )
 
-LEGACY_SRC = Path(os.environ.get("KANE3D_LEGACY_TB_GUI_DIR", "/nonexistent/kane3d_legacy_tb_gui"))
-
-
 # ---------------------------------------------------------------------------
 # 1. Exact Novik bulk Hamiltonian parity vs legacy tb_kane8 (<1e-14 eV)
 # ---------------------------------------------------------------------------
 
 
 @pytest.mark.loop1
-def test_bulk_kane8_parity_vs_tb_kane8():
-    if not LEGACY_SRC.is_dir():
-        pytest.skip(f"TB_GUI reference archive not found at {LEGACY_SRC}")
-    if str(LEGACY_SRC) not in sys.path:
-        sys.path.insert(0, str(LEGACY_SRC))
-    import tb_kane8 as legacy_kane8  # type: ignore[import-not-found]
-
+def test_bulk_kane8_parity_vs_tb_kane8(legacy_tb_gui):
     k_samples = [
         (0.0, 0.0, 0.0),
         (0.25, 0.0, 0.0),
@@ -59,10 +47,9 @@ def test_bulk_kane8_parity_vs_tb_kane8():
         (-0.42, 0.19, -0.11),
     ]
     for mat in (HGTE_NOVIK_2005, CDTE_NOVIK_2005):
-        legacy_card = mat.to_legacy_tb_kane8_dict()
         for k in k_samples:
             h_new = bulk_kane8_hamiltonian(k, mat, strain_tensor=None, include_bia=False)
-            h_ref = legacy_kane8.bulk_hamiltonian(k, legacy_card)
+            h_ref = legacy_tb_gui.bulk(k, mat)
             max_err = float(np.max(np.abs(h_new - h_ref)))
             assert max_err < 1e-14, f"{mat.name} at k={k}: bulk mismatch {max_err:.3e} eV"
             assert float(np.max(np.abs(h_new - h_new.conj().T))) < 1e-15
@@ -120,8 +107,7 @@ def test_veprek_ellipticity_check():
 def test_geometry_morphologies_and_fourier():
     # Verify all 8 morphologies generate valid fields in [0, 1]
     for morph in SUPPORTED_MORPHOLOGIES:
-        # v2.1 fixture (xbar=0.25 at a=14 nm, z-coupled 2D slabs): pinned to the opt-in v2.1 cylinder path.
-        kwargs = dict(morphology=morph, a_nm=14.0, xbar=0.25, w_inter_nm=0.4, grid_n=24, neck_mode="legacy_cylinder")
+        kwargs = dict(morphology=morph, a_nm=14.0, xbar=0.25, w_inter_nm=0.4, grid_n=24)
         if morph == "1d_qw":
             kwargs["qw_well_nm"] = 6.0
         elif morph in ("spherical_qd", "tetrahedral_qd"):

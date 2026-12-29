@@ -46,7 +46,6 @@ from dataclasses import dataclass
 import inspect
 import math
 import numbers
-import os
 import time
 from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 
@@ -99,33 +98,12 @@ _NEG_HALF_DU: np.ndarray = np.asarray(
 )
 
 
-_FFT_VCA_CUPY_STATUS: Dict[Tuple[int, str, str], bool] = {}
-
-
 def has_cupy_gpu() -> bool:
-    """Return True if CuPy is importable and at least one CUDA device + NVRTC compiler is operational."""
+    """Return True if CuPy is importable and at least one CUDA device is accessible."""
     if cp is None:
         return False
     try:
-        if int(cp.cuda.runtime.getDeviceCount()) <= 0:
-            return False
-        if hasattr(cp, "RawKernel"):
-            cache_key = (
-                id(cp),
-                os.environ.get("CUDA_VISIBLE_DEVICES", ""),
-                os.environ.get("CUDA_PATH", ""),
-            )
-            ok = _FFT_VCA_CUPY_STATUS.get(cache_key)
-            if ok is None:
-                try:
-                    probe = cp.zeros((1,), dtype=cp.float32)
-                    probe *= 1.0
-                    ok = True
-                except Exception:
-                    ok = False
-                _FFT_VCA_CUPY_STATUS[cache_key] = ok
-            return ok
-        return True
+        return int(cp.cuda.runtime.getDeviceCount()) > 0
     except Exception:
         return False
 
@@ -1078,8 +1056,8 @@ class OnTheFlyFFTVcaPreconditioner:
         thread-local ``S``) or ``"shared"`` (cooperative ``local_dim``-thread team
         tiled in ``__shared__`` memory).
     fft_mode:
-        GPU 3D FFT memory mode: ``"channel"`` (single-channel in-place 3D cuFFT,
-        1/20-1/40 plan workspace so 10M-22M atoms fit in 22.5 GiB L4) or ``"batched"``.
+        GPU 3D FFT memory mode: ``"channel"`` (single-channel in-place 3D cuFFT
+        with a reusable plan) or ``"batched"``.
     fft_workers:
         Number of CPU threads for ``scipy.fft.fftn`` / ``ifftn``.
     power:
@@ -1606,7 +1584,7 @@ class OnTheFlyFFTVcaPreconditioner:
             return arr_5d
 
         # Channel-by-channel in-place 3D cuFFT using ONE single-channel scratch buffer
-        # and ONE cached 1-channel cuFFT plan -> 20x-40x smaller workspace on L4/H100!
+        # and a cached single-channel cuFFT plan.
         if (
             self._gpu_scratch_1ch is None
             or self._gpu_scratch_1ch.shape != (N1, N2, N0)

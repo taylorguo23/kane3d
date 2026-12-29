@@ -1,0 +1,681 @@
+{
+  "any_passed_3sigma": true,
+  "available": true,
+  "certificates": [
+    {
+      "admissible_dirt_bounds": {
+        "alpha_q7_telegraph": [
+          1e-06,
+          0.005
+        ],
+        "dead_zone_fraction": [
+          0.0,
+          0.45
+        ],
+        "e_bind_q7_eV": [
+          0.18,
+          0.55
+        ],
+        "g_pinhole_S": [
+          1e-10,
+          2e-06
+        ],
+        "n_trap_cm3": [
+          100000000000000.0,
+          1e+18
+        ],
+        "phi_pinhole_eV": [
+          0.015,
+          0.16
+        ],
+        "r_series_ohm_cm2": [
+          0.05,
+          50.0
+        ],
+        "rho_shunt_um2": [
+          1e-05,
+          0.02
+        ],
+        "sigma_r_frac": [
+          0.015,
+          0.14
+        ],
+        "tau_gr_s": [
+          1e-06,
+          0.01
+        ],
+        "xi_def_nm": [
+          15.0,
+          450.0
+        ]
+      },
+      "competing_hypothesis_l1": "OracleQ_HgTe_A1_MDL_A1_conductance_ratio_q_over_c",
+      "competing_hypothesis_l2": "OracleC_DirtyFilm_HgTe_A1",
+      "delta_sep": 4.285277503667699,
+      "falsification_notes": "[CERTIFIED_3SIGMA_DISCRIMINATOR] protocol=B1_B2_combined tier=colab-a100 Delta_sep=4.2853 sigma_meas=0.1000 (sep/sigma=42.85x); dominant_invariant=B1_q10_floor_dex(A=25um2) (35.18 sigma); BLIP_ratios=(0.0011, 0.8302); A_phys_violations=0.",
+      "passed_3sigma_gate": true,
+      "protocol_id": "B1_B2_combined",
+      "sep_over_sigma": 42.85277503667699,
+      "sigma_meas": 0.1,
+      "target_anomaly_id": "stage1_A1_HgTe",
+      "worst_case_dirt_a1": {
+        "alpha_q7_telegraph": 1.0001470166656343e-06,
+        "dead_zone_fraction": 0.45,
+        "e_bind_q7_eV": 0.42156457146460136,
+        "g_pinhole_S": 1.0061316799819836e-10,
+        "n_trap_cm3": 137022628080620.58,
+        "phi_pinhole_eV": 0.15999913567515694,
+        "r_series_ohm_cm2": 9.789927608764287,
+        "rho_shunt_um2": 1.0044460949065839e-05,
+        "sigma_r_frac": 0.14,
+        "tau_gr_s": 1.0000000000000004e-06,
+        "xi_def_nm": 347.9839594060963
+      },
+      "worst_case_dirt_a2": {
+        "alpha_q7_telegraph": 2.522832718414417e-05,
+        "dead_zone_fraction": 0.0,
+        "e_bind_q7_eV": 0.36820359197382513,
+        "g_pinhole_S": 1e-10,
+        "n_trap_cm3": 4.887222350721044e+17,
+        "phi_pinhole_eV": 0.15999913567515694,
+        "r_series_ohm_cm2": 0.05000000000000001,
+        "rho_shunt_um2": 0.00013937720739701194,
+        "sigma_r_frac": 0.015,
+        "tau_gr_s": 4.129620172578704e-05,
+        "xi_def_nm": 15.0
+      },
+      "zero_posthoc_fit_verified": true
+    },
+    {
+      "admissible_dirt_bounds": {
+        "alpha_q7_telegraph": [
+          1e-06,
+          0.005
+        ],
+        "dead_zone_fraction": [
+          0.0,
+          0.45
+        ],
+        "e_bind_q7_eV": [
+          0.18,
+          0.55
+        ],
+        "g_pinhole_S": [
+          1e-10,
+          2e-06
+        ],
+        "n_trap_cm3": [
+          100000000000000.0,
+          1e+18
+        ],
+        "phi_pinhole_eV": [
+          0.015,
+          0.16
+        ],
+        "r_series_ohm_cm2": [
+          0.05,
+          50.0
+        ],
+        "rho_shunt_um2": [
+          1e-05,
+          0.02
+        ],
+        "sigma_r_frac": [
+          0.015,
+          0.14
+        ],
+        "tau_gr_s": [
+          1e-06,
+          0.01
+        ],
+        "xi_def_nm": [
+          15.0,
+          450.0
+        ]
+      },
+      "competing_hypothesis_l1": "OracleQ_PbSe_A2_MDL_A2_conductance_suppression_c_over_q",
+      "competing_hypothesis_l2": "OracleC_DirtyFilm_PbSe_A2",
+      "delta_sep": 10.785950998703084,
+      "falsification_notes": "[CERTIFIED_3SIGMA_DISCRIMINATOR] protocol=B1_B2_combined tier=colab-a100 Delta_sep=10.7860 sigma_meas=0.1000 (sep/sigma=107.86x); dominant_invariant=B2_vRS_log10_Idark_over_Irad0(260K) (61.48 sigma); BLIP_ratios=(0.0524, 0.0001); A_phys_violations=0.",
+      "passed_3sigma_gate": true,
+      "protocol_id": "B1_B2_combined",
+      "sep_over_sigma": 107.85950998703083,
+      "sigma_meas": 0.1,
+      "target_anomaly_id": "stage1_A2_PbSe",
+      "worst_case_dirt_a1": {
+        "alpha_q7_telegraph": 0.0049999999999999975,
+        "dead_zone_fraction": 0.0,
+        "e_bind_q7_eV": 0.5263077860108873,
+        "g_pinhole_S": 1.0000256326443001e-10,
+        "n_trap_cm3": 9.999999999999986e+17,
+        "phi_pinhole_eV": 0.15999940481025537,
+        "r_series_ohm_cm2": 0.050000022850891036,
+        "rho_shunt_um2": 1e-05,
+        "sigma_r_frac": 0.015,
+        "tau_gr_s": 0.01,
+        "xi_def_nm": 15.0
+      },
+      "worst_case_dirt_a2": {
+        "alpha_q7_telegraph": 1.0000000000000004e-06,
+        "dead_zone_fraction": 0.45,
+        "e_bind_q7_eV": 0.21851770414564062,
+        "g_pinhole_S": 1.0359934275028942e-09,
+        "n_trap_cm3": 100000000000000.12,
+        "phi_pinhole_eV": 0.1599992979970012,
+        "r_series_ohm_cm2": 34.0256481228847,
+        "rho_shunt_um2": 0.00018234850710029552,
+        "sigma_r_frac": 0.14,
+        "tau_gr_s": 2.8877201267701644e-05,
+        "xi_def_nm": 449.998131348533
+      },
+      "zero_posthoc_fit_verified": true
+    },
+    {
+      "admissible_dirt_bounds": {
+        "alpha_q7_telegraph": [
+          1e-06,
+          0.005
+        ],
+        "dead_zone_fraction": [
+          0.0,
+          0.45
+        ],
+        "e_bind_q7_eV": [
+          0.18,
+          0.55
+        ],
+        "g_pinhole_S": [
+          1e-10,
+          2e-06
+        ],
+        "n_trap_cm3": [
+          100000000000000.0,
+          1e+18
+        ],
+        "phi_pinhole_eV": [
+          0.015,
+          0.16
+        ],
+        "r_series_ohm_cm2": [
+          0.05,
+          50.0
+        ],
+        "rho_shunt_um2": [
+          1e-05,
+          0.02
+        ],
+        "sigma_r_frac": [
+          0.015,
+          0.14
+        ],
+        "tau_gr_s": [
+          1e-06,
+          0.01
+        ],
+        "xi_def_nm": [
+          15.0,
+          450.0
+        ]
+      },
+      "competing_hypothesis_l1": "OracleQ_HgTe_A3_MDL_A3_auger_suppression_ratio_c_over_q",
+      "competing_hypothesis_l2": "OracleC_DirtyFilm_HgTe_A3",
+      "delta_sep": 7.537855932336795,
+      "falsification_notes": "[CERTIFIED_3SIGMA_DISCRIMINATOR] protocol=B1_B2_combined tier=colab-a100 Delta_sep=7.5379 sigma_meas=0.1000 (sep/sigma=75.38x); dominant_invariant=B1_q10_floor_dex(A=25um2) (70.68 sigma); BLIP_ratios=(0.0011, 0.9992); A_phys_violations=0.",
+      "passed_3sigma_gate": true,
+      "protocol_id": "B1_B2_combined",
+      "sep_over_sigma": 75.37855932336794,
+      "sigma_meas": 0.1,
+      "target_anomaly_id": "stage1_A3_HgTe",
+      "worst_case_dirt_a1": {
+        "alpha_q7_telegraph": 1.0000000000000004e-06,
+        "dead_zone_fraction": 0.45,
+        "e_bind_q7_eV": 0.32129795141380557,
+        "g_pinhole_S": 1.0168013033940699e-10,
+        "n_trap_cm3": 100000000000000.12,
+        "phi_pinhole_eV": 0.15999985564384495,
+        "r_series_ohm_cm2": 9.790020822930328,
+        "rho_shunt_um2": 1.0333504980817896e-05,
+        "sigma_r_frac": 0.14,
+        "tau_gr_s": 1.0000000000000004e-06,
+        "xi_def_nm": 410.77801813561376
+      },
+      "worst_case_dirt_a2": {
+        "alpha_q7_telegraph": 2.049747454926322e-06,
+        "dead_zone_fraction": 0.0,
+        "e_bind_q7_eV": 0.5325080050058263,
+        "g_pinhole_S": 1e-10,
+        "n_trap_cm3": 4.558569275039119e+17,
+        "phi_pinhole_eV": 0.15999969878471365,
+        "r_series_ohm_cm2": 0.05000000000000001,
+        "rho_shunt_um2": 1e-05,
+        "sigma_r_frac": 0.015,
+        "tau_gr_s": 4.519270948073201e-06,
+        "xi_def_nm": 450.0
+      },
+      "zero_posthoc_fit_verified": true
+    },
+    {
+      "admissible_dirt_bounds": {
+        "alpha_q7_telegraph": [
+          1e-06,
+          0.005
+        ],
+        "dead_zone_fraction": [
+          0.0,
+          0.45
+        ],
+        "e_bind_q7_eV": [
+          0.18,
+          0.55
+        ],
+        "g_pinhole_S": [
+          1e-10,
+          2e-06
+        ],
+        "n_trap_cm3": [
+          100000000000000.0,
+          1e+18
+        ],
+        "phi_pinhole_eV": [
+          0.015,
+          0.16
+        ],
+        "r_series_ohm_cm2": [
+          0.05,
+          50.0
+        ],
+        "rho_shunt_um2": [
+          1e-05,
+          0.02
+        ],
+        "sigma_r_frac": [
+          0.015,
+          0.14
+        ],
+        "tau_gr_s": [
+          1e-06,
+          0.01
+        ],
+        "xi_def_nm": [
+          15.0,
+          450.0
+        ]
+      },
+      "competing_hypothesis_l1": "OracleQ_CsPbBr3_A4_MDL_A4_absorption_ratio_q_over_c",
+      "competing_hypothesis_l2": "OracleC_DirtyFilm_CsPbBr3_A4",
+      "delta_sep": 1.585984758518583,
+      "falsification_notes": "[CERTIFIED_3SIGMA_DISCRIMINATOR] protocol=B3_fluence tier=colab-a100 Delta_sep=1.5860 sigma_meas=0.1000 (sep/sigma=15.86x); dominant_invariant=B3_dlnIpeak_dlnPhi(0.15_0.50uJcm2) (6.99 sigma); BLIP_ratios=(0.0000, 0.0000); A_phys_violations=0.",
+      "passed_3sigma_gate": true,
+      "protocol_id": "B3_fluence",
+      "sep_over_sigma": 15.859847585185829,
+      "sigma_meas": 0.1,
+      "target_anomaly_id": "stage1_A4_CsPbBr3",
+      "worst_case_dirt_a1": {
+        "alpha_q7_telegraph": 7.071067811865475e-05,
+        "dead_zone_fraction": 0.15620207398132913,
+        "e_bind_q7_eV": 0.365,
+        "g_pinhole_S": 1.4142135623730939e-08,
+        "n_trap_cm3": 9.999904192170922e+17,
+        "phi_pinhole_eV": 0.08750000000000001,
+        "r_series_ohm_cm2": 1.5811388300841898,
+        "rho_shunt_um2": 0.0004472135954999578,
+        "sigma_r_frac": 0.13999999999795296,
+        "tau_gr_s": 0.00010000000000000009,
+        "xi_def_nm": 232.5
+      },
+      "worst_case_dirt_a2": {
+        "alpha_q7_telegraph": 7.071067811865475e-05,
+        "dead_zone_fraction": 0.31996616673127476,
+        "e_bind_q7_eV": 0.365,
+        "g_pinhole_S": 1.4142135623730939e-08,
+        "n_trap_cm3": 9.999491390385449e+17,
+        "phi_pinhole_eV": 0.08750000000000001,
+        "r_series_ohm_cm2": 1.5811388300841898,
+        "rho_shunt_um2": 0.0004472135954999578,
+        "sigma_r_frac": 0.13999958808229204,
+        "tau_gr_s": 0.00010000000000000009,
+        "xi_def_nm": 232.5
+      },
+      "zero_posthoc_fit_verified": true
+    }
+  ],
+  "naive_dc_all_failed_below_3sigma": true,
+  "naive_single_mesa_dc_failures": [
+    {
+      "admissible_dirt_bounds": {
+        "alpha_q7_telegraph": [
+          1e-06,
+          0.005
+        ],
+        "dead_zone_fraction": [
+          0.0,
+          0.45
+        ],
+        "e_bind_q7_eV": [
+          0.18,
+          0.55
+        ],
+        "g_pinhole_S": [
+          1e-10,
+          2e-06
+        ],
+        "n_trap_cm3": [
+          100000000000000.0,
+          1e+18
+        ],
+        "phi_pinhole_eV": [
+          0.015,
+          0.16
+        ],
+        "r_series_ohm_cm2": [
+          0.05,
+          50.0
+        ],
+        "rho_shunt_um2": [
+          1e-05,
+          0.02
+        ],
+        "sigma_r_frac": [
+          0.015,
+          0.14
+        ],
+        "tau_gr_s": [
+          1e-06,
+          0.01
+        ],
+        "xi_def_nm": [
+          15.0,
+          450.0
+        ]
+      },
+      "competing_hypothesis_l1": "OracleQ_HgTe_A1_MDL_A1_conductance_ratio_q_over_c",
+      "competing_hypothesis_l2": "OracleC_DirtyFilm_HgTe_A1",
+      "delta_sep": 0.00641003932548438,
+      "falsification_notes": "[FALSIFIED_UNDERDETERMINED] protocol=naive_single_mesa_dc tier=colab-a100 Delta_sep=0.0064 sigma_meas=0.1500 (sep/sigma=0.04x); dominant_invariant=naive_dc_log10J(A=10000um2,V=0.020V) (0.03 sigma); BLIP_ratios=(0.0005, 0.0374); A_phys_violations=0.",
+      "passed_3sigma_gate": false,
+      "protocol_id": "naive_single_mesa_dc",
+      "sep_over_sigma": 0.0427335955032292,
+      "sigma_meas": 0.15,
+      "target_anomaly_id": "stage1_A1_HgTe",
+      "worst_case_dirt_a1": {
+        "alpha_q7_telegraph": 7.071067811865475e-05,
+        "dead_zone_fraction": 0.45,
+        "e_bind_q7_eV": 0.365,
+        "g_pinhole_S": 1.0118159199416111e-10,
+        "n_trap_cm3": 3371956065088867.0,
+        "phi_pinhole_eV": 0.15999913567515694,
+        "r_series_ohm_cm2": 2.532253269921344,
+        "rho_shunt_um2": 1.0022126945004247e-05,
+        "sigma_r_frac": 0.04450924887226534,
+        "tau_gr_s": 0.00010000000000000009,
+        "xi_def_nm": 283.8467284605012
+      },
+      "worst_case_dirt_a2": {
+        "alpha_q7_telegraph": 7.071067811865475e-05,
+        "dead_zone_fraction": 2.6671551157337867e-06,
+        "e_bind_q7_eV": 0.365,
+        "g_pinhole_S": 1.996774151046426e-06,
+        "n_trap_cm3": 9.999451009427132e+17,
+        "phi_pinhole_eV": 0.15999913567515694,
+        "r_series_ohm_cm2": 2.3424922389789344,
+        "rho_shunt_um2": 0.0199810284686432,
+        "sigma_r_frac": 0.13216758478001495,
+        "tau_gr_s": 0.00010000000000000009,
+        "xi_def_nm": 15.001122375756095
+      },
+      "zero_posthoc_fit_verified": true
+    },
+    {
+      "admissible_dirt_bounds": {
+        "alpha_q7_telegraph": [
+          1e-06,
+          0.005
+        ],
+        "dead_zone_fraction": [
+          0.0,
+          0.45
+        ],
+        "e_bind_q7_eV": [
+          0.18,
+          0.55
+        ],
+        "g_pinhole_S": [
+          1e-10,
+          2e-06
+        ],
+        "n_trap_cm3": [
+          100000000000000.0,
+          1e+18
+        ],
+        "phi_pinhole_eV": [
+          0.015,
+          0.16
+        ],
+        "r_series_ohm_cm2": [
+          0.05,
+          50.0
+        ],
+        "rho_shunt_um2": [
+          1e-05,
+          0.02
+        ],
+        "sigma_r_frac": [
+          0.015,
+          0.14
+        ],
+        "tau_gr_s": [
+          1e-06,
+          0.01
+        ],
+        "xi_def_nm": [
+          15.0,
+          450.0
+        ]
+      },
+      "competing_hypothesis_l1": "OracleQ_PbSe_A2_MDL_A2_conductance_suppression_c_over_q",
+      "competing_hypothesis_l2": "OracleC_DirtyFilm_PbSe_A2",
+      "delta_sep": 0.0029018732767353366,
+      "falsification_notes": "[FALSIFIED_UNDERDETERMINED] protocol=naive_single_mesa_dc tier=colab-a100 Delta_sep=0.0029 sigma_meas=0.1500 (sep/sigma=0.02x); dominant_invariant=naive_dc_log10J(A=10000um2,V=0.020V) (0.01 sigma); BLIP_ratios=(0.0006, 0.0000); A_phys_violations=0.",
+      "passed_3sigma_gate": false,
+      "protocol_id": "naive_single_mesa_dc",
+      "sep_over_sigma": 0.019345821844902245,
+      "sigma_meas": 0.15,
+      "target_anomaly_id": "stage1_A2_PbSe",
+      "worst_case_dirt_a1": {
+        "alpha_q7_telegraph": 7.071067811865475e-05,
+        "dead_zone_fraction": 2.681535665112723e-06,
+        "e_bind_q7_eV": 0.365,
+        "g_pinhole_S": 1.9742063336539616e-06,
+        "n_trap_cm3": 9.999450999484627e+17,
+        "phi_pinhole_eV": 0.15999913567515694,
+        "r_series_ohm_cm2": 4.680717556998772,
+        "rho_shunt_um2": 0.01984746612596879,
+        "sigma_r_frac": 0.1399992548923767,
+        "tau_gr_s": 0.00010000000000000009,
+        "xi_def_nm": 15.002332763915827
+      },
+      "worst_case_dirt_a2": {
+        "alpha_q7_telegraph": 7.071067811865475e-05,
+        "dead_zone_fraction": 0.45,
+        "e_bind_q7_eV": 0.365,
+        "g_pinhole_S": 1.0028217874026491e-10,
+        "n_trap_cm3": 9.999450999484627e+17,
+        "phi_pinhole_eV": 0.15999913567515694,
+        "r_series_ohm_cm2": 4.886083788132046,
+        "rho_shunt_um2": 1.0018762777253315e-05,
+        "sigma_r_frac": 0.1399992548923767,
+        "tau_gr_s": 0.00010000000000000009,
+        "xi_def_nm": 283.846727095317
+      },
+      "zero_posthoc_fit_verified": true
+    },
+    {
+      "admissible_dirt_bounds": {
+        "alpha_q7_telegraph": [
+          1e-06,
+          0.005
+        ],
+        "dead_zone_fraction": [
+          0.0,
+          0.45
+        ],
+        "e_bind_q7_eV": [
+          0.18,
+          0.55
+        ],
+        "g_pinhole_S": [
+          1e-10,
+          2e-06
+        ],
+        "n_trap_cm3": [
+          100000000000000.0,
+          1e+18
+        ],
+        "phi_pinhole_eV": [
+          0.015,
+          0.16
+        ],
+        "r_series_ohm_cm2": [
+          0.05,
+          50.0
+        ],
+        "rho_shunt_um2": [
+          1e-05,
+          0.02
+        ],
+        "sigma_r_frac": [
+          0.015,
+          0.14
+        ],
+        "tau_gr_s": [
+          1e-06,
+          0.01
+        ],
+        "xi_def_nm": [
+          15.0,
+          450.0
+        ]
+      },
+      "competing_hypothesis_l1": "OracleQ_HgTe_A3_MDL_A3_auger_suppression_ratio_c_over_q",
+      "competing_hypothesis_l2": "OracleC_DirtyFilm_HgTe_A3",
+      "delta_sep": 0.007242939341373645,
+      "falsification_notes": "[FALSIFIED_UNDERDETERMINED] protocol=naive_single_mesa_dc tier=colab-a100 Delta_sep=0.0072 sigma_meas=0.1500 (sep/sigma=0.05x); dominant_invariant=naive_dc_log10J(A=10000um2,V=0.020V) (0.03 sigma); BLIP_ratios=(0.0005, 0.0416); A_phys_violations=0.",
+      "passed_3sigma_gate": false,
+      "protocol_id": "naive_single_mesa_dc",
+      "sep_over_sigma": 0.048286262275824304,
+      "sigma_meas": 0.15,
+      "target_anomaly_id": "stage1_A3_HgTe",
+      "worst_case_dirt_a1": {
+        "alpha_q7_telegraph": 7.071067811865475e-05,
+        "dead_zone_fraction": 0.4499820874217751,
+        "e_bind_q7_eV": 0.365,
+        "g_pinhole_S": 1.0138024172478772e-10,
+        "n_trap_cm3": 9.999450999484627e+17,
+        "phi_pinhole_eV": 0.15999913567515694,
+        "r_series_ohm_cm2": 2.285967719225157,
+        "rho_shunt_um2": 1.0010288190016927e-05,
+        "sigma_r_frac": 0.09225499370136017,
+        "tau_gr_s": 0.00010000000000000009,
+        "xi_def_nm": 449.9974070254708
+      },
+      "worst_case_dirt_a2": {
+        "alpha_q7_telegraph": 7.071067811865475e-05,
+        "dead_zone_fraction": 1.7925220660635514e-06,
+        "e_bind_q7_eV": 0.365,
+        "g_pinhole_S": 1.9988569968210294e-06,
+        "n_trap_cm3": 9.855678673569416e+17,
+        "phi_pinhole_eV": 0.15999913567515694,
+        "r_series_ohm_cm2": 2.0985446700403876,
+        "rho_shunt_um2": 0.019993277105622077,
+        "sigma_r_frac": 0.13999925632014137,
+        "tau_gr_s": 0.00010000000000000009,
+        "xi_def_nm": 15.001257555296423
+      },
+      "zero_posthoc_fit_verified": true
+    },
+    {
+      "admissible_dirt_bounds": {
+        "alpha_q7_telegraph": [
+          1e-06,
+          0.005
+        ],
+        "dead_zone_fraction": [
+          0.0,
+          0.45
+        ],
+        "e_bind_q7_eV": [
+          0.18,
+          0.55
+        ],
+        "g_pinhole_S": [
+          1e-10,
+          2e-06
+        ],
+        "n_trap_cm3": [
+          100000000000000.0,
+          1e+18
+        ],
+        "phi_pinhole_eV": [
+          0.015,
+          0.16
+        ],
+        "r_series_ohm_cm2": [
+          0.05,
+          50.0
+        ],
+        "rho_shunt_um2": [
+          1e-05,
+          0.02
+        ],
+        "sigma_r_frac": [
+          0.015,
+          0.14
+        ],
+        "tau_gr_s": [
+          1e-06,
+          0.01
+        ],
+        "xi_def_nm": [
+          15.0,
+          450.0
+        ]
+      },
+      "competing_hypothesis_l1": "OracleQ_CsPbBr3_A4_MDL_A4_absorption_ratio_q_over_c",
+      "competing_hypothesis_l2": "OracleC_DirtyFilm_CsPbBr3_A4",
+      "delta_sep": 1.1756902701245058e-05,
+      "falsification_notes": "[FALSIFIED_UNDERDETERMINED] protocol=naive_single_mesa_dc tier=colab-a100 Delta_sep=0.0000 sigma_meas=0.1500 (sep/sigma=0.00x); dominant_invariant=naive_dc_log10J(A=10000um2,V=0.020V) (0.00 sigma); BLIP_ratios=(0.0000, 0.0000); A_phys_violations=0.",
+      "passed_3sigma_gate": false,
+      "protocol_id": "naive_single_mesa_dc",
+      "sep_over_sigma": 7.837935134163373e-05,
+      "sigma_meas": 0.15,
+      "target_anomaly_id": "stage1_A4_CsPbBr3",
+      "worst_case_dirt_a1": {
+        "alpha_q7_telegraph": 7.071067811865475e-05,
+        "dead_zone_fraction": 0.4499976716601763,
+        "e_bind_q7_eV": 0.365,
+        "g_pinhole_S": 9.12072948555936e-07,
+        "n_trap_cm3": 9.999785925163414e+17,
+        "phi_pinhole_eV": 0.15999913567515694,
+        "r_series_ohm_cm2": 0.4287443188240616,
+        "rho_shunt_um2": 1.2850497208211764e-05,
+        "sigma_r_frac": 0.13999963916376829,
+        "tau_gr_s": 0.00010000000000000009,
+        "xi_def_nm": 449.9974070254708
+      },
+      "worst_case_dirt_a2": {
+        "alpha_q7_telegraph": 7.071067811865475e-05,
+        "dead_zone_fraction": 1.7398552435214706e-06,
+        "e_bind_q7_eV": 0.365,
+        "g_pinhole_S": 3.0800132364210866e-08,
+        "n_trap_cm3": 9.999450999484627e+17,
+        "phi_pinhole_eV": 0.15999961645988497,
+        "r_series_ohm_cm2": 0.4570369897303831,
+        "rho_shunt_um2": 0.0003802377670605233,
+        "sigma_r_frac": 0.13999964161774786,
+        "tau_gr_s": 0.00010000000000000009,
+        "xi_def_nm": 157.02026562791764
+      },
+      "zero_posthoc_fit_verified": true
+    }
+  ]
+}

@@ -19,9 +19,8 @@ auto-selects ``B = gcd(8, N1, N2, N0)`` for smaller boxes):
      CUDA warps launched on empty void blocks.
    - Compact per-occupied-block 2-bit site codes (``anion_codes_blk``,
      ``cation_codes_blk``) skip void blocks as well.
-   - On realistic 45%–55% void CQD supercrystals, cuts VRAM by ``>= 35%–50%``,
-     fitting ``>150M–220M`` box-equivalent atoms in 2-vector KPM and ``>100M``
-     box-equivalent atoms in 4-vector Kubo on a single 22.5 GiB L4 GPU.
+   - State-vector storage depends on the occupied block count, the local
+     basis dimension, the vector count and the precision.
 
 2. **Quantized ``int8`` Harrison bond-strain table (4 bytes / occupied cell)**:
    - Optional ``bond_strain_q`` of shape ``(n_occ_blocks, B^3, 4)`` (``int8``)

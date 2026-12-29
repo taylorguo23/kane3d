@@ -2,7 +2,7 @@
 
 Operates natively on the exact same 2-atom primitive-FCC torus ``grid_shape = (2*nx, 2*ny, nz)``
 as ``MatrixFreeZincblendeStencil`` (supporting ``PbS``, ``PbSe``, ``PbTe``, ``PbS/CdS``
-core-shell QDs, and necked rocksalt CQD supercrystals scaling cleanly past 100M atoms):
+core-shell QDs, and necked rocksalt CQD supercrystals):
 
 - Half-conventional integer FCC coordinates ``u = 2*c + FCC_SUBLATTICE_HALF_INT[s]``
   (parity ``u_x + u_y + u_z == 0 (mod 2)``).

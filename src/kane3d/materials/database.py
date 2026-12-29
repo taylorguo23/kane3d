@@ -297,10 +297,10 @@ HGTE_NOVIK_2005 = Kane8Material(
     C12_GPa=36.6,
     C44_GPa=21.2,
     ac_eV=-4.50,
-    av_eV=+0.77,            # Note: a_c - a_v = -5.27 eV; Novik / Van de Walle / P10 consistent
+    av_eV=+0.77,            # Note: a_c - a_v = -5.27 eV; consistent with Novik et al. and Van de Walle (1989)
     b_eV=-1.50,
     d_eV=-2.40,
-    source="Novik et al., Phys. Rev. B 72, 035321 (2005), Table I + Latussek/P10 elastic & PB",
+    source="Novik et al., Phys. Rev. B 72, 035321 (2005), Table I + Latussek et al. (2005) elastic & PB",
     doi="10.1103/PhysRevB.72.035321",
     temperature_K=0.0,
 )
@@ -326,7 +326,7 @@ CDTE_NOVIK_2005 = Kane8Material(
     av_eV=+0.55,
     b_eV=-1.20,
     d_eV=-2.10,
-    source="Novik et al., Phys. Rev. B 72, 035321 (2005), Table I + Latussek/P10 elastic & PB",
+    source="Novik et al., Phys. Rev. B 72, 035321 (2005), Table I + Latussek et al. (2005) elastic & PB",
     doi="10.1103/PhysRevB.72.035321",
     temperature_K=0.0,
 )

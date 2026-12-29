@@ -1,0 +1,7 @@
+{
+  "prior": "preregistration.json",
+  "status": "Post-diagnostic extension before these measurements. The physical gates remain unchanged.",
+  "primary": "For each coupling use centered m=128 and half window=10 with m=64, half window=12, phase=0.25 as separate checks. If not all are converged, still report every converged grid for diagnosis. Try smaller mixing when the fixed point is unstable and/or more steps to improve balance. Add m=256 if feasible. No substitution of a coarse converged grid for an unresolved finer grid.",
+  "positive_control": "In addition, test a scalar wide-band level H=EF, Gamma_L=Gamma_R=20 meV at the same temperature, bias and mode energy, both g=2 meV and equal occupations on the same profile. Check centered m=16,32 and m=32 at phase=0.25 and half-window=12. This separate scalar implementation check does not verify the many-orbital result.",
+  "drift": "max relative change |new−old|/max(|new|,|old|,floor), always report absolute range too."
+}
