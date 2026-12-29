@@ -860,15 +860,22 @@ class StudioHTTPServer(ThreadingHTTPServer):
 def create_studio_server(
     host: str = "127.0.0.1",
     port: int = 8502,
+    default_device: Optional[str] = None,
     *,
     static_dir: Optional[Path | str] = None,
     max_upload_bytes: int = MAX_UPLOAD_BYTES,
-    device: str = "auto",
+    device: Optional[str] = None,
 ) -> StudioHTTPServer:
     """Create a configured ``ThreadingHTTPServer`` for kane3d Studio (supports ``port=0``).
 
     ``device`` is resolved once into an immutable compute profile; raises ValueError if malformed.
     """
+    if default_device is not None:
+        if device is not None:
+            raise TypeError("Specify only one of device and default_device")
+        device = default_device
+    if device is None:
+        device = "auto"
     sdir = DEFAULT_STUDIO_DIST if static_dir is None else Path(static_dir)
     profile = probe_compute_device(device)
     handler_cls = _make_handler_class(sdir, int(max_upload_bytes), profile)

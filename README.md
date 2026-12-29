@@ -1,4 +1,4 @@
-# Kane3D 2.6.1rc1
+# Kane3D 2.6.1rc2
 
 **Release candidate for review.** Read the [migration guide](docs/migration.md) before upgrading from 1.0.0. Keep earlier environments for exact reproduction. This candidate changes the command line and Python APIs.
 
@@ -31,7 +31,7 @@ To reproduce a specific A2 discovery sample, add `--stream discover` and use the
 Use Python 3.11 or newer in a clean virtual environment. Run the following commands in the directory containing the verified release wheel. Check its SHA-256 against the release manifest before installation. With a source tree instead, run `python -m pip install .` from its root.
 
 ```console
-python -m pip install ./kane3d-2.6.1rc1-py3-none-any.whl
+python -m pip install ./kane3d-2.6.1rc2-py3-none-any.whl
 python -m kane3d --version
 python -m kane3d paired --material PbSe --nx 2 --ny 2 --lz 6 --seed 101 --out runs/pair
 ```

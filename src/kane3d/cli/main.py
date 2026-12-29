@@ -27,6 +27,13 @@ from typing import Any, Dict, List, Optional, Sequence
 import numpy as np
 
 
+def _port_int(value: str) -> int:
+    port = int(value)
+    if not 0 <= port <= 65535:
+        raise argparse.ArgumentTypeError("port must be in 0..65535")
+    return port
+
+
 def _cmd_presets(args: argparse.Namespace) -> int:
     from kane3d.materials.database import (
         check_ellipticity,
@@ -788,7 +795,11 @@ def build_parser() -> argparse.ArgumentParser:
         ),
     )
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
+    from . import legacy
     sub = parser.add_subparsers(dest="command", required=True)
+    for name in (*legacy.COMMANDS, "v1"):
+        description = "Run a Python script with v1" if name == "v1" else "Run the original v1 command"
+        sub.add_parser(name, help=description + " (separate v1 installation)")
 
     export = sub.add_parser("export-handoff", help="Validate and export an atom-to-pixel v1 JSON/NPZ bundle.")
     export.add_argument("--input", type=Path, required=True,
@@ -905,7 +916,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p_studio.add_argument(
         "--port",
-        type=int,
+        type=_port_int,
         default=8502,
         help="Port for the kane3d Studio HTTP server (default: 8502).",
     )
@@ -1027,6 +1038,10 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
+    from . import legacy
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if argv and argv[0] in (*legacy.COMMANDS, "v1"):
+        return legacy.run(argv)
     parser = build_parser()
     args = parser.parse_args(argv)
     try:

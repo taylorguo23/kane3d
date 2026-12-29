@@ -118,12 +118,12 @@ def test_studio_version_and_assets_match_source():
     assert PEER_COMPARISON_TOOLS[0]["name"] == f"kane3d v{__version__}"
     dist = ROOT / "src/kane3d/web/studio_dist"
     scripts = list((dist / "assets").glob("index-*.js"))
-    assert len(scripts) == 1 and scripts[0].name in (dist / "index.html").read_text()
+    assert len(scripts) == 1 and scripts[0].name in (dist / "index.html").read_text(encoding="utf8")
     import re
     bundle = scripts[0].read_text(encoding="utf8")
     assert re.search(r'"version-badge",children:\["v",[\w$]+\.version\]', bundle)
     if (ROOT / "studio").is_dir():
-        assert json.loads((ROOT / "studio/package.json").read_text())["version"] == __version__.replace("rc", "-rc.")
+        assert json.loads((ROOT / "studio/package.json").read_text(encoding="utf8"))["version"] == __version__.replace("rc", "-rc.")
         assert 'v{catalog.version}</span>' in (ROOT / "studio/src/App.jsx").read_text(encoding="utf8")
         for image in (ROOT / "studio/public/renders").glob("cqd_render_*.png"):
             assert image.read_bytes() == (dist / "renders" / image.name).read_bytes()
@@ -133,7 +133,7 @@ def test_source_archive_rejects_unlisted_files_matching_the_checkout(verify, tmp
     import io
     import tarfile
 
-    version = "2.6.1rc1"
+    version = "2.6.1rc2"
     path = tmp_path / f"kane3d-{version}.tar.gz"
     (tmp_path / "extra.txt").write_bytes(b"unexpected")
     with tarfile.open(path, "w:gz") as z:

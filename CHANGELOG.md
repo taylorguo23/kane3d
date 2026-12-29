@@ -2,6 +2,12 @@
 
 All notable changes to `kane3d` are documented here.
 
+## 2.6.1rc2
+
+- Restore 33 package exports, the Studio port check and legacy device arguments.
+- Route three v1 commands and unmodified scripts through a separate v1 installation.
+- Keep the v2 physics and caches separate from legacy workflows.
+
 ## 2.6.1rc1
 
 - Restore field reversal for PbS and PbSe with a transverse orbital moment. Recompute finite-field results with fresh caches.

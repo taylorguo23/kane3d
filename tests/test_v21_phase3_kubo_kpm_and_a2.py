@@ -218,7 +218,7 @@ def test_p4_core_ldos_gap_recovers_ordered_cqd_and_urbach_disorder() -> None:
         json_path = npz_path.with_name("track_a1_blocksparse_134m_physics.json")
         if json_path.is_file():
             import json as _json
-            meta = _json.loads(json_path.read_text())
+            meta = _json.loads(json_path.read_text(encoding="utf8"))
             a_hg = float(meta["pure_hgte_negative_control"]["a_scale_lanczos"])
             for entry in meta.get("disorder_dos_and_ldos_134m", []):
                 nm = str(entry.get("name", ""))

@@ -325,6 +325,6 @@ def test_cli_screening_advice_and_paired_refinement(capsys, tmp_path):
     with pytest.warns(UserWarning, match="Screening grid"):
         assert main(["paired", "--nx", "1", "--ny", "1", "--lz", "3",
                      "--refined", "--out", str(tmp_path)]) == 0
-    result = json.loads((tmp_path / "pair.json").read_text())
+    result = json.loads((tmp_path / "pair.json").read_text(encoding="utf8"))
     for key in ("even", "odd"):
         assert result[key]["refined_G_Q_G0"] == result[key]["refinement"][-1]["conductance_G0"]

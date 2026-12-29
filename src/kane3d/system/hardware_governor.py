@@ -38,6 +38,7 @@ class GPUDeviceInfo:
 class HostInfo:
     cpu_count: int
     ram_gib: float
+    available_gib: Optional[float] = None
 
 
 @dataclass(frozen=True)
@@ -213,13 +214,26 @@ def _select_tier(is_gpu: bool, mem_gib: float) -> str:
 
 
 def probe_compute_device(
-    requested: str = "auto",
+    requested: Optional[str] = None,
     *,
     mock_gpus: Optional[Sequence[GPUDeviceInfo]] = None,
     host: Optional[HostInfo] = None,
+    requested_device: Optional[str] = None,
+    override_host_params: Optional[Tuple[int, float, float]] = None,
 ) -> ComputeDeviceProfile:
     """Resolve a device request into an immutable profile; raises ValueError on malformed requests."""
-    norm = normalize_device_request(requested)
+    if requested_device is not None:
+        if requested is not None:
+            raise TypeError("Specify only one of requested and requested_device")
+        requested = requested_device
+    if override_host_params is not None:
+        if host is not None:
+            raise TypeError("Specify only one of host and override_host_params")
+        cores, total, available = override_host_params
+        if not all(math.isfinite(x) and x >= 0 for x in (total, available)):
+            raise ValueError("Expected finite nonnegative RAM in GiB")
+        host = HostInfo(max(1, int(cores)), float(total), float(min(total, available)))
+    norm = normalize_device_request("auto" if requested is None else requested)
     gpus = tuple(mock_gpus) if mock_gpus is not None else _detect_gpus()
     host_info = host if host is not None else _detect_host()
     warnings = []
@@ -257,7 +271,10 @@ def budget_for(profile: ComputeDeviceProfile) -> SimulationBudget:
         usable = GPU_VRAM_BUDGET_FRACTION * profile.gpu.free_mib * _MIB
         pool = f"{GPU_VRAM_BUDGET_FRACTION:.0%} of free VRAM"
     else:
-        usable = CPU_RAM_BUDGET_FRACTION * profile.host.ram_gib * _GIB
+        capacity = profile.host.ram_gib
+        if profile.host.available_gib is not None:
+            capacity = min(capacity, profile.host.available_gib)
+        usable = CPU_RAM_BUDGET_FRACTION * capacity * _GIB
         pool = f"{CPU_RAM_BUDGET_FRACTION:.0%} of host RAM"
     return SimulationBudget(
         tier=profile.tier,

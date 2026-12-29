@@ -1,32 +1,48 @@
-# Migrating from Kane3D 1.0.0 to 2.6.1rc1
+# Migrating from Kane3D 1.0.0 to 2.6.1rc2
 
-The local branch `release/kane3d-2.6.1` follows a separate development line. Keep the [public 1.0.0 checkout](https://github.com/taylorguo23/kane3d/tree/84ac8463e5d1d2410fcfc3f1623b430d25c18d7f) in its own environment for existing studies. Install the 2.6.1rc1 wheel in a fresh environment and run `python -m kane3d --version` before porting scripts. Both versions use the same package and command names.
+The local branch `release/kane3d-2.6.1` follows a separate development line. Keep the [public 1.0.0 checkout](https://github.com/taylorguo23/kane3d/tree/84ac8463e5d1d2410fcfc3f1623b430d25c18d7f) in its own environment for existing studies. Install the 2.6.1rc2 wheel in a fresh environment and run `python -m kane3d --version` before porting scripts. Both versions use the same package and command names.
 
 ## Command line
 
 | Change | Commands and options |
 | --- | --- |
 | Retained | `run`, `benchmark`, `audit`, `presets`, `ui`, `studio` retain their v1 option names. |
-| Available only in v1 | `energy-diagram`, `predict-superlattice`, `audit-literature`. Keep the v1 checkout for these workflows. |
+| Forwarded to v1 | `energy-diagram`, `predict-superlattice`, `audit-literature`. Install the companion once using the instructions below. |
 | New calculations | `discover` screens models, `paired` compares matched PbSe or PbS columns, and `gamma` checks directional HgTe gaps and polarization. |
 | New export | `export-handoff --input INPUT.json --out DIR` validates and writes a `kane3d.atom_to_pixel.v1` bundle. Use `--arrays` for an external NPZ and `--stem` for the output name. |
-| New options | `--version`, `ui --studio`, `studio --no-browser`. Studio still defaults to port 8502. Its parser now reads `--port` as an integer without the v1 range check. |
+| New options | `--version`, `ui --studio`, `studio --no-browser`. Studio still defaults to port 8502. Studio accepts ports 0 through 65535. |
 
 The new commands cover different tasks from the three v1 commands. Check inputs and output schemas before reusing automation. Run `python -m kane3d --help` to see the installed commands.
 
+## Optional v1 installation
+
+Use an activated virtual environment with the 2.6.1rc2 wheel. Install the public 1.0.0 wheel into a separate directory under its prefix. These commands work in PowerShell and Bash. Use an empty target and a trusted copy of the [public baseline](https://github.com/taylorguo23/kane3d/commit/84ac8463e5d1d2410fcfc3f1623b430d25c18d7f).
+
+~~~console
+python -m pip install --no-deps --target "$(python -c 'import sys;print(sys.prefix)')/kane3d-v1" ./kane3d-1.0.0-py3-none-any.whl
+python -m kane3d predict-superlattice --help
+python -m kane3d energy-diagram --help
+python -m kane3d audit-literature --input literature_20_extracted.json --json
+python -m kane3d v1 existing_script.py
+~~~
+
+Alternatively set `KANE3D_V1_ROOT` to the absolute path of the trusted v1 checkout's `src` directory. The three forwarded commands and the script runner use the original 1.0.0 package in a child interpreter with the current environment's dependencies. Normal v2 imports never load that tree. On Windows the child uses psutil for the peak-memory query that v1 makes through the Unix resource module. The launcher checks the path and package version. Verify the wheel digest separately.
+
+Pass the original input files to v1, including the literature dataset. Relative paths resolve from your working directory. Use a fresh output directory and report the producer version as 1.0.0 for these workflows. The script runner isolates Python imports and ignores PYTHONPATH. Install optional dependencies in the current environment. This is a compatibility path for trusted Python scripts, not a sandbox.
+
 ## Python imports
 
-All 23 names in `kane3d.__all__` remain. Seven subpackages drop 133 names from their export lists. You can still import 33 of those names directly from their original modules.
+All 23 names in `kane3d.__all__` remain. The 33 retained crystal and transport names are restored at both import paths. Run scripts using the other 100 v1 names with `python -m kane3d v1 SCRIPT.py`.
 
 ```python
 from kane3d.schema.crystal_contract import RealizedCrystalSpec
 from kane3d.solvers.cqd_superlattice_transport import SuperlatticeQualitySpec
 ```
 
-The inventories compare v1 package `__all__` lists with the 2.6.1rc1 wheel. The first two lists group former package exports by their original modules. All 33 direct imports were checked. Matching names do not guarantee identical results.
+The inventories compare v1 package `__all__` lists with the 2.6.1rc2 wheel. The first two lists group former package exports by their original modules. All 33 direct imports were checked. Matching names do not guarantee identical results.
 
 <details>
-<summary>33 names still available by direct import</summary>
+<summary>33 names restored in both namespaces</summary>
 <ul>
 <li><strong><code>kane3d.schema.crystal_contract</code></strong> (12) <code>CRYSTAL_CONTRACT_NECK_MODES</code>, <code>HoppingGraphCertificate</code>, <code>ObservableTarget</code>, <code>RealizedCrystalSpec</code>, <code>VALID_CRYSTAL_LATTICES</code>, <code>VALID_FACET_ORIENTATIONS</code>, <code>VALID_OBSERVABLE_KINDS</code>, <code>certify_hopping_graph</code>, <code>compute_mask_sha256</code>, <code>compute_material_card_sha256</code>, <code>normalize_contract_neck_mode</code>, <code>normalize_facet_orientation</code></li>
 <li><strong><code>kane3d.solvers.cqd_superlattice_transport</code></strong> (21) <code>CQDMaterialBaseline</code>, <code>KirchhoffPercolationReport</code>, <code>PeierlsFSumReport</code>, <code>SUPPORTED_CQD_MATERIALS</code>, <code>SUPPORTED_CQD_TOPOLOGIES</code>, <code>SupercellBond</code>, <code>SupercellTBInstance</code>, <code>SuperlatticeQualitySpec</code>, <code>SuperlatticeTransportReport</code>, <code>TRANSPORT_REGIMES</code>, <code>assemble_disordered_superlattice_tb</code>, <code>canonicalize_cqd_material</code>, <code>compute_cqd_scattering_time_fs</code>, <code>compute_interdot_couplings</code>, <code>compute_single_dot_band_edges</code>, <code>compute_spherical_local_field_factor_sq</code>, <code>get_cqd_material_baseline</code>, <code>solve_bruggeman_dielectric</code>, <code>solve_cqd_superlattice_transport</code>, <code>solve_kirchhoff_miller_abrahams_network</code>, <code>verify_peierls_optical_f_sum_rule</code></li>
@@ -34,7 +50,7 @@ The inventories compare v1 package `__all__` lists with the 2.6.1rc1 wheel. The 
 </details>
 
 <details>
-<summary>100 names unavailable at either of their v1 import paths</summary>
+<summary>100 names available in the separate v1 runtime</summary>
 <ul>
 <li><strong><code>kane3d.electrostatics.poisson_3d</code></strong> (1) <code>PoissonBackendMetadata</code></li>
 <li><strong><code>kane3d.gpu_tb.kpm_and_chefsi</code></strong> (7) <code>CSRMatrixFreeStencilAdapter</code>, <code>RegionProjectedLDOSResult</code>, <code>compute_region_projected_ldos</code>, <code>extract_locked_ldos_onset_gap</code>, <code>pos_kb2_effective_sigma_eV</code>, <code>pos_kb2_kernel</code>, <code>reconstruct_exact_eigenpair_region_ldos</code></li>
@@ -50,7 +66,7 @@ The inventories compare v1 package `__all__` lists with the 2.6.1rc1 wheel. The 
 </details>
 
 <details>
-<summary>11 absent modules and their additional top-level names without a leading underscore</summary>
+<summary>11 v1-only modules and their additional top-level names without a leading underscore</summary>
 <ul>
 <li><strong><code>kane3d.gpu_tb.qd_geometries_necked</code></strong> (5) <code>EpitaxialNeckDiagnostics</code>, <code>TOPOLOGY_BOND_VECTORS</code>, <code>VALID_NECK_MODES</code>, <code>evaluate_epitaxial_bond_sdf_nm</code>, <code>resolve_epitaxial_qdsl_geometry</code></li>
 <li><strong><code>kane3d.hamiltonians.layer0_symmetry</code></strong> (1) <code>check_patch_j_representation_closure</code></li>
@@ -79,10 +95,10 @@ The inventories compare v1 package `__all__` lists with the 2.6.1rc1 wheel. The 
 
 - **Geometry.** `GeometrySpec` and `generate_composition_field` no longer take `neck_mode`. The separate `build_qdsl_mask` function now defaults to `legacy_cylinder`. Pass `neck_mode="epitaxial_contact"` explicitly for the former choice where supported. Recheck the mask and connectivity. The gap parameter now uses angstroms in `max_meniscus_gap_A` instead of unit cells.
 - **Transport export.** Use `SuperlatticeTransportReport.to_photodiode_tcad_handoff()` for `kane3d.photodiode_tcad_handoff.v1.0.0`. Check that the consumer accepts this schema. The CLI atom-to-pixel export has its own schema.
-- **Hardware and Studio.** Recheck JSON readers against `kane3d studio --print-limits-only`. Pass `device` by keyword to `create_studio_server`. The function now accepts only two positional arguments.
+- **Hardware and Studio.** Recheck JSON readers against `kane3d studio --print-limits-only`. Studio accepts the old third positional argument or `default_device` and the new `device` keyword. Use one spelling per call. The probe accepts `requested_device` and `override_host_params` or their current counterparts `requested` and `host`.
 
 <details>
-<summary>Changed parameters on 14 retained module-level functions</summary>
+<summary>Changed parameters on 12 retained module-level functions</summary>
 <ul>
 <li><code>build_cqd_superlattice_hamiltonian</code> drops <code>defect_dv_eV</code>, <code>defect_site_idx</code>.</li>
 <li><code>solve_poisson_3d_fft</code> drops <code>return_info</code>.</li>
@@ -96,8 +112,6 @@ The inventories compare v1 package `__all__` lists with the 2.6.1rc1 wheel. The 
 <li><code>build_synthetic_quaternion_dimer_dataset</code> drops <code>card_sha256</code>.</li>
 <li><code>build_spinor_cqd_chain_or_grid</code> drops <code>retain_periodic_images</code>.</li>
 <li><code>compute_optical_absorption</code> drops <code>degeneracy_tol_eV</code>.</li>
-<li><code>probe_compute_device</code> drops <code>override_host_params</code>, <code>requested_device</code> and adds <code>host</code>, <code>requested</code>.</li>
-<li><code>create_studio_server</code> drops <code>default_device</code> and adds <code>device</code>, <code>max_upload_bytes</code>, <code>static_dir</code>.</li>
 </ul>
 </details>
 

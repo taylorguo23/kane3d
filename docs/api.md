@@ -1,6 +1,6 @@
 # kane3d API Reference
 
-Public Python API for kane3d v2.6.1rc1.
+Public Python API for kane3d v2.6.1rc2.
 
 ## Materials
 

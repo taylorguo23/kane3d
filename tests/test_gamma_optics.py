@@ -52,8 +52,8 @@ def test_cli_gamma(tmp_path,capsys):
     out = tmp_path/"optical test"
     assert main(["gamma","--neck-nm","3.0","--direction","2","-3","5","--out",str(out)])==0
     x = json.loads(capsys.readouterr().out)
-    assert json.loads((out/"ray.json").read_text())==x and x["passed"]
-    assert len((out/"meridian.csv").read_text().splitlines())==183
+    assert json.loads((out/"ray.json").read_text(encoding="utf8"))==x and x["passed"]
+    assert len((out/"meridian.csv").read_text(encoding="utf8").splitlines())==183
     assert (out/"meridian.pdf").read_bytes().startswith(b"%PDF-")
     assert (out/"meridian.png").read_bytes().startswith(b"\x89PNG")
     assert main(["gamma","--out",str(out)])==2
