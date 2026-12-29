@@ -69,31 +69,17 @@ from kane3d.hamiltonians.atomistic_sk import (
 
 
 # ---------------------------------------------------------------------------
-# Lightweight CuPy GPU shim + duck-typed Worker-2 stencil mocks
+# Lightweight CuPy GPU shim + duck-typed compact stencil mocks
 # ---------------------------------------------------------------------------
 
 class _MockGPUArray:
     """CuPy-compatible array wrapper backed by NumPy for GPU-path verification."""
 
-    def __init__(self, arr: np.ndarray, *, preserve_view: bool = False) -> None:
-        a = np.asarray(arr)
-        self._arr = a if (preserve_view or a.ndim == 0) else np.ascontiguousarray(a)
+    __array_ufunc__ = None
 
-    def __array_ufunc__(self, ufunc: Any, method: str, *inputs: Any, **kwargs: Any) -> Any:
-        unwrapped = [x._arr if isinstance(x, _MockGPUArray) else x for x in inputs]
-        if "out" in kwargs and kwargs["out"] is not None:
-            outs = kwargs["out"]
-            kwargs = dict(kwargs)
-            if isinstance(outs, tuple):
-                kwargs["out"] = tuple(o._arr if isinstance(o, _MockGPUArray) else o for o in outs)
-            else:
-                kwargs["out"] = outs._arr if isinstance(outs, _MockGPUArray) else outs
-        res = getattr(ufunc, method)(*unwrapped, **kwargs)
-        if isinstance(res, tuple):
-            return tuple(_MockGPUArray(np.asarray(r), preserve_view=True) for r in res)
-        if res is None:
-            return None
-        return _MockGPUArray(np.asarray(res), preserve_view=True)
+    def __init__(self, arr: np.ndarray) -> None:
+        a = np.asarray(arr)
+        self._arr = a if a.ndim == 0 else np.ascontiguousarray(a)
 
     @property
     def shape(self) -> Tuple[int, ...]:
@@ -112,25 +98,19 @@ class _MockGPUArray:
         return self._arr.nbytes
 
     def reshape(self, *shape: Any) -> "_MockGPUArray":
-        return _MockGPUArray(self._arr.reshape(*shape), preserve_view=True)
+        return _MockGPUArray(self._arr.reshape(*shape))
 
-    def view(self, dtype: Any) -> "_MockGPUArray":
-        return _MockGPUArray(self._arr.view(dtype), preserve_view=True)
+    def view(self, dtype: Any) -> np.ndarray:
+        return self._arr.view(dtype)
 
     def __getitem__(self, key: Any) -> Any:
-        key_u = key._arr if isinstance(key, _MockGPUArray) else key
-        if isinstance(key_u, tuple):
-            key_u = tuple(k._arr if isinstance(k, _MockGPUArray) else k for k in key_u)
-        sub = self._arr[key_u]
+        sub = self._arr[key]
         if isinstance(sub, np.ndarray):
-            return _MockGPUArray(sub, preserve_view=True)
+            return _MockGPUArray(sub) if sub.flags.c_contiguous else sub
         return sub
 
     def __setitem__(self, key: Any, val: Any) -> None:
-        key_u = key._arr if isinstance(key, _MockGPUArray) else key
-        if isinstance(key_u, tuple):
-            key_u = tuple(k._arr if isinstance(k, _MockGPUArray) else k for k in key_u)
-        self._arr[key_u] = val._arr if isinstance(val, _MockGPUArray) else val
+        self._arr[key] = val._arr if isinstance(val, _MockGPUArray) else val
 
     def set(self, host_arr: np.ndarray) -> None:
         np.copyto(self._arr, host_arr)
@@ -144,57 +124,8 @@ class _MockGPUArray:
     def sum(self) -> "_MockGPUArray":
         return _MockGPUArray(np.asarray(self._arr.sum()))
 
-    @property
-    def T(self) -> "_MockGPUArray":
-        return _MockGPUArray(self._arr.T)
-
-    def astype(self, dtype: Any, copy: bool = True) -> "_MockGPUArray":
-        return _MockGPUArray(self._arr.astype(dtype, copy=copy))
-
-    def conj(self) -> "_MockGPUArray":
-        return _MockGPUArray(self._arr.conj())
-
     def item(self) -> Any:
         return self._arr.item()
-
-    def _unwrap(self, other: Any) -> Any:
-        return other._arr if isinstance(other, _MockGPUArray) else other
-
-    def __add__(self, other: Any) -> "_MockGPUArray":
-        return _MockGPUArray(np.asarray(self._arr + self._unwrap(other)))
-
-    def __radd__(self, other: Any) -> "_MockGPUArray":
-        return _MockGPUArray(np.asarray(self._unwrap(other) + self._arr))
-
-    def __iadd__(self, other: Any) -> "_MockGPUArray":
-        self._arr += self._unwrap(other)
-        return self
-
-    def __sub__(self, other: Any) -> "_MockGPUArray":
-        return _MockGPUArray(np.asarray(self._arr - self._unwrap(other)))
-
-    def __rsub__(self, other: Any) -> "_MockGPUArray":
-        return _MockGPUArray(np.asarray(self._unwrap(other) - self._arr))
-
-    def __isub__(self, other: Any) -> "_MockGPUArray":
-        self._arr -= self._unwrap(other)
-        return self
-
-    def __mul__(self, other: Any) -> "_MockGPUArray":
-        return _MockGPUArray(np.asarray(self._arr * self._unwrap(other)))
-
-    def __rmul__(self, other: Any) -> "_MockGPUArray":
-        return _MockGPUArray(np.asarray(self._unwrap(other) * self._arr))
-
-    def __imul__(self, other: Any) -> "_MockGPUArray":
-        self._arr *= self._unwrap(other)
-        return self
-
-    def __truediv__(self, other: Any) -> "_MockGPUArray":
-        return _MockGPUArray(np.asarray(self._arr / self._unwrap(other)))
-
-    def __rtruediv__(self, other: Any) -> "_MockGPUArray":
-        return _MockGPUArray(np.asarray(self._unwrap(other) / self._arr))
 
     def __matmul__(self, other: Any) -> "_MockGPUArray":
         o = other._arr if isinstance(other, _MockGPUArray) else other
@@ -241,31 +172,9 @@ class _MockCuPy:
         self.allocated_vectors.append((arr.shape, arr.dtype))
         return _MockGPUArray(arr)
 
-    def zeros(self, shape: Any, dtype: Any = np.float64) -> _MockGPUArray:
-        arr = np.zeros(shape, dtype=dtype)
-        self.allocated_vectors.append((arr.shape, arr.dtype))
-        return _MockGPUArray(arr)
-
     def asarray(self, a: Any, dtype: Any = None) -> np.ndarray:
         arr = a._arr if isinstance(a, _MockGPUArray) else a
         return np.asarray(arr, dtype=dtype)
-
-    def asnumpy(self, a: Any) -> np.ndarray:
-        arr = a._arr if isinstance(a, _MockGPUArray) else a
-        return np.asarray(arr).copy()
-
-    def sqrt(self, a: Any) -> _MockGPUArray:
-        arr = a._arr if isinstance(a, _MockGPUArray) else a
-        return _MockGPUArray(np.asarray(np.sqrt(arr)))
-
-    def maximum(self, a: Any, b: Any) -> _MockGPUArray:
-        aa = a._arr if isinstance(a, _MockGPUArray) else a
-        bb = b._arr if isinstance(b, _MockGPUArray) else b
-        return _MockGPUArray(np.asarray(np.maximum(aa, bb)))
-
-    def conj(self, a: Any) -> _MockGPUArray:
-        arr = a._arr if isinstance(a, _MockGPUArray) else a
-        return _MockGPUArray(np.asarray(np.conj(arr)))
 
     def repeat(self, a: Any, repeats: int) -> np.ndarray:
         arr = a._arr if isinstance(a, _MockGPUArray) else a
@@ -364,7 +273,7 @@ class _DenseHermitianStencil:
 
 
 class _VacuumPaddedStencil:
-    """Wraps a real stencil with extra zero-Hamiltonian vacuum atoms (duck-typing Worker 2)."""
+    """Wraps a real stencil with extra zero-Hamiltonian vacuum atoms (using the stencil interface)."""
 
     has_gpu: bool = False
     has_vacuum: bool = True
@@ -414,7 +323,7 @@ class _VacuumPaddedStencil:
         return int(2 * self.dimension * np.dtype(dtype).itemsize)
 
 
-class _Worker2MockGPUStencil:
+class _MockGPUStencil:
     """Wraps a real zincblende stencil with mock GPU + fused KPM + batched ChebFD hooks."""
 
     has_gpu: bool = True
@@ -710,8 +619,8 @@ def test_kpm_multiregion_ldos_and_fused_gpu_kpm(monkeypatch: pytest.MonkeyPatch)
 
     bounds_fixed = (-12.5, 9.5)
     for n_mom in (64, 65):
-        fused_st = _Worker2MockGPUStencil(st_small, enable_fused=True)
-        unfused_st = _Worker2MockGPUStencil(st_small, enable_fused=False)
+        fused_st = _MockGPUStencil(st_small, enable_fused=True)
+        unfused_st = _MockGPUStencil(st_small, enable_fused=False)
         r_fused = compute_kpm_dos(
             fused_st, n_moments=n_mom, n_random=2, bounds=bounds_fixed,
             backend="gpu", dtype="c128", seed=2026,
@@ -860,7 +769,7 @@ def test_chebfd_gpu_resident_streamed_batched_and_empty_window(monkeypatch: pyte
     monkeypatch.setattr(kpm_mod, "_CUPY_KERNELS", {})
 
     # 1. GPU resident mode with duck-typed batched matvec_batch_gpu / chebyshev_step_batch_gpu
-    gpu_st = _Worker2MockGPUStencil(st_base)
+    gpu_st = _MockGPUStencil(st_base)
     res_gpu = solve_chebfd(
         gpu_st,
         win,

@@ -56,7 +56,7 @@ _SY: np.ndarray = np.array([[0.0, -1j], [1j, 0.0]], dtype=np.complex128)
 _SZ: np.ndarray = np.array([[1.0, 0.0], [0.0, -1.0]], dtype=np.complex128)
 _I2: np.ndarray = np.eye(2, dtype=np.complex128)
 
-# 3D Dirac Clifford representation (matching P10 spectral_localizer.py):
+# 3D Dirac Clifford representation (matching spectral_localizer.py):
 #   Gamma_1 = sx kron sx, Gamma_2 = sy kron sx, Gamma_3 = sz kron sx, Gamma_0 = I2 kron sz
 _GAMMA1: np.ndarray = np.kron(_SX, _SX)
 _GAMMA2: np.ndarray = np.kron(_SY, _SX)
@@ -771,7 +771,7 @@ def compute_spectral_localizer(
       returning the localizer gap ``mu_loc = sigma_min(L_kappa)`` and exact
       real-space Chern index ``local_index = (1/2) sig(L_kappa) = (N_+ - N_-) / 2``.
 
-    - **3D (``Z is not None``, Class AII / AIII, matching P10 conventions)**:
+    - **3D (``Z is not None``, Class AII / AIII, matching spectral_localizer conventions)**:
       Assembles the Hermitian ``(4D x 4D)`` Dirac-Clifford localizer:
 
           L_kappa(r0, E0) = kappa [ (X - x0) kron Gamma_1

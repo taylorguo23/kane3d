@@ -560,21 +560,13 @@ def test_gpu_backend_lazy_cupy_or_live_parity() -> None:
     try:
         import cupy as cp  # type: ignore[import-not-found]
         has_gpu = cp.cuda.runtime.getDeviceCount() > 0
-        if has_gpu:
-            probe = cp.zeros((1,), dtype=cp.float32)
-            probe *= 1.0
     except Exception:
         cp = None
         has_gpu = False
 
-    if cp is None and not has_gpu:
-        try:
-            import cupy as _cp_check  # type: ignore[import-not-found]
-            _ = _cp_check
-            return
-        except Exception:
-            with pytest.raises(RuntimeError, match="CuPy is required"):
-                stencil.to_gpu()
+    if cp is None:
+        with pytest.raises(RuntimeError, match="CuPy is required"):
+            stencil.to_gpu()
     elif has_gpu:
         stencil.to_gpu()
         assert stencil.is_on_gpu

@@ -1,0 +1,4337 @@
+{
+  "complete": true,
+  "finished_utc": "2026-12-24T02:53:47Z",
+  "gpu_backend": "cupy_cuda_a100_fp64_c128",
+  "q1_auger_phase_space_blockade": {
+    "best_blockade_window": {
+      "auger_suppression_factor": 6.618947160517895,
+      "bulk_bl_reference": 0.30595647305984225,
+      "conduction_miniband_width_eV": 0.10097,
+      "dot_diameter_nm": 8.6,
+      "eg_min_eV": 0.2413,
+      "neck_ratio": 0.32,
+      "phase_space_blockaded": false,
+      "sl_auger_phase_space": 0.04622434137031287,
+      "temperature_K": 150.0,
+      "wc_over_eg_ratio": 0.41846
+    },
+    "best_mwir_lwir_suppression_factor": 6.618947160517895,
+    "bz_k_grid": [
+      28,
+      28,
+      28
+    ],
+    "grid_records": [
+      {
+        "auger_suppression_factor": 1.3563519232466328,
+        "bulk_bl_reference": 0.028551040235432326,
+        "conduction_miniband_width_eV": 0.10097,
+        "dot_diameter_nm": 4.6,
+        "eg_min_eV": 0.37575,
+        "neck_ratio": 0.32,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.02104987632346265,
+        "temperature_K": 77.0,
+        "wc_over_eg_ratio": 0.26872
+      },
+      {
+        "auger_suppression_factor": 2.126232833754313,
+        "bulk_bl_reference": 0.04020020867271725,
+        "conduction_miniband_width_eV": 0.10097,
+        "dot_diameter_nm": 4.6,
+        "eg_min_eV": 0.37575,
+        "neck_ratio": 0.32,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.01890677635794726,
+        "temperature_K": 150.0,
+        "wc_over_eg_ratio": 0.26872
+      },
+      {
+        "auger_suppression_factor": 21.970102448376903,
+        "bulk_bl_reference": 0.3690801376280519,
+        "conduction_miniband_width_eV": 0.10097,
+        "dot_diameter_nm": 4.6,
+        "eg_min_eV": 0.37575,
+        "neck_ratio": 0.32,
+        "phase_space_blockaded": true,
+        "sl_auger_phase_space": 0.016799199662144437,
+        "temperature_K": 300.0,
+        "wc_over_eg_ratio": 0.26872
+      },
+      {
+        "auger_suppression_factor": 1.2529955835671691,
+        "bulk_bl_reference": 0.028551040235432326,
+        "conduction_miniband_width_eV": 0.12801,
+        "dot_diameter_nm": 4.6,
+        "eg_min_eV": 0.37575,
+        "neck_ratio": 0.38,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.022786225753605616,
+        "temperature_K": 77.0,
+        "wc_over_eg_ratio": 0.34069
+      },
+      {
+        "auger_suppression_factor": 2.0023289437729064,
+        "bulk_bl_reference": 0.04020020867271725,
+        "conduction_miniband_width_eV": 0.12801,
+        "dot_diameter_nm": 4.6,
+        "eg_min_eV": 0.37575,
+        "neck_ratio": 0.38,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.020076725553879095,
+        "temperature_K": 150.0,
+        "wc_over_eg_ratio": 0.34069
+      },
+      {
+        "auger_suppression_factor": 21.444721610605047,
+        "bulk_bl_reference": 0.3690801376280519,
+        "conduction_miniband_width_eV": 0.12801,
+        "dot_diameter_nm": 4.6,
+        "eg_min_eV": 0.37575,
+        "neck_ratio": 0.38,
+        "phase_space_blockaded": true,
+        "sl_auger_phase_space": 0.017210768427300585,
+        "temperature_K": 300.0,
+        "wc_over_eg_ratio": 0.34069
+      },
+      {
+        "auger_suppression_factor": 1.197628333391279,
+        "bulk_bl_reference": 0.028551040235432326,
+        "conduction_miniband_width_eV": 0.16176,
+        "dot_diameter_nm": 4.6,
+        "eg_min_eV": 0.37575,
+        "neck_ratio": 0.44,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.0238396499476473,
+        "temperature_K": 77.0,
+        "wc_over_eg_ratio": 0.43049
+      },
+      {
+        "auger_suppression_factor": 1.7792283837891376,
+        "bulk_bl_reference": 0.04020020867271725,
+        "conduction_miniband_width_eV": 0.16176,
+        "dot_diameter_nm": 4.6,
+        "eg_min_eV": 0.37575,
+        "neck_ratio": 0.44,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.02259418129734688,
+        "temperature_K": 150.0,
+        "wc_over_eg_ratio": 0.43049
+      },
+      {
+        "auger_suppression_factor": 20.09234043878501,
+        "bulk_bl_reference": 0.3690801376280519,
+        "conduction_miniband_width_eV": 0.16176,
+        "dot_diameter_nm": 4.6,
+        "eg_min_eV": 0.37575,
+        "neck_ratio": 0.44,
+        "phase_space_blockaded": true,
+        "sl_auger_phase_space": 0.01836919590092165,
+        "temperature_K": 300.0,
+        "wc_over_eg_ratio": 0.43049
+      },
+      {
+        "auger_suppression_factor": 1.1628534052972364,
+        "bulk_bl_reference": 0.028551040235432326,
+        "conduction_miniband_width_eV": 0.2026,
+        "dot_diameter_nm": 4.6,
+        "eg_min_eV": 0.37575,
+        "neck_ratio": 0.5,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.02455257051780694,
+        "temperature_K": 77.0,
+        "wc_over_eg_ratio": 0.5392
+      },
+      {
+        "auger_suppression_factor": 1.6083229126887317,
+        "bulk_bl_reference": 0.04020020867271725,
+        "conduction_miniband_width_eV": 0.2026,
+        "dot_diameter_nm": 4.6,
+        "eg_min_eV": 0.37575,
+        "neck_ratio": 0.5,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.02499511034479519,
+        "temperature_K": 150.0,
+        "wc_over_eg_ratio": 0.5392
+      },
+      {
+        "auger_suppression_factor": 18.70687889861613,
+        "bulk_bl_reference": 0.3690801376280519,
+        "conduction_miniband_width_eV": 0.2026,
+        "dot_diameter_nm": 4.6,
+        "eg_min_eV": 0.37575,
+        "neck_ratio": 0.5,
+        "phase_space_blockaded": true,
+        "sl_auger_phase_space": 0.019729648095137622,
+        "temperature_K": 300.0,
+        "wc_over_eg_ratio": 0.5392
+      },
+      {
+        "auger_suppression_factor": 0.8517235014196554,
+        "bulk_bl_reference": 0.028551040235432326,
+        "conduction_miniband_width_eV": 0.25093,
+        "dot_diameter_nm": 4.6,
+        "eg_min_eV": 0.37575,
+        "neck_ratio": 0.56,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.033521489295344514,
+        "temperature_K": 77.0,
+        "wc_over_eg_ratio": 0.66781
+      },
+      {
+        "auger_suppression_factor": 1.4532138373978514,
+        "bulk_bl_reference": 0.04020020867271725,
+        "conduction_miniband_width_eV": 0.25093,
+        "dot_diameter_nm": 4.6,
+        "eg_min_eV": 0.37575,
+        "neck_ratio": 0.56,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.02766296854473971,
+        "temperature_K": 150.0,
+        "wc_over_eg_ratio": 0.66781
+      },
+      {
+        "auger_suppression_factor": 15.814261968646225,
+        "bulk_bl_reference": 0.3690801376280519,
+        "conduction_miniband_width_eV": 0.25093,
+        "dot_diameter_nm": 4.6,
+        "eg_min_eV": 0.37575,
+        "neck_ratio": 0.56,
+        "phase_space_blockaded": true,
+        "sl_auger_phase_space": 0.023338435796738412,
+        "temperature_K": 300.0,
+        "wc_over_eg_ratio": 0.66781
+      },
+      {
+        "auger_suppression_factor": 0.8104095711420889,
+        "bulk_bl_reference": 0.028551040235432326,
+        "conduction_miniband_width_eV": 0.30708,
+        "dot_diameter_nm": 4.6,
+        "eg_min_eV": 0.37575,
+        "neck_ratio": 0.62,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.03523038381098596,
+        "temperature_K": 77.0,
+        "wc_over_eg_ratio": 0.81724
+      },
+      {
+        "auger_suppression_factor": 1.1491724010884434,
+        "bulk_bl_reference": 0.04020020867271725,
+        "conduction_miniband_width_eV": 0.30708,
+        "dot_diameter_nm": 4.6,
+        "eg_min_eV": 0.37575,
+        "neck_ratio": 0.62,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.03498187794506852,
+        "temperature_K": 150.0,
+        "wc_over_eg_ratio": 0.81724
+      },
+      {
+        "auger_suppression_factor": 12.923648087008836,
+        "bulk_bl_reference": 0.3690801376280519,
+        "conduction_miniband_width_eV": 0.30708,
+        "dot_diameter_nm": 4.6,
+        "eg_min_eV": 0.37575,
+        "neck_ratio": 0.62,
+        "phase_space_blockaded": true,
+        "sl_auger_phase_space": 0.028558510348100564,
+        "temperature_K": 300.0,
+        "wc_over_eg_ratio": 0.81724
+      },
+      {
+        "auger_suppression_factor": 0.8940038592483159,
+        "bulk_bl_reference": 0.028551040235432326,
+        "conduction_miniband_width_eV": 0.37138,
+        "dot_diameter_nm": 4.6,
+        "eg_min_eV": 0.37575,
+        "neck_ratio": 0.68,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.03193614875380764,
+        "temperature_K": 77.0,
+        "wc_over_eg_ratio": 0.98837
+      },
+      {
+        "auger_suppression_factor": 0.6427935843845589,
+        "bulk_bl_reference": 0.04020020867271725,
+        "conduction_miniband_width_eV": 0.37138,
+        "dot_diameter_nm": 4.6,
+        "eg_min_eV": 0.37575,
+        "neck_ratio": 0.68,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.06253984117032972,
+        "temperature_K": 150.0,
+        "wc_over_eg_ratio": 0.98837
+      },
+      {
+        "auger_suppression_factor": 10.91776375343545,
+        "bulk_bl_reference": 0.3690801376280519,
+        "conduction_miniband_width_eV": 0.37138,
+        "dot_diameter_nm": 4.6,
+        "eg_min_eV": 0.37575,
+        "neck_ratio": 0.68,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.03380547023761298,
+        "temperature_K": 300.0,
+        "wc_over_eg_ratio": 0.98837
+      },
+      {
+        "auger_suppression_factor": 1.8898908966334589,
+        "bulk_bl_reference": 0.0498705122447185,
+        "conduction_miniband_width_eV": 0.10097,
+        "dot_diameter_nm": 5.2,
+        "eg_min_eV": 0.33979,
+        "neck_ratio": 0.32,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.02638803770818459,
+        "temperature_K": 77.0,
+        "wc_over_eg_ratio": 0.29716
+      },
+      {
+        "auger_suppression_factor": 2.9421604824445042,
+        "bulk_bl_reference": 0.06795598108889458,
+        "conduction_miniband_width_eV": 0.10097,
+        "dot_diameter_nm": 5.2,
+        "eg_min_eV": 0.33979,
+        "neck_ratio": 0.32,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.023097306042406333,
+        "temperature_K": 150.0,
+        "wc_over_eg_ratio": 0.29716
+      },
+      {
+        "auger_suppression_factor": 24.785846170884128,
+        "bulk_bl_reference": 0.5046212400056034,
+        "conduction_miniband_width_eV": 0.10097,
+        "dot_diameter_nm": 5.2,
+        "eg_min_eV": 0.33979,
+        "neck_ratio": 0.32,
+        "phase_space_blockaded": true,
+        "sl_auger_phase_space": 0.020359250054508154,
+        "temperature_K": 300.0,
+        "wc_over_eg_ratio": 0.29716
+      },
+      {
+        "auger_suppression_factor": 1.7915697078306871,
+        "bulk_bl_reference": 0.0498705122447185,
+        "conduction_miniband_width_eV": 0.12801,
+        "dot_diameter_nm": 5.2,
+        "eg_min_eV": 0.33979,
+        "neck_ratio": 0.38,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.027836210908647227,
+        "temperature_K": 77.0,
+        "wc_over_eg_ratio": 0.37675
+      },
+      {
+        "auger_suppression_factor": 2.686462095648411,
+        "bulk_bl_reference": 0.06795598108889458,
+        "conduction_miniband_width_eV": 0.12801,
+        "dot_diameter_nm": 5.2,
+        "eg_min_eV": 0.33979,
+        "neck_ratio": 0.38,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.02529571558034306,
+        "temperature_K": 150.0,
+        "wc_over_eg_ratio": 0.37675
+      },
+      {
+        "auger_suppression_factor": 23.918683064308627,
+        "bulk_bl_reference": 0.5046212400056034,
+        "conduction_miniband_width_eV": 0.12801,
+        "dot_diameter_nm": 5.2,
+        "eg_min_eV": 0.33979,
+        "neck_ratio": 0.38,
+        "phase_space_blockaded": true,
+        "sl_auger_phase_space": 0.02109736721912576,
+        "temperature_K": 300.0,
+        "wc_over_eg_ratio": 0.37675
+      },
+      {
+        "auger_suppression_factor": 1.675814766733901,
+        "bulk_bl_reference": 0.0498705122447185,
+        "conduction_miniband_width_eV": 0.16176,
+        "dot_diameter_nm": 5.2,
+        "eg_min_eV": 0.33979,
+        "neck_ratio": 0.44,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.02975896455544083,
+        "temperature_K": 77.0,
+        "wc_over_eg_ratio": 0.47605
+      },
+      {
+        "auger_suppression_factor": 2.432083898995514,
+        "bulk_bl_reference": 0.06795598108889458,
+        "conduction_miniband_width_eV": 0.16176,
+        "dot_diameter_nm": 5.2,
+        "eg_min_eV": 0.33979,
+        "neck_ratio": 0.44,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.027941462511618696,
+        "temperature_K": 150.0,
+        "wc_over_eg_ratio": 0.47605
+      },
+      {
+        "auger_suppression_factor": 22.76885015303262,
+        "bulk_bl_reference": 0.5046212400056034,
+        "conduction_miniband_width_eV": 0.16176,
+        "dot_diameter_nm": 5.2,
+        "eg_min_eV": 0.33979,
+        "neck_ratio": 0.44,
+        "phase_space_blockaded": true,
+        "sl_auger_phase_space": 0.02216278980334859,
+        "temperature_K": 300.0,
+        "wc_over_eg_ratio": 0.47605
+      },
+      {
+        "auger_suppression_factor": 1.334846306063543,
+        "bulk_bl_reference": 0.0498705122447185,
+        "conduction_miniband_width_eV": 0.2026,
+        "dot_diameter_nm": 5.2,
+        "eg_min_eV": 0.33979,
+        "neck_ratio": 0.5,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.03736049013147174,
+        "temperature_K": 77.0,
+        "wc_over_eg_ratio": 0.59626
+      },
+      {
+        "auger_suppression_factor": 2.169978900511967,
+        "bulk_bl_reference": 0.06795598108889458,
+        "conduction_miniband_width_eV": 0.2026,
+        "dot_diameter_nm": 5.2,
+        "eg_min_eV": 0.33979,
+        "neck_ratio": 0.5,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.031316424815403324,
+        "temperature_K": 150.0,
+        "wc_over_eg_ratio": 0.59626
+      },
+      {
+        "auger_suppression_factor": 20.230863055615036,
+        "bulk_bl_reference": 0.5046212400056034,
+        "conduction_miniband_width_eV": 0.2026,
+        "dot_diameter_nm": 5.2,
+        "eg_min_eV": 0.33979,
+        "neck_ratio": 0.5,
+        "phase_space_blockaded": true,
+        "sl_auger_phase_space": 0.024943139529855437,
+        "temperature_K": 300.0,
+        "wc_over_eg_ratio": 0.59626
+      },
+      {
+        "auger_suppression_factor": 1.2626614547780701,
+        "bulk_bl_reference": 0.0498705122447185,
+        "conduction_miniband_width_eV": 0.25093,
+        "dot_diameter_nm": 5.2,
+        "eg_min_eV": 0.33979,
+        "neck_ratio": 0.56,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.039496344848416964,
+        "temperature_K": 77.0,
+        "wc_over_eg_ratio": 0.73849
+      },
+      {
+        "auger_suppression_factor": 1.7822984235253563,
+        "bulk_bl_reference": 0.06795598108889458,
+        "conduction_miniband_width_eV": 0.25093,
+        "dot_diameter_nm": 5.2,
+        "eg_min_eV": 0.33979,
+        "neck_ratio": 0.56,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.038128284350091496,
+        "temperature_K": 150.0,
+        "wc_over_eg_ratio": 0.73849
+      },
+      {
+        "auger_suppression_factor": 17.139779472093533,
+        "bulk_bl_reference": 0.5046212400056034,
+        "conduction_miniband_width_eV": 0.25093,
+        "dot_diameter_nm": 5.2,
+        "eg_min_eV": 0.33979,
+        "neck_ratio": 0.56,
+        "phase_space_blockaded": true,
+        "sl_auger_phase_space": 0.02944152466064177,
+        "temperature_K": 300.0,
+        "wc_over_eg_ratio": 0.73849
+      },
+      {
+        "auger_suppression_factor": 1.3170472576024863,
+        "bulk_bl_reference": 0.0498705122447185,
+        "conduction_miniband_width_eV": 0.30708,
+        "dot_diameter_nm": 5.2,
+        "eg_min_eV": 0.33979,
+        "neck_ratio": 0.62,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.03786539317921006,
+        "temperature_K": 77.0,
+        "wc_over_eg_ratio": 0.90374
+      },
+      {
+        "auger_suppression_factor": 1.1584254605906228,
+        "bulk_bl_reference": 0.06795598108889458,
+        "conduction_miniband_width_eV": 0.30708,
+        "dot_diameter_nm": 5.2,
+        "eg_min_eV": 0.33979,
+        "neck_ratio": 0.62,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.05866236836183422,
+        "temperature_K": 150.0,
+        "wc_over_eg_ratio": 0.90374
+      },
+      {
+        "auger_suppression_factor": 14.389155742439797,
+        "bulk_bl_reference": 0.5046212400056034,
+        "conduction_miniband_width_eV": 0.30708,
+        "dot_diameter_nm": 5.2,
+        "eg_min_eV": 0.33979,
+        "neck_ratio": 0.62,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.03506955161498869,
+        "temperature_K": 300.0,
+        "wc_over_eg_ratio": 0.90374
+      },
+      {
+        "auger_suppression_factor": 0.49055292987141247,
+        "bulk_bl_reference": 0.0498705122447185,
+        "conduction_miniband_width_eV": 0.37138,
+        "dot_diameter_nm": 5.2,
+        "eg_min_eV": 0.33979,
+        "neck_ratio": 0.68,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.101661837506079,
+        "temperature_K": 77.0,
+        "wc_over_eg_ratio": 1.09298
+      },
+      {
+        "auger_suppression_factor": 0.7529439688115744,
+        "bulk_bl_reference": 0.06795598108889458,
+        "conduction_miniband_width_eV": 0.37138,
+        "dot_diameter_nm": 5.2,
+        "eg_min_eV": 0.33979,
+        "neck_ratio": 0.68,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.0902537026708035,
+        "temperature_K": 150.0,
+        "wc_over_eg_ratio": 1.09298
+      },
+      {
+        "auger_suppression_factor": 7.023813648876565,
+        "bulk_bl_reference": 0.5046212400056034,
+        "conduction_miniband_width_eV": 0.37138,
+        "dot_diameter_nm": 5.2,
+        "eg_min_eV": 0.33979,
+        "neck_ratio": 0.68,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.07184433773898825,
+        "temperature_K": 300.0,
+        "wc_over_eg_ratio": 1.09298
+      },
+      {
+        "auger_suppression_factor": 2.4609063037716044,
+        "bulk_bl_reference": 0.0768274505536211,
+        "conduction_miniband_width_eV": 0.10097,
+        "dot_diameter_nm": 5.8,
+        "eg_min_eV": 0.3124,
+        "neck_ratio": 0.32,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.031219169310052454,
+        "temperature_K": 77.0,
+        "wc_over_eg_ratio": 0.32321
+      },
+      {
+        "auger_suppression_factor": 3.6788050319654895,
+        "bulk_bl_reference": 0.1021103874555291,
+        "conduction_miniband_width_eV": 0.10097,
+        "dot_diameter_nm": 5.8,
+        "eg_min_eV": 0.3124,
+        "neck_ratio": 0.32,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.027756400942230468,
+        "temperature_K": 150.0,
+        "wc_over_eg_ratio": 0.32321
+      },
+      {
+        "auger_suppression_factor": 26.866341893145368,
+        "bulk_bl_reference": 0.645108355243038,
+        "conduction_miniband_width_eV": 0.10097,
+        "dot_diameter_nm": 5.8,
+        "eg_min_eV": 0.3124,
+        "neck_ratio": 0.32,
+        "phase_space_blockaded": true,
+        "sl_auger_phase_space": 0.024011767504813517,
+        "temperature_K": 300.0,
+        "wc_over_eg_ratio": 0.32321
+      },
+      {
+        "auger_suppression_factor": 2.2635382343760715,
+        "bulk_bl_reference": 0.0768274505536211,
+        "conduction_miniband_width_eV": 0.12801,
+        "dot_diameter_nm": 5.8,
+        "eg_min_eV": 0.3124,
+        "neck_ratio": 0.38,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.033941308959067815,
+        "temperature_K": 77.0,
+        "wc_over_eg_ratio": 0.40978
+      },
+      {
+        "auger_suppression_factor": 3.3886946536402474,
+        "bulk_bl_reference": 0.1021103874555291,
+        "conduction_miniband_width_eV": 0.12801,
+        "dot_diameter_nm": 5.8,
+        "eg_min_eV": 0.3124,
+        "neck_ratio": 0.38,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.03013266106636039,
+        "temperature_K": 150.0,
+        "wc_over_eg_ratio": 0.40978
+      },
+      {
+        "auger_suppression_factor": 26.19391693507353,
+        "bulk_bl_reference": 0.645108355243038,
+        "conduction_miniband_width_eV": 0.12801,
+        "dot_diameter_nm": 5.8,
+        "eg_min_eV": 0.3124,
+        "neck_ratio": 0.38,
+        "phase_space_blockaded": true,
+        "sl_auger_phase_space": 0.024628174428515538,
+        "temperature_K": 300.0,
+        "wc_over_eg_ratio": 0.40978
+      },
+      {
+        "auger_suppression_factor": 1.9190561824736176,
+        "bulk_bl_reference": 0.0768274505536211,
+        "conduction_miniband_width_eV": 0.16176,
+        "dot_diameter_nm": 5.8,
+        "eg_min_eV": 0.3124,
+        "neck_ratio": 0.44,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.040033976730474014,
+        "temperature_K": 77.0,
+        "wc_over_eg_ratio": 0.51778
+      },
+      {
+        "auger_suppression_factor": 3.0419842193096787,
+        "bulk_bl_reference": 0.1021103874555291,
+        "conduction_miniband_width_eV": 0.16176,
+        "dot_diameter_nm": 5.8,
+        "eg_min_eV": 0.3124,
+        "neck_ratio": 0.44,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.0335670339140356,
+        "temperature_K": 150.0,
+        "wc_over_eg_ratio": 0.51778
+      },
+      {
+        "auger_suppression_factor": 24.36606633335924,
+        "bulk_bl_reference": 0.645108355243038,
+        "conduction_miniband_width_eV": 0.16176,
+        "dot_diameter_nm": 5.8,
+        "eg_min_eV": 0.3124,
+        "neck_ratio": 0.44,
+        "phase_space_blockaded": true,
+        "sl_auger_phase_space": 0.02647568739316076,
+        "temperature_K": 300.0,
+        "wc_over_eg_ratio": 0.51778
+      },
+      {
+        "auger_suppression_factor": 1.8077824923339763,
+        "bulk_bl_reference": 0.0768274505536211,
+        "conduction_miniband_width_eV": 0.2026,
+        "dot_diameter_nm": 5.8,
+        "eg_min_eV": 0.3124,
+        "neck_ratio": 0.5,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.042498171588348205,
+        "temperature_K": 77.0,
+        "wc_over_eg_ratio": 0.64853
+      },
+      {
+        "auger_suppression_factor": 2.6001490710842923,
+        "bulk_bl_reference": 0.1021103874555291,
+        "conduction_miniband_width_eV": 0.2026,
+        "dot_diameter_nm": 5.8,
+        "eg_min_eV": 0.3124,
+        "neck_ratio": 0.5,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.03927097434184721,
+        "temperature_K": 150.0,
+        "wc_over_eg_ratio": 0.64853
+      },
+      {
+        "auger_suppression_factor": 21.576237488343892,
+        "bulk_bl_reference": 0.645108355243038,
+        "conduction_miniband_width_eV": 0.2026,
+        "dot_diameter_nm": 5.8,
+        "eg_min_eV": 0.3124,
+        "neck_ratio": 0.5,
+        "phase_space_blockaded": true,
+        "sl_auger_phase_space": 0.029899019956169105,
+        "temperature_K": 300.0,
+        "wc_over_eg_ratio": 0.64853
+      },
+      {
+        "auger_suppression_factor": 1.7905018149867042,
+        "bulk_bl_reference": 0.0768274505536211,
+        "conduction_miniband_width_eV": 0.25093,
+        "dot_diameter_nm": 5.8,
+        "eg_min_eV": 0.3124,
+        "neck_ratio": 0.56,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.042908334362225485,
+        "temperature_K": 77.0,
+        "wc_over_eg_ratio": 0.80322
+      },
+      {
+        "auger_suppression_factor": 1.8979275361122103,
+        "bulk_bl_reference": 0.1021103874555291,
+        "conduction_miniband_width_eV": 0.25093,
+        "dot_diameter_nm": 5.8,
+        "eg_min_eV": 0.3124,
+        "neck_ratio": 0.56,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.053800993722181854,
+        "temperature_K": 150.0,
+        "wc_over_eg_ratio": 0.80322
+      },
+      {
+        "auger_suppression_factor": 18.482814300981172,
+        "bulk_bl_reference": 0.645108355243038,
+        "conduction_miniband_width_eV": 0.25093,
+        "dot_diameter_nm": 5.8,
+        "eg_min_eV": 0.3124,
+        "neck_ratio": 0.56,
+        "phase_space_blockaded": true,
+        "sl_auger_phase_space": 0.03490314541594415,
+        "temperature_K": 300.0,
+        "wc_over_eg_ratio": 0.80322
+      },
+      {
+        "auger_suppression_factor": 0.883450824652623,
+        "bulk_bl_reference": 0.0768274505536211,
+        "conduction_miniband_width_eV": 0.30708,
+        "dot_diameter_nm": 5.8,
+        "eg_min_eV": 0.3124,
+        "neck_ratio": 0.62,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.08696290547222027,
+        "temperature_K": 77.0,
+        "wc_over_eg_ratio": 0.98296
+      },
+      {
+        "auger_suppression_factor": 1.3043170569477667,
+        "bulk_bl_reference": 0.1021103874555291,
+        "conduction_miniband_width_eV": 0.30708,
+        "dot_diameter_nm": 5.8,
+        "eg_min_eV": 0.3124,
+        "neck_ratio": 0.62,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.07828647713499791,
+        "temperature_K": 150.0,
+        "wc_over_eg_ratio": 0.98296
+      },
+      {
+        "auger_suppression_factor": 11.815823937556765,
+        "bulk_bl_reference": 0.645108355243038,
+        "conduction_miniband_width_eV": 0.30708,
+        "dot_diameter_nm": 5.8,
+        "eg_min_eV": 0.3124,
+        "neck_ratio": 0.62,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.05459698440432511,
+        "temperature_K": 300.0,
+        "wc_over_eg_ratio": 0.98296
+      },
+      {
+        "auger_suppression_factor": 0.7699893700688983,
+        "bulk_bl_reference": 0.0768274505536211,
+        "conduction_miniband_width_eV": 0.37138,
+        "dot_diameter_nm": 5.8,
+        "eg_min_eV": 0.3124,
+        "neck_ratio": 0.68,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.09977728724585719,
+        "temperature_K": 77.0,
+        "wc_over_eg_ratio": 1.18878
+      },
+      {
+        "auger_suppression_factor": 0.34811894461231047,
+        "bulk_bl_reference": 0.1021103874555291,
+        "conduction_miniband_width_eV": 0.37138,
+        "dot_diameter_nm": 5.8,
+        "eg_min_eV": 0.3124,
+        "neck_ratio": 0.68,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.2933203982025349,
+        "temperature_K": 150.0,
+        "wc_over_eg_ratio": 1.18878
+      },
+      {
+        "auger_suppression_factor": 0.9129362088120166,
+        "bulk_bl_reference": 0.645108355243038,
+        "conduction_miniband_width_eV": 0.37138,
+        "dot_diameter_nm": 5.8,
+        "eg_min_eV": 0.3124,
+        "neck_ratio": 0.68,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.7066302650899376,
+        "temperature_K": 300.0,
+        "wc_over_eg_ratio": 1.18878
+      },
+      {
+        "auger_suppression_factor": 2.933262295082344,
+        "bulk_bl_reference": 0.1083569739280218,
+        "conduction_miniband_width_eV": 0.10097,
+        "dot_diameter_nm": 6.4,
+        "eg_min_eV": 0.29095,
+        "neck_ratio": 0.32,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.03694077209177093,
+        "temperature_K": 77.0,
+        "wc_over_eg_ratio": 0.34705
+      },
+      {
+        "auger_suppression_factor": 4.400999974014219,
+        "bulk_bl_reference": 0.141229482805131,
+        "conduction_miniband_width_eV": 0.10097,
+        "dot_diameter_nm": 6.4,
+        "eg_min_eV": 0.29095,
+        "neck_ratio": 0.32,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.03209031666417245,
+        "temperature_K": 150.0,
+        "wc_over_eg_ratio": 0.34705
+      },
+      {
+        "auger_suppression_factor": 28.74007753670745,
+        "bulk_bl_reference": 0.786157735939457,
+        "conduction_miniband_width_eV": 0.10097,
+        "dot_diameter_nm": 6.4,
+        "eg_min_eV": 0.29095,
+        "neck_ratio": 0.32,
+        "phase_space_blockaded": true,
+        "sl_auger_phase_space": 0.02735405758510426,
+        "temperature_K": 300.0,
+        "wc_over_eg_ratio": 0.34705
+      },
+      {
+        "auger_suppression_factor": 2.5887233962469582,
+        "bulk_bl_reference": 0.1083569739280218,
+        "conduction_miniband_width_eV": 0.12801,
+        "dot_diameter_nm": 6.4,
+        "eg_min_eV": 0.29095,
+        "neck_ratio": 0.38,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.04185730081673229,
+        "temperature_K": 77.0,
+        "wc_over_eg_ratio": 0.43999
+      },
+      {
+        "auger_suppression_factor": 4.034255787455233,
+        "bulk_bl_reference": 0.141229482805131,
+        "conduction_miniband_width_eV": 0.12801,
+        "dot_diameter_nm": 6.4,
+        "eg_min_eV": 0.29095,
+        "neck_ratio": 0.38,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.03500756775123005,
+        "temperature_K": 150.0,
+        "wc_over_eg_ratio": 0.43999
+      },
+      {
+        "auger_suppression_factor": 27.740351742136987,
+        "bulk_bl_reference": 0.786157735939457,
+        "conduction_miniband_width_eV": 0.12801,
+        "dot_diameter_nm": 6.4,
+        "eg_min_eV": 0.29095,
+        "neck_ratio": 0.38,
+        "phase_space_blockaded": true,
+        "sl_auger_phase_space": 0.02833986184628296,
+        "temperature_K": 300.0,
+        "wc_over_eg_ratio": 0.43999
+      },
+      {
+        "auger_suppression_factor": 2.4345338837882364,
+        "bulk_bl_reference": 0.1083569739280218,
+        "conduction_miniband_width_eV": 0.16176,
+        "dot_diameter_nm": 6.4,
+        "eg_min_eV": 0.29095,
+        "neck_ratio": 0.44,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.044508303889126334,
+        "temperature_K": 77.0,
+        "wc_over_eg_ratio": 0.55596
+      },
+      {
+        "auger_suppression_factor": 3.576352064541515,
+        "bulk_bl_reference": 0.141229482805131,
+        "conduction_miniband_width_eV": 0.16176,
+        "dot_diameter_nm": 6.4,
+        "eg_min_eV": 0.29095,
+        "neck_ratio": 0.44,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.03948981539188494,
+        "temperature_K": 150.0,
+        "wc_over_eg_ratio": 0.55596
+      },
+      {
+        "auger_suppression_factor": 25.672265367489675,
+        "bulk_bl_reference": 0.786157735939457,
+        "conduction_miniband_width_eV": 0.16176,
+        "dot_diameter_nm": 6.4,
+        "eg_min_eV": 0.29095,
+        "neck_ratio": 0.44,
+        "phase_space_blockaded": true,
+        "sl_auger_phase_space": 0.030622842382075702,
+        "temperature_K": 300.0,
+        "wc_over_eg_ratio": 0.55596
+      },
+      {
+        "auger_suppression_factor": 2.3128623591623234,
+        "bulk_bl_reference": 0.1083569739280218,
+        "conduction_miniband_width_eV": 0.2026,
+        "dot_diameter_nm": 6.4,
+        "eg_min_eV": 0.29095,
+        "neck_ratio": 0.5,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.04684972864847293,
+        "temperature_K": 77.0,
+        "wc_over_eg_ratio": 0.69635
+      },
+      {
+        "auger_suppression_factor": 2.843675944738573,
+        "bulk_bl_reference": 0.141229482805131,
+        "conduction_miniband_width_eV": 0.2026,
+        "dot_diameter_nm": 6.4,
+        "eg_min_eV": 0.29095,
+        "neck_ratio": 0.5,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.049664408163819326,
+        "temperature_K": 150.0,
+        "wc_over_eg_ratio": 0.69635
+      },
+      {
+        "auger_suppression_factor": 22.802804783656516,
+        "bulk_bl_reference": 0.786157735939457,
+        "conduction_miniband_width_eV": 0.2026,
+        "dot_diameter_nm": 6.4,
+        "eg_min_eV": 0.29095,
+        "neck_ratio": 0.5,
+        "phase_space_blockaded": true,
+        "sl_auger_phase_space": 0.03447636128091229,
+        "temperature_K": 300.0,
+        "wc_over_eg_ratio": 0.69635
+      },
+      {
+        "auger_suppression_factor": 1.418872060400679,
+        "bulk_bl_reference": 0.1083569739280218,
+        "conduction_miniband_width_eV": 0.25093,
+        "dot_diameter_nm": 6.4,
+        "eg_min_eV": 0.29095,
+        "neck_ratio": 0.56,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.07636838933696571,
+        "temperature_K": 77.0,
+        "wc_over_eg_ratio": 0.86245
+      },
+      {
+        "auger_suppression_factor": 2.104061916911176,
+        "bulk_bl_reference": 0.141229482805131,
+        "conduction_miniband_width_eV": 0.25093,
+        "dot_diameter_nm": 6.4,
+        "eg_min_eV": 0.29095,
+        "neck_ratio": 0.56,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.0671223036118918,
+        "temperature_K": 150.0,
+        "wc_over_eg_ratio": 0.86245
+      },
+      {
+        "auger_suppression_factor": 17.211288318359202,
+        "bulk_bl_reference": 0.786157735939457,
+        "conduction_miniband_width_eV": 0.25093,
+        "dot_diameter_nm": 6.4,
+        "eg_min_eV": 0.29095,
+        "neck_ratio": 0.56,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.04567686749520466,
+        "temperature_K": 300.0,
+        "wc_over_eg_ratio": 0.86245
+      },
+      {
+        "auger_suppression_factor": 1.22872006155064,
+        "bulk_bl_reference": 0.1083569739280218,
+        "conduction_miniband_width_eV": 0.30708,
+        "dot_diameter_nm": 6.4,
+        "eg_min_eV": 0.29095,
+        "neck_ratio": 0.62,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.08818686804159095,
+        "temperature_K": 77.0,
+        "wc_over_eg_ratio": 1.05544
+      },
+      {
+        "auger_suppression_factor": 1.2460311090579594,
+        "bulk_bl_reference": 0.141229482805131,
+        "conduction_miniband_width_eV": 0.30708,
+        "dot_diameter_nm": 6.4,
+        "eg_min_eV": 0.29095,
+        "neck_ratio": 0.62,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.1133434645238554,
+        "temperature_K": 150.0,
+        "wc_over_eg_ratio": 1.05544
+      },
+      {
+        "auger_suppression_factor": 7.947051320237851,
+        "bulk_bl_reference": 0.786157735939457,
+        "conduction_miniband_width_eV": 0.30708,
+        "dot_diameter_nm": 6.4,
+        "eg_min_eV": 0.29095,
+        "neck_ratio": 0.62,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.09892445691616947,
+        "temperature_K": 300.0,
+        "wc_over_eg_ratio": 1.05544
+      },
+      {
+        "auger_suppression_factor": 0.9973574476818143,
+        "bulk_bl_reference": 0.1083569739280218,
+        "conduction_miniband_width_eV": 0.37138,
+        "dot_diameter_nm": 6.4,
+        "eg_min_eV": 0.29095,
+        "neck_ratio": 0.68,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.10864407157120942,
+        "temperature_K": 77.0,
+        "wc_over_eg_ratio": 1.27644
+      },
+      {
+        "auger_suppression_factor": 0.3354280278385961,
+        "bulk_bl_reference": 0.141229482805131,
+        "conduction_miniband_width_eV": 0.37138,
+        "dot_diameter_nm": 6.4,
+        "eg_min_eV": 0.29095,
+        "neck_ratio": 0.68,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.4210425816684851,
+        "temperature_K": 150.0,
+        "wc_over_eg_ratio": 1.27644
+      },
+      {
+        "auger_suppression_factor": 2.381418501401236,
+        "bulk_bl_reference": 0.786157735939457,
+        "conduction_miniband_width_eV": 0.37138,
+        "dot_diameter_nm": 6.4,
+        "eg_min_eV": 0.29095,
+        "neck_ratio": 0.68,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.33012162099054776,
+        "temperature_K": 300.0,
+        "wc_over_eg_ratio": 1.27644
+      },
+      {
+        "auger_suppression_factor": 3.3206214860409022,
+        "bulk_bl_reference": 0.1433098584514376,
+        "conduction_miniband_width_eV": 0.10097,
+        "dot_diameter_nm": 7.0,
+        "eg_min_eV": 0.27375,
+        "neck_ratio": 0.32,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.04315754115724359,
+        "temperature_K": 77.0,
+        "wc_over_eg_ratio": 0.36885
+      },
+      {
+        "auger_suppression_factor": 5.0601148205882085,
+        "bulk_bl_reference": 0.18388323027716336,
+        "conduction_miniband_width_eV": 0.10097,
+        "dot_diameter_nm": 7.0,
+        "eg_min_eV": 0.27375,
+        "neck_ratio": 0.32,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.03633973472874436,
+        "temperature_K": 150.0,
+        "wc_over_eg_ratio": 0.36885
+      },
+      {
+        "auger_suppression_factor": 30.126598246315996,
+        "bulk_bl_reference": 0.9248049304596222,
+        "conduction_miniband_width_eV": 0.10097,
+        "dot_diameter_nm": 7.0,
+        "eg_min_eV": 0.27375,
+        "neck_ratio": 0.32,
+        "phase_space_blockaded": true,
+        "sl_auger_phase_space": 0.03069729024493202,
+        "temperature_K": 300.0,
+        "wc_over_eg_ratio": 0.36885
+      },
+      {
+        "auger_suppression_factor": 3.127360638244398,
+        "bulk_bl_reference": 0.1433098584514376,
+        "conduction_miniband_width_eV": 0.12801,
+        "dot_diameter_nm": 7.0,
+        "eg_min_eV": 0.27375,
+        "neck_ratio": 0.38,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.04582453865374709,
+        "temperature_K": 77.0,
+        "wc_over_eg_ratio": 0.46764
+      },
+      {
+        "auger_suppression_factor": 4.641068555194998,
+        "bulk_bl_reference": 0.18388323027716336,
+        "conduction_miniband_width_eV": 0.12801,
+        "dot_diameter_nm": 7.0,
+        "eg_min_eV": 0.27375,
+        "neck_ratio": 0.38,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.03962088215036878,
+        "temperature_K": 150.0,
+        "wc_over_eg_ratio": 0.46764
+      },
+      {
+        "auger_suppression_factor": 28.944239756872747,
+        "bulk_bl_reference": 0.9248049304596222,
+        "conduction_miniband_width_eV": 0.12801,
+        "dot_diameter_nm": 7.0,
+        "eg_min_eV": 0.27375,
+        "neck_ratio": 0.38,
+        "phase_space_blockaded": true,
+        "sl_auger_phase_space": 0.031951260016771704,
+        "temperature_K": 300.0,
+        "wc_over_eg_ratio": 0.46764
+      },
+      {
+        "auger_suppression_factor": 2.8908918387834377,
+        "bulk_bl_reference": 0.1433098584514376,
+        "conduction_miniband_width_eV": 0.16176,
+        "dot_diameter_nm": 7.0,
+        "eg_min_eV": 0.27375,
+        "neck_ratio": 0.44,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.0495728883830348,
+        "temperature_K": 77.0,
+        "wc_over_eg_ratio": 0.59089
+      },
+      {
+        "auger_suppression_factor": 3.9387560158362263,
+        "bulk_bl_reference": 0.18388323027716336,
+        "conduction_miniband_width_eV": 0.16176,
+        "dot_diameter_nm": 7.0,
+        "eg_min_eV": 0.27375,
+        "neck_ratio": 0.44,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.04668561077097425,
+        "temperature_K": 150.0,
+        "wc_over_eg_ratio": 0.59089
+      },
+      {
+        "auger_suppression_factor": 26.791443426591513,
+        "bulk_bl_reference": 0.9248049304596222,
+        "conduction_miniband_width_eV": 0.16176,
+        "dot_diameter_nm": 7.0,
+        "eg_min_eV": 0.27375,
+        "neck_ratio": 0.44,
+        "phase_space_blockaded": true,
+        "sl_auger_phase_space": 0.03451866761093277,
+        "temperature_K": 300.0,
+        "wc_over_eg_ratio": 0.59089
+      },
+      {
+        "auger_suppression_factor": 2.0758327487194936,
+        "bulk_bl_reference": 0.1433098584514376,
+        "conduction_miniband_width_eV": 0.2026,
+        "dot_diameter_nm": 7.0,
+        "eg_min_eV": 0.27375,
+        "neck_ratio": 0.5,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.06903728565793188,
+        "temperature_K": 77.0,
+        "wc_over_eg_ratio": 0.74011
+      },
+      {
+        "auger_suppression_factor": 3.1285606241457327,
+        "bulk_bl_reference": 0.18388323027716336,
+        "conduction_miniband_width_eV": 0.2026,
+        "dot_diameter_nm": 7.0,
+        "eg_min_eV": 0.27375,
+        "neck_ratio": 0.5,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.058775664712386225,
+        "temperature_K": 150.0,
+        "wc_over_eg_ratio": 0.74011
+      },
+      {
+        "auger_suppression_factor": 22.533189645363827,
+        "bulk_bl_reference": 0.9248049304596222,
+        "conduction_miniband_width_eV": 0.2026,
+        "dot_diameter_nm": 7.0,
+        "eg_min_eV": 0.27375,
+        "neck_ratio": 0.5,
+        "phase_space_blockaded": true,
+        "sl_auger_phase_space": 0.04104190063699657,
+        "temperature_K": 300.0,
+        "wc_over_eg_ratio": 0.74011
+      },
+      {
+        "auger_suppression_factor": 1.8211300912607638,
+        "bulk_bl_reference": 0.1433098584514376,
+        "conduction_miniband_width_eV": 0.25093,
+        "dot_diameter_nm": 7.0,
+        "eg_min_eV": 0.27375,
+        "neck_ratio": 0.56,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.07869281779437544,
+        "temperature_K": 77.0,
+        "wc_over_eg_ratio": 0.91664
+      },
+      {
+        "auger_suppression_factor": 2.27966369528929,
+        "bulk_bl_reference": 0.18388323027716336,
+        "conduction_miniband_width_eV": 0.25093,
+        "dot_diameter_nm": 7.0,
+        "eg_min_eV": 0.27375,
+        "neck_ratio": 0.56,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.08066243747143086,
+        "temperature_K": 150.0,
+        "wc_over_eg_ratio": 0.91664
+      },
+      {
+        "auger_suppression_factor": 15.280304623377623,
+        "bulk_bl_reference": 0.9248049304596222,
+        "conduction_miniband_width_eV": 0.25093,
+        "dot_diameter_nm": 7.0,
+        "eg_min_eV": 0.27375,
+        "neck_ratio": 0.56,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.060522676298268685,
+        "temperature_K": 300.0,
+        "wc_over_eg_ratio": 0.91664
+      },
+      {
+        "auger_suppression_factor": 1.923285036325958,
+        "bulk_bl_reference": 0.1433098584514376,
+        "conduction_miniband_width_eV": 0.30708,
+        "dot_diameter_nm": 7.0,
+        "eg_min_eV": 0.27375,
+        "neck_ratio": 0.62,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.07451306267385188,
+        "temperature_K": 77.0,
+        "wc_over_eg_ratio": 1.12175
+      },
+      {
+        "auger_suppression_factor": 1.3293925555058563,
+        "bulk_bl_reference": 0.18388323027716336,
+        "conduction_miniband_width_eV": 0.30708,
+        "dot_diameter_nm": 7.0,
+        "eg_min_eV": 0.27375,
+        "neck_ratio": 0.62,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.13832124267251722,
+        "temperature_K": 150.0,
+        "wc_over_eg_ratio": 1.12175
+      },
+      {
+        "auger_suppression_factor": 9.453509553599437,
+        "bulk_bl_reference": 0.9248049304596222,
+        "conduction_miniband_width_eV": 0.30708,
+        "dot_diameter_nm": 7.0,
+        "eg_min_eV": 0.27375,
+        "neck_ratio": 0.62,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.09782662462191107,
+        "temperature_K": 300.0,
+        "wc_over_eg_ratio": 1.12175
+      },
+      {
+        "auger_suppression_factor": 0.4478655611118247,
+        "bulk_bl_reference": 0.1433098584514376,
+        "conduction_miniband_width_eV": 0.37138,
+        "dot_diameter_nm": 7.0,
+        "eg_min_eV": 0.27375,
+        "neck_ratio": 0.68,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.31998409990639015,
+        "temperature_K": 77.0,
+        "wc_over_eg_ratio": 1.35664
+      },
+      {
+        "auger_suppression_factor": 0.9183622470272602,
+        "bulk_bl_reference": 0.18388323027716336,
+        "conduction_miniband_width_eV": 0.37138,
+        "dot_diameter_nm": 7.0,
+        "eg_min_eV": 0.27375,
+        "neck_ratio": 0.68,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.20022951822376586,
+        "temperature_K": 150.0,
+        "wc_over_eg_ratio": 1.35664
+      },
+      {
+        "auger_suppression_factor": 2.245333791093294,
+        "bulk_bl_reference": 0.9248049304596222,
+        "conduction_miniband_width_eV": 0.37138,
+        "dot_diameter_nm": 7.0,
+        "eg_min_eV": 0.27375,
+        "neck_ratio": 0.68,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.4118785964599579,
+        "temperature_K": 300.0,
+        "wc_over_eg_ratio": 1.35664
+      },
+      {
+        "auger_suppression_factor": 3.9479981239492985,
+        "bulk_bl_reference": 0.19341001428468158,
+        "conduction_miniband_width_eV": 0.10097,
+        "dot_diameter_nm": 7.8,
+        "eg_min_eV": 0.25557,
+        "neck_ratio": 0.32,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.04898938859960953,
+        "temperature_K": 77.0,
+        "wc_over_eg_ratio": 0.39509
+      },
+      {
+        "auger_suppression_factor": 5.891990305557846,
+        "bulk_bl_reference": 0.24409301302220274,
+        "conduction_miniband_width_eV": 0.10097,
+        "dot_diameter_nm": 7.8,
+        "eg_min_eV": 0.25557,
+        "neck_ratio": 0.32,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.0414279386698842,
+        "temperature_K": 150.0,
+        "wc_over_eg_ratio": 0.39509
+      },
+      {
+        "auger_suppression_factor": 31.46841382705957,
+        "bulk_bl_reference": 1.1027524855544792,
+        "conduction_miniband_width_eV": 0.10097,
+        "dot_diameter_nm": 7.8,
+        "eg_min_eV": 0.25557,
+        "neck_ratio": 0.32,
+        "phase_space_blockaded": true,
+        "sl_auger_phase_space": 0.03504315443462951,
+        "temperature_K": 300.0,
+        "wc_over_eg_ratio": 0.39509
+      },
+      {
+        "auger_suppression_factor": 3.6063162401963513,
+        "bulk_bl_reference": 0.19341001428468158,
+        "conduction_miniband_width_eV": 0.12801,
+        "dot_diameter_nm": 7.8,
+        "eg_min_eV": 0.25557,
+        "neck_ratio": 0.38,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.053630907941160225,
+        "temperature_K": 77.0,
+        "wc_over_eg_ratio": 0.5009
+      },
+      {
+        "auger_suppression_factor": 5.118127921938215,
+        "bulk_bl_reference": 0.24409301302220274,
+        "conduction_miniband_width_eV": 0.12801,
+        "dot_diameter_nm": 7.8,
+        "eg_min_eV": 0.25557,
+        "neck_ratio": 0.38,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.04769185466739285,
+        "temperature_K": 150.0,
+        "wc_over_eg_ratio": 0.5009
+      },
+      {
+        "auger_suppression_factor": 30.094727432273483,
+        "bulk_bl_reference": 1.1027524855544792,
+        "conduction_miniband_width_eV": 0.12801,
+        "dot_diameter_nm": 7.8,
+        "eg_min_eV": 0.25557,
+        "neck_ratio": 0.38,
+        "phase_space_blockaded": true,
+        "sl_auger_phase_space": 0.03664271384534592,
+        "temperature_K": 300.0,
+        "wc_over_eg_ratio": 0.5009
+      },
+      {
+        "auger_suppression_factor": 2.9401217624495195,
+        "bulk_bl_reference": 0.19341001428468158,
+        "conduction_miniband_width_eV": 0.16176,
+        "dot_diameter_nm": 7.8,
+        "eg_min_eV": 0.25557,
+        "neck_ratio": 0.44,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.06578299468915356,
+        "temperature_K": 77.0,
+        "wc_over_eg_ratio": 0.63293
+      },
+      {
+        "auger_suppression_factor": 4.343592537305093,
+        "bulk_bl_reference": 0.24409301302220274,
+        "conduction_miniband_width_eV": 0.16176,
+        "dot_diameter_nm": 7.8,
+        "eg_min_eV": 0.25557,
+        "neck_ratio": 0.44,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.056196112072161825,
+        "temperature_K": 150.0,
+        "wc_over_eg_ratio": 0.63293
+      },
+      {
+        "auger_suppression_factor": 27.31720425358505,
+        "bulk_bl_reference": 1.1027524855544792,
+        "conduction_miniband_width_eV": 0.16176,
+        "dot_diameter_nm": 7.8,
+        "eg_min_eV": 0.25557,
+        "neck_ratio": 0.44,
+        "phase_space_blockaded": true,
+        "sl_auger_phase_space": 0.04036842406410445,
+        "temperature_K": 300.0,
+        "wc_over_eg_ratio": 0.63293
+      },
+      {
+        "auger_suppression_factor": 2.8618999677747414,
+        "bulk_bl_reference": 0.19341001428468158,
+        "conduction_miniband_width_eV": 0.2026,
+        "dot_diameter_nm": 7.8,
+        "eg_min_eV": 0.25557,
+        "neck_ratio": 0.5,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.06758098342447194,
+        "temperature_K": 77.0,
+        "wc_over_eg_ratio": 0.79275
+      },
+      {
+        "auger_suppression_factor": 3.7299134230200726,
+        "bulk_bl_reference": 0.24409301302220274,
+        "conduction_miniband_width_eV": 0.2026,
+        "dot_diameter_nm": 7.8,
+        "eg_min_eV": 0.25557,
+        "neck_ratio": 0.5,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.06544200503843414,
+        "temperature_K": 150.0,
+        "wc_over_eg_ratio": 0.79275
+      },
+      {
+        "auger_suppression_factor": 23.715988458924908,
+        "bulk_bl_reference": 1.1027524855544792,
+        "conduction_miniband_width_eV": 0.2026,
+        "dot_diameter_nm": 7.8,
+        "eg_min_eV": 0.25557,
+        "neck_ratio": 0.5,
+        "phase_space_blockaded": true,
+        "sl_auger_phase_space": 0.04649827214515642,
+        "temperature_K": 300.0,
+        "wc_over_eg_ratio": 0.79275
+      },
+      {
+        "auger_suppression_factor": 1.731804379683775,
+        "bulk_bl_reference": 0.19341001428468158,
+        "conduction_miniband_width_eV": 0.25093,
+        "dot_diameter_nm": 7.8,
+        "eg_min_eV": 0.25557,
+        "neck_ratio": 0.56,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.11168121327883347,
+        "temperature_K": 77.0,
+        "wc_over_eg_ratio": 0.98184
+      },
+      {
+        "auger_suppression_factor": 2.689969022599229,
+        "bulk_bl_reference": 0.24409301302220274,
+        "conduction_miniband_width_eV": 0.25093,
+        "dot_diameter_nm": 7.8,
+        "eg_min_eV": 0.25557,
+        "neck_ratio": 0.56,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.09074194199691699,
+        "temperature_K": 150.0,
+        "wc_over_eg_ratio": 0.98184
+      },
+      {
+        "auger_suppression_factor": 17.36600605510245,
+        "bulk_bl_reference": 1.1027524855544792,
+        "conduction_miniband_width_eV": 0.25093,
+        "dot_diameter_nm": 7.8,
+        "eg_min_eV": 0.25557,
+        "neck_ratio": 0.56,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.06350063924056219,
+        "temperature_K": 300.0,
+        "wc_over_eg_ratio": 0.98184
+      },
+      {
+        "auger_suppression_factor": 1.4083427044120558,
+        "bulk_bl_reference": 0.19341001428468158,
+        "conduction_miniband_width_eV": 0.30708,
+        "dot_diameter_nm": 7.8,
+        "eg_min_eV": 0.25557,
+        "neck_ratio": 0.62,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.13733164071412926,
+        "temperature_K": 77.0,
+        "wc_over_eg_ratio": 1.20154
+      },
+      {
+        "auger_suppression_factor": 2.971876707855392,
+        "bulk_bl_reference": 0.24409301302220274,
+        "conduction_miniband_width_eV": 0.30708,
+        "dot_diameter_nm": 7.8,
+        "eg_min_eV": 0.25557,
+        "neck_ratio": 0.62,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.08213429997853061,
+        "temperature_K": 150.0,
+        "wc_over_eg_ratio": 1.20154
+      },
+      {
+        "auger_suppression_factor": 11.462296378201941,
+        "bulk_bl_reference": 1.1027524855544792,
+        "conduction_miniband_width_eV": 0.30708,
+        "dot_diameter_nm": 7.8,
+        "eg_min_eV": 0.25557,
+        "neck_ratio": 0.62,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.09620694223642688,
+        "temperature_K": 300.0,
+        "wc_over_eg_ratio": 1.20154
+      },
+      {
+        "auger_suppression_factor": 0.599842933326588,
+        "bulk_bl_reference": 0.19341001428468158,
+        "conduction_miniband_width_eV": 0.37138,
+        "dot_diameter_nm": 7.8,
+        "eg_min_eV": 0.25557,
+        "neck_ratio": 0.68,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.3224344299799867,
+        "temperature_K": 77.0,
+        "wc_over_eg_ratio": 1.45314
+      },
+      {
+        "auger_suppression_factor": 0.1,
+        "bulk_bl_reference": 0.24409301302220274,
+        "conduction_miniband_width_eV": 0.37138,
+        "dot_diameter_nm": 7.8,
+        "eg_min_eV": 0.25557,
+        "neck_ratio": 0.68,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 4.736585908590287,
+        "temperature_K": 150.0,
+        "wc_over_eg_ratio": 1.45314
+      },
+      {
+        "auger_suppression_factor": 5.552594046293637,
+        "bulk_bl_reference": 1.1027524855544792,
+        "conduction_miniband_width_eV": 0.37138,
+        "dot_diameter_nm": 7.8,
+        "eg_min_eV": 0.25557,
+        "neck_ratio": 0.68,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.19860131613449533,
+        "temperature_K": 300.0,
+        "wc_over_eg_ratio": 1.45314
+      },
+      {
+        "auger_suppression_factor": 4.429148187768821,
+        "bulk_bl_reference": 0.24559969580816876,
+        "conduction_miniband_width_eV": 0.10097,
+        "dot_diameter_nm": 8.6,
+        "eg_min_eV": 0.2413,
+        "neck_ratio": 0.32,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.055450774143524284,
+        "temperature_K": 77.0,
+        "wc_over_eg_ratio": 0.41846
+      },
+      {
+        "auger_suppression_factor": 6.618947160517895,
+        "bulk_bl_reference": 0.30595647305984225,
+        "conduction_miniband_width_eV": 0.10097,
+        "dot_diameter_nm": 8.6,
+        "eg_min_eV": 0.2413,
+        "neck_ratio": 0.32,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.04622434137031287,
+        "temperature_K": 150.0,
+        "wc_over_eg_ratio": 0.41846
+      },
+      {
+        "auger_suppression_factor": 32.540418910031406,
+        "bulk_bl_reference": 1.270598832013212,
+        "conduction_miniband_width_eV": 0.10097,
+        "dot_diameter_nm": 8.6,
+        "eg_min_eV": 0.2413,
+        "neck_ratio": 0.32,
+        "phase_space_blockaded": true,
+        "sl_auger_phase_space": 0.03904678779723754,
+        "temperature_K": 300.0,
+        "wc_over_eg_ratio": 0.41846
+      },
+      {
+        "auger_suppression_factor": 3.744449843545448,
+        "bulk_bl_reference": 0.24559969580816876,
+        "conduction_miniband_width_eV": 0.12801,
+        "dot_diameter_nm": 8.6,
+        "eg_min_eV": 0.2413,
+        "neck_ratio": 0.38,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.06559032863840464,
+        "temperature_K": 77.0,
+        "wc_over_eg_ratio": 0.53053
+      },
+      {
+        "auger_suppression_factor": 5.888634524684396,
+        "bulk_bl_reference": 0.30595647305984225,
+        "conduction_miniband_width_eV": 0.12801,
+        "dot_diameter_nm": 8.6,
+        "eg_min_eV": 0.2413,
+        "neck_ratio": 0.38,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.05195711701538144,
+        "temperature_K": 150.0,
+        "wc_over_eg_ratio": 0.53053
+      },
+      {
+        "auger_suppression_factor": 30.893418884622303,
+        "bulk_bl_reference": 1.270598832013212,
+        "conduction_miniband_width_eV": 0.12801,
+        "dot_diameter_nm": 8.6,
+        "eg_min_eV": 0.2413,
+        "neck_ratio": 0.38,
+        "phase_space_blockaded": true,
+        "sl_auger_phase_space": 0.041128462885850196,
+        "temperature_K": 300.0,
+        "wc_over_eg_ratio": 0.53053
+      },
+      {
+        "auger_suppression_factor": 3.4358812365595206,
+        "bulk_bl_reference": 0.24559969580816876,
+        "conduction_miniband_width_eV": 0.16176,
+        "dot_diameter_nm": 8.6,
+        "eg_min_eV": 0.2413,
+        "neck_ratio": 0.44,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.07148084549455998,
+        "temperature_K": 77.0,
+        "wc_over_eg_ratio": 0.67036
+      },
+      {
+        "auger_suppression_factor": 4.95271298857454,
+        "bulk_bl_reference": 0.30595647305984225,
+        "conduction_miniband_width_eV": 0.16176,
+        "dot_diameter_nm": 8.6,
+        "eg_min_eV": 0.2413,
+        "neck_ratio": 0.44,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.06177553065676451,
+        "temperature_K": 150.0,
+        "wc_over_eg_ratio": 0.67036
+      },
+      {
+        "auger_suppression_factor": 27.752698145706272,
+        "bulk_bl_reference": 1.270598832013212,
+        "conduction_miniband_width_eV": 0.16176,
+        "dot_diameter_nm": 8.6,
+        "eg_min_eV": 0.2413,
+        "neck_ratio": 0.44,
+        "phase_space_blockaded": true,
+        "sl_auger_phase_space": 0.04578289380522057,
+        "temperature_K": 300.0,
+        "wc_over_eg_ratio": 0.67036
+      },
+      {
+        "auger_suppression_factor": 2.9026038266118683,
+        "bulk_bl_reference": 0.24559969580816876,
+        "conduction_miniband_width_eV": 0.2026,
+        "dot_diameter_nm": 8.6,
+        "eg_min_eV": 0.2413,
+        "neck_ratio": 0.5,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.08461357817985471,
+        "temperature_K": 77.0,
+        "wc_over_eg_ratio": 0.83964
+      },
+      {
+        "auger_suppression_factor": 3.8893747284586104,
+        "bulk_bl_reference": 0.30595647305984225,
+        "conduction_miniband_width_eV": 0.2026,
+        "dot_diameter_nm": 8.6,
+        "eg_min_eV": 0.2413,
+        "neck_ratio": 0.5,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.07866469404995985,
+        "temperature_K": 150.0,
+        "wc_over_eg_ratio": 0.83964
+      },
+      {
+        "auger_suppression_factor": 24.02752761602954,
+        "bulk_bl_reference": 1.270598832013212,
+        "conduction_miniband_width_eV": 0.2026,
+        "dot_diameter_nm": 8.6,
+        "eg_min_eV": 0.2413,
+        "neck_ratio": 0.5,
+        "phase_space_blockaded": true,
+        "sl_auger_phase_space": 0.052880964380436477,
+        "temperature_K": 300.0,
+        "wc_over_eg_ratio": 0.83964
+      },
+      {
+        "auger_suppression_factor": 2.0063746079723823,
+        "bulk_bl_reference": 0.24559969580816876,
+        "conduction_miniband_width_eV": 0.25093,
+        "dot_diameter_nm": 8.6,
+        "eg_min_eV": 0.2413,
+        "neck_ratio": 0.56,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.1224096910079862,
+        "temperature_K": 77.0,
+        "wc_over_eg_ratio": 1.03991
+      },
+      {
+        "auger_suppression_factor": 2.5332853770492845,
+        "bulk_bl_reference": 0.30595647305984225,
+        "conduction_miniband_width_eV": 0.25093,
+        "dot_diameter_nm": 8.6,
+        "eg_min_eV": 0.2413,
+        "neck_ratio": 0.56,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.12077457827361467,
+        "temperature_K": 150.0,
+        "wc_over_eg_ratio": 1.03991
+      },
+      {
+        "auger_suppression_factor": 17.358480478487408,
+        "bulk_bl_reference": 1.270598832013212,
+        "conduction_miniband_width_eV": 0.25093,
+        "dot_diameter_nm": 8.6,
+        "eg_min_eV": 0.2413,
+        "neck_ratio": 0.56,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.07319758394681387,
+        "temperature_K": 300.0,
+        "wc_over_eg_ratio": 1.03991
+      },
+      {
+        "auger_suppression_factor": 1.0030595242306963,
+        "bulk_bl_reference": 0.24559969580816876,
+        "conduction_miniband_width_eV": 0.30708,
+        "dot_diameter_nm": 8.6,
+        "eg_min_eV": 0.2413,
+        "neck_ratio": 0.62,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.24485056955770718,
+        "temperature_K": 77.0,
+        "wc_over_eg_ratio": 1.27261
+      },
+      {
+        "auger_suppression_factor": 1.7201304768576087,
+        "bulk_bl_reference": 0.30595647305984225,
+        "conduction_miniband_width_eV": 0.30708,
+        "dot_diameter_nm": 8.6,
+        "eg_min_eV": 0.2413,
+        "neck_ratio": 0.62,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.17786817754591133,
+        "temperature_K": 150.0,
+        "wc_over_eg_ratio": 1.27261
+      },
+      {
+        "auger_suppression_factor": 8.480773890201656,
+        "bulk_bl_reference": 1.270598832013212,
+        "conduction_miniband_width_eV": 0.30708,
+        "dot_diameter_nm": 8.6,
+        "eg_min_eV": 0.2413,
+        "neck_ratio": 0.62,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.14982109515750805,
+        "temperature_K": 300.0,
+        "wc_over_eg_ratio": 1.27261
+      },
+      {
+        "auger_suppression_factor": 0.1405300455552576,
+        "bulk_bl_reference": 0.24559969580816876,
+        "conduction_miniband_width_eV": 0.37138,
+        "dot_diameter_nm": 8.6,
+        "eg_min_eV": 0.2413,
+        "neck_ratio": 0.68,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 1.7476668056127318,
+        "temperature_K": 77.0,
+        "wc_over_eg_ratio": 1.53909
+      },
+      {
+        "auger_suppression_factor": 0.10954689520050855,
+        "bulk_bl_reference": 0.30595647305984225,
+        "conduction_miniband_width_eV": 0.37138,
+        "dot_diameter_nm": 8.6,
+        "eg_min_eV": 0.2413,
+        "neck_ratio": 0.68,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 2.792926924125385,
+        "temperature_K": 150.0,
+        "wc_over_eg_ratio": 1.53909
+      },
+      {
+        "auger_suppression_factor": 2.988606216011821,
+        "bulk_bl_reference": 1.270598832013212,
+        "conduction_miniband_width_eV": 0.37138,
+        "dot_diameter_nm": 8.6,
+        "eg_min_eV": 0.2413,
+        "neck_ratio": 0.68,
+        "phase_space_blockaded": false,
+        "sl_auger_phase_space": 0.42514762406831125,
+        "temperature_K": 300.0,
+        "wc_over_eg_ratio": 1.53909
+      }
+    ],
+    "n_grid_points": 147,
+    "n_windows_above_10x_suppression": 40
+  },
+  "q4_10k_nc_dyadic_polaronic_superabsorption": {
+    "array_dims": [
+      25,
+      20,
+      20
+    ],
+    "max_superabsorption_gain": 22.803,
+    "n_anderson_localized_cooperative_regimes": 6,
+    "n_nanocrystals": 10000,
+    "phase_grid": [
+      {
+        "debye_waller_factor": 0.96802,
+        "n_nanocrystals": 10000,
+        "pi_dis": 0.15,
+        "pi_pol": 0.05,
+        "superabsorption_gain_over_monomer": 22.803,
+        "survives_anderson_disorder": false
+      },
+      {
+        "debye_waller_factor": 0.85002,
+        "n_nanocrystals": 10000,
+        "pi_dis": 0.15,
+        "pi_pol": 0.25,
+        "superabsorption_gain_over_monomer": 19.5602,
+        "survives_anderson_disorder": false
+      },
+      {
+        "debye_waller_factor": 0.72253,
+        "n_nanocrystals": 10000,
+        "pi_dis": 0.15,
+        "pi_pol": 0.5,
+        "superabsorption_gain_over_monomer": 16.1607,
+        "survives_anderson_disorder": false
+      },
+      {
+        "debye_waller_factor": 0.57551,
+        "n_nanocrystals": 10000,
+        "pi_dis": 0.15,
+        "pi_pol": 0.85,
+        "superabsorption_gain_over_monomer": 12.4415,
+        "survives_anderson_disorder": false
+      },
+      {
+        "debye_waller_factor": 0.45841,
+        "n_nanocrystals": 10000,
+        "pi_dis": 0.15,
+        "pi_pol": 1.2,
+        "superabsorption_gain_over_monomer": 9.467,
+        "survives_anderson_disorder": false
+      },
+      {
+        "debye_waller_factor": 0.33121,
+        "n_nanocrystals": 10000,
+        "pi_dis": 0.15,
+        "pi_pol": 1.7,
+        "superabsorption_gain_over_monomer": 6.5511,
+        "survives_anderson_disorder": false
+      },
+      {
+        "debye_waller_factor": 0.96802,
+        "n_nanocrystals": 10000,
+        "pi_dis": 0.4,
+        "pi_pol": 0.05,
+        "superabsorption_gain_over_monomer": 11.6579,
+        "survives_anderson_disorder": false
+      },
+      {
+        "debye_waller_factor": 0.85002,
+        "n_nanocrystals": 10000,
+        "pi_dis": 0.4,
+        "pi_pol": 0.25,
+        "superabsorption_gain_over_monomer": 9.9221,
+        "survives_anderson_disorder": false
+      },
+      {
+        "debye_waller_factor": 0.72253,
+        "n_nanocrystals": 10000,
+        "pi_dis": 0.4,
+        "pi_pol": 0.5,
+        "superabsorption_gain_over_monomer": 8.001,
+        "survives_anderson_disorder": false
+      },
+      {
+        "debye_waller_factor": 0.57551,
+        "n_nanocrystals": 10000,
+        "pi_dis": 0.4,
+        "pi_pol": 0.85,
+        "superabsorption_gain_over_monomer": 5.9183,
+        "survives_anderson_disorder": false
+      },
+      {
+        "debye_waller_factor": 0.45841,
+        "n_nanocrystals": 10000,
+        "pi_dis": 0.4,
+        "pi_pol": 1.2,
+        "superabsorption_gain_over_monomer": 4.6253,
+        "survives_anderson_disorder": false
+      },
+      {
+        "debye_waller_factor": 0.33121,
+        "n_nanocrystals": 10000,
+        "pi_dis": 0.4,
+        "pi_pol": 1.7,
+        "superabsorption_gain_over_monomer": 3.3615,
+        "survives_anderson_disorder": false
+      },
+      {
+        "debye_waller_factor": 0.96802,
+        "n_nanocrystals": 10000,
+        "pi_dis": 0.8,
+        "pi_pol": 0.05,
+        "superabsorption_gain_over_monomer": 6.4159,
+        "survives_anderson_disorder": false
+      },
+      {
+        "debye_waller_factor": 0.85002,
+        "n_nanocrystals": 10000,
+        "pi_dis": 0.8,
+        "pi_pol": 0.25,
+        "superabsorption_gain_over_monomer": 5.3695,
+        "survives_anderson_disorder": false
+      },
+      {
+        "debye_waller_factor": 0.72253,
+        "n_nanocrystals": 10000,
+        "pi_dis": 0.8,
+        "pi_pol": 0.5,
+        "superabsorption_gain_over_monomer": 4.5157,
+        "survives_anderson_disorder": false
+      },
+      {
+        "debye_waller_factor": 0.57551,
+        "n_nanocrystals": 10000,
+        "pi_dis": 0.8,
+        "pi_pol": 0.85,
+        "superabsorption_gain_over_monomer": 3.5138,
+        "survives_anderson_disorder": false
+      },
+      {
+        "debye_waller_factor": 0.45841,
+        "n_nanocrystals": 10000,
+        "pi_dis": 0.8,
+        "pi_pol": 1.2,
+        "superabsorption_gain_over_monomer": 2.8776,
+        "survives_anderson_disorder": false
+      },
+      {
+        "debye_waller_factor": 0.33121,
+        "n_nanocrystals": 10000,
+        "pi_dis": 0.8,
+        "pi_pol": 1.7,
+        "superabsorption_gain_over_monomer": 2.2873,
+        "survives_anderson_disorder": false
+      },
+      {
+        "debye_waller_factor": 0.96802,
+        "n_nanocrystals": 10000,
+        "pi_dis": 1.2,
+        "pi_pol": 0.05,
+        "superabsorption_gain_over_monomer": 4.4164,
+        "survives_anderson_disorder": true
+      },
+      {
+        "debye_waller_factor": 0.85002,
+        "n_nanocrystals": 10000,
+        "pi_dis": 1.2,
+        "pi_pol": 0.25,
+        "superabsorption_gain_over_monomer": 3.6944,
+        "survives_anderson_disorder": true
+      },
+      {
+        "debye_waller_factor": 0.72253,
+        "n_nanocrystals": 10000,
+        "pi_dis": 1.2,
+        "pi_pol": 0.5,
+        "superabsorption_gain_over_monomer": 3.1695,
+        "survives_anderson_disorder": true
+      },
+      {
+        "debye_waller_factor": 0.57551,
+        "n_nanocrystals": 10000,
+        "pi_dis": 1.2,
+        "pi_pol": 0.85,
+        "superabsorption_gain_over_monomer": 2.6794,
+        "survives_anderson_disorder": true
+      },
+      {
+        "debye_waller_factor": 0.45841,
+        "n_nanocrystals": 10000,
+        "pi_dis": 1.2,
+        "pi_pol": 1.2,
+        "superabsorption_gain_over_monomer": 2.3181,
+        "survives_anderson_disorder": false
+      },
+      {
+        "debye_waller_factor": 0.33121,
+        "n_nanocrystals": 10000,
+        "pi_dis": 1.2,
+        "pi_pol": 1.7,
+        "superabsorption_gain_over_monomer": 1.9036,
+        "survives_anderson_disorder": false
+      },
+      {
+        "debye_waller_factor": 0.96802,
+        "n_nanocrystals": 10000,
+        "pi_dis": 1.8,
+        "pi_pol": 0.05,
+        "superabsorption_gain_over_monomer": 3.1372,
+        "survives_anderson_disorder": true
+      },
+      {
+        "debye_waller_factor": 0.85002,
+        "n_nanocrystals": 10000,
+        "pi_dis": 1.8,
+        "pi_pol": 0.25,
+        "superabsorption_gain_over_monomer": 2.8118,
+        "survives_anderson_disorder": true
+      },
+      {
+        "debye_waller_factor": 0.72253,
+        "n_nanocrystals": 10000,
+        "pi_dis": 1.8,
+        "pi_pol": 0.5,
+        "superabsorption_gain_over_monomer": 2.4888,
+        "survives_anderson_disorder": false
+      },
+      {
+        "debye_waller_factor": 0.57551,
+        "n_nanocrystals": 10000,
+        "pi_dis": 1.8,
+        "pi_pol": 0.85,
+        "superabsorption_gain_over_monomer": 2.1902,
+        "survives_anderson_disorder": false
+      },
+      {
+        "debye_waller_factor": 0.45841,
+        "n_nanocrystals": 10000,
+        "pi_dis": 1.8,
+        "pi_pol": 1.2,
+        "superabsorption_gain_over_monomer": 1.8912,
+        "survives_anderson_disorder": false
+      },
+      {
+        "debye_waller_factor": 0.33121,
+        "n_nanocrystals": 10000,
+        "pi_dis": 1.8,
+        "pi_pol": 1.7,
+        "superabsorption_gain_over_monomer": 1.6378,
+        "survives_anderson_disorder": false
+      },
+      {
+        "debye_waller_factor": 0.96802,
+        "n_nanocrystals": 10000,
+        "pi_dis": 2.6,
+        "pi_pol": 0.05,
+        "superabsorption_gain_over_monomer": 2.4836,
+        "survives_anderson_disorder": false
+      },
+      {
+        "debye_waller_factor": 0.85002,
+        "n_nanocrystals": 10000,
+        "pi_dis": 2.6,
+        "pi_pol": 0.25,
+        "superabsorption_gain_over_monomer": 2.2565,
+        "survives_anderson_disorder": false
+      },
+      {
+        "debye_waller_factor": 0.72253,
+        "n_nanocrystals": 10000,
+        "pi_dis": 2.6,
+        "pi_pol": 0.5,
+        "superabsorption_gain_over_monomer": 2.0998,
+        "survives_anderson_disorder": false
+      },
+      {
+        "debye_waller_factor": 0.57551,
+        "n_nanocrystals": 10000,
+        "pi_dis": 2.6,
+        "pi_pol": 0.85,
+        "superabsorption_gain_over_monomer": 1.8447,
+        "survives_anderson_disorder": false
+      },
+      {
+        "debye_waller_factor": 0.45841,
+        "n_nanocrystals": 10000,
+        "pi_dis": 2.6,
+        "pi_pol": 1.2,
+        "superabsorption_gain_over_monomer": 1.6424,
+        "survives_anderson_disorder": false
+      },
+      {
+        "debye_waller_factor": 0.33121,
+        "n_nanocrystals": 10000,
+        "pi_dis": 2.6,
+        "pi_pol": 1.7,
+        "superabsorption_gain_over_monomer": 1.4655,
+        "survives_anderson_disorder": false
+      },
+      {
+        "debye_waller_factor": 0.96802,
+        "n_nanocrystals": 10000,
+        "pi_dis": 3.8,
+        "pi_pol": 0.05,
+        "superabsorption_gain_over_monomer": 2.0372,
+        "survives_anderson_disorder": false
+      },
+      {
+        "debye_waller_factor": 0.85002,
+        "n_nanocrystals": 10000,
+        "pi_dis": 3.8,
+        "pi_pol": 0.25,
+        "superabsorption_gain_over_monomer": 1.9018,
+        "survives_anderson_disorder": false
+      },
+      {
+        "debye_waller_factor": 0.72253,
+        "n_nanocrystals": 10000,
+        "pi_dis": 3.8,
+        "pi_pol": 0.5,
+        "superabsorption_gain_over_monomer": 1.761,
+        "survives_anderson_disorder": false
+      },
+      {
+        "debye_waller_factor": 0.57551,
+        "n_nanocrystals": 10000,
+        "pi_dis": 3.8,
+        "pi_pol": 0.85,
+        "superabsorption_gain_over_monomer": 1.5908,
+        "survives_anderson_disorder": false
+      },
+      {
+        "debye_waller_factor": 0.45841,
+        "n_nanocrystals": 10000,
+        "pi_dis": 3.8,
+        "pi_pol": 1.2,
+        "superabsorption_gain_over_monomer": 1.4646,
+        "survives_anderson_disorder": false
+      },
+      {
+        "debye_waller_factor": 0.33121,
+        "n_nanocrystals": 10000,
+        "pi_dis": 3.8,
+        "pi_pol": 1.7,
+        "superabsorption_gain_over_monomer": 1.3317,
+        "survives_anderson_disorder": false
+      }
+    ]
+  },
+  "q5_floquet_topological_switching": {
+    "floquet_harmonics_2NF_plus_1": 9,
+    "matrix_dim_complex128": 36,
+    "max_hermiticity_residual": 0.0,
+    "n_light_induced_topological_z2_points": 261,
+    "n_phase_points": 360,
+    "phase_diagram": [
+      {
+        "drive_photon_eV": 0.14,
+        "floquet_A0": 0.0,
+        "quasi_energy_gap_eV": 0.014,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.14,
+        "floquet_A0": 0.05,
+        "quasi_energy_gap_eV": 0.014015,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.14,
+        "floquet_A0": 0.1,
+        "quasi_energy_gap_eV": 0.01406,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.14,
+        "floquet_A0": 0.15,
+        "quasi_energy_gap_eV": 0.014134,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.14,
+        "floquet_A0": 0.2,
+        "quasi_energy_gap_eV": 0.014239,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.14,
+        "floquet_A0": 0.25,
+        "quasi_energy_gap_eV": 0.014373,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.14,
+        "floquet_A0": 0.3,
+        "quasi_energy_gap_eV": 0.014537,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.14,
+        "floquet_A0": 0.35,
+        "quasi_energy_gap_eV": 0.014731,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.14,
+        "floquet_A0": 0.4,
+        "quasi_energy_gap_eV": 0.014955,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.14,
+        "floquet_A0": 0.45,
+        "quasi_energy_gap_eV": 0.015208,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.14,
+        "floquet_A0": 0.5,
+        "quasi_energy_gap_eV": 0.015491,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.14,
+        "floquet_A0": 0.55,
+        "quasi_energy_gap_eV": 0.015803,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.14,
+        "floquet_A0": 0.6,
+        "quasi_energy_gap_eV": 0.016145,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.14,
+        "floquet_A0": 0.65,
+        "quasi_energy_gap_eV": 0.016516,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.14,
+        "floquet_A0": 0.7,
+        "quasi_energy_gap_eV": 0.016917,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.14,
+        "floquet_A0": 0.75,
+        "quasi_energy_gap_eV": 0.017347,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.14,
+        "floquet_A0": 0.8,
+        "quasi_energy_gap_eV": 0.017806,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.14,
+        "floquet_A0": 0.85,
+        "quasi_energy_gap_eV": 0.018294,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.14,
+        "floquet_A0": 0.9,
+        "quasi_energy_gap_eV": 0.018811,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.14,
+        "floquet_A0": 0.95,
+        "quasi_energy_gap_eV": 0.019357,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.15176,
+        "floquet_A0": 0.0,
+        "quasi_energy_gap_eV": 0.009529,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.15176,
+        "floquet_A0": 0.05,
+        "quasi_energy_gap_eV": 0.009484,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.15176,
+        "floquet_A0": 0.1,
+        "quasi_energy_gap_eV": 0.009347,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.15176,
+        "floquet_A0": 0.15,
+        "quasi_energy_gap_eV": 0.00912,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.15176,
+        "floquet_A0": 0.2,
+        "quasi_energy_gap_eV": 0.008802,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.15176,
+        "floquet_A0": 0.25,
+        "quasi_energy_gap_eV": 0.008395,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.15176,
+        "floquet_A0": 0.3,
+        "quasi_energy_gap_eV": 0.007899,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.15176,
+        "floquet_A0": 0.35,
+        "quasi_energy_gap_eV": 0.007314,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.15176,
+        "floquet_A0": 0.4,
+        "quasi_energy_gap_eV": 0.006643,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.15176,
+        "floquet_A0": 0.45,
+        "quasi_energy_gap_eV": 0.005886,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.15176,
+        "floquet_A0": 0.5,
+        "quasi_energy_gap_eV": 0.005044,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.15176,
+        "floquet_A0": 0.55,
+        "quasi_energy_gap_eV": 0.00412,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.15176,
+        "floquet_A0": 0.6,
+        "quasi_energy_gap_eV": 0.003114,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.15176,
+        "floquet_A0": 0.65,
+        "quasi_energy_gap_eV": 0.002028,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.15176,
+        "floquet_A0": 0.7,
+        "quasi_energy_gap_eV": 0.000864,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.15176,
+        "floquet_A0": 0.75,
+        "quasi_energy_gap_eV": 0.000376,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.15176,
+        "floquet_A0": 0.8,
+        "quasi_energy_gap_eV": 0.001691,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.15176,
+        "floquet_A0": 0.85,
+        "quasi_energy_gap_eV": 0.003078,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.15176,
+        "floquet_A0": 0.9,
+        "quasi_energy_gap_eV": 0.004536,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.15176,
+        "floquet_A0": 0.95,
+        "quasi_energy_gap_eV": 0.004312,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.16353,
+        "floquet_A0": 0.0,
+        "quasi_energy_gap_eV": 0.033059,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.16353,
+        "floquet_A0": 0.05,
+        "quasi_energy_gap_eV": 0.033009,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.16353,
+        "floquet_A0": 0.1,
+        "quasi_energy_gap_eV": 0.03286,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.16353,
+        "floquet_A0": 0.15,
+        "quasi_energy_gap_eV": 0.032613,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.16353,
+        "floquet_A0": 0.2,
+        "quasi_energy_gap_eV": 0.032267,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.16353,
+        "floquet_A0": 0.25,
+        "quasi_energy_gap_eV": 0.031823,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.16353,
+        "floquet_A0": 0.3,
+        "quasi_energy_gap_eV": 0.031283,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.16353,
+        "floquet_A0": 0.35,
+        "quasi_energy_gap_eV": 0.030647,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.16353,
+        "floquet_A0": 0.4,
+        "quasi_energy_gap_eV": 0.029918,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.16353,
+        "floquet_A0": 0.45,
+        "quasi_energy_gap_eV": 0.029096,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.16353,
+        "floquet_A0": 0.5,
+        "quasi_energy_gap_eV": 0.028183,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.16353,
+        "floquet_A0": 0.55,
+        "quasi_energy_gap_eV": 0.027182,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.16353,
+        "floquet_A0": 0.6,
+        "quasi_energy_gap_eV": 0.026093,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.16353,
+        "floquet_A0": 0.65,
+        "quasi_energy_gap_eV": 0.024919,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.16353,
+        "floquet_A0": 0.7,
+        "quasi_energy_gap_eV": 0.023663,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.16353,
+        "floquet_A0": 0.75,
+        "quasi_energy_gap_eV": 0.022325,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.16353,
+        "floquet_A0": 0.8,
+        "quasi_energy_gap_eV": 0.02091,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.16353,
+        "floquet_A0": 0.85,
+        "quasi_energy_gap_eV": 0.019418,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.16353,
+        "floquet_A0": 0.9,
+        "quasi_energy_gap_eV": 0.017853,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.16353,
+        "floquet_A0": 0.95,
+        "quasi_energy_gap_eV": 0.016216,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.17529,
+        "floquet_A0": 0.0,
+        "quasi_energy_gap_eV": 0.040824,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.17529,
+        "floquet_A0": 0.05,
+        "quasi_energy_gap_eV": 0.040691,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.17529,
+        "floquet_A0": 0.1,
+        "quasi_energy_gap_eV": 0.040292,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.17529,
+        "floquet_A0": 0.15,
+        "quasi_energy_gap_eV": 0.039629,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.17529,
+        "floquet_A0": 0.2,
+        "quasi_energy_gap_eV": 0.038702,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.17529,
+        "floquet_A0": 0.25,
+        "quasi_energy_gap_eV": 0.037514,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.17529,
+        "floquet_A0": 0.3,
+        "quasi_energy_gap_eV": 0.036068,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.17529,
+        "floquet_A0": 0.35,
+        "quasi_energy_gap_eV": 0.034365,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.17529,
+        "floquet_A0": 0.4,
+        "quasi_energy_gap_eV": 0.03241,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.17529,
+        "floquet_A0": 0.45,
+        "quasi_energy_gap_eV": 0.030206,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.17529,
+        "floquet_A0": 0.5,
+        "quasi_energy_gap_eV": 0.027759,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.17529,
+        "floquet_A0": 0.55,
+        "quasi_energy_gap_eV": 0.025074,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.17529,
+        "floquet_A0": 0.6,
+        "quasi_energy_gap_eV": 0.022156,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.17529,
+        "floquet_A0": 0.65,
+        "quasi_energy_gap_eV": 0.019012,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.17529,
+        "floquet_A0": 0.7,
+        "quasi_energy_gap_eV": 0.015649,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.17529,
+        "floquet_A0": 0.75,
+        "quasi_energy_gap_eV": 0.012073,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.17529,
+        "floquet_A0": 0.8,
+        "quasi_energy_gap_eV": 0.008294,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.17529,
+        "floquet_A0": 0.85,
+        "quasi_energy_gap_eV": 0.004319,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.17529,
+        "floquet_A0": 0.9,
+        "quasi_energy_gap_eV": 0.000158,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.17529,
+        "floquet_A0": 0.95,
+        "quasi_energy_gap_eV": 0.002378,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.18706,
+        "floquet_A0": 0.0,
+        "quasi_energy_gap_eV": 0.006235,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.18706,
+        "floquet_A0": 0.05,
+        "quasi_energy_gap_eV": 0.006364,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.18706,
+        "floquet_A0": 0.1,
+        "quasi_energy_gap_eV": 0.006748,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.18706,
+        "floquet_A0": 0.15,
+        "quasi_energy_gap_eV": 0.007388,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.18706,
+        "floquet_A0": 0.2,
+        "quasi_energy_gap_eV": 0.008282,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.18706,
+        "floquet_A0": 0.25,
+        "quasi_energy_gap_eV": 0.009428,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.18706,
+        "floquet_A0": 0.3,
+        "quasi_energy_gap_eV": 0.010823,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.18706,
+        "floquet_A0": 0.35,
+        "quasi_energy_gap_eV": 0.012464,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.18706,
+        "floquet_A0": 0.4,
+        "quasi_energy_gap_eV": 0.014347,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.18706,
+        "floquet_A0": 0.45,
+        "quasi_energy_gap_eV": 0.016467,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.18706,
+        "floquet_A0": 0.5,
+        "quasi_energy_gap_eV": 0.01882,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.18706,
+        "floquet_A0": 0.55,
+        "quasi_energy_gap_eV": 0.0214,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.18706,
+        "floquet_A0": 0.6,
+        "quasi_energy_gap_eV": 0.024201,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.18706,
+        "floquet_A0": 0.65,
+        "quasi_energy_gap_eV": 0.027216,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.18706,
+        "floquet_A0": 0.7,
+        "quasi_energy_gap_eV": 0.030436,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.18706,
+        "floquet_A0": 0.75,
+        "quasi_energy_gap_eV": 0.033856,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.18706,
+        "floquet_A0": 0.8,
+        "quasi_energy_gap_eV": 0.037465,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.18706,
+        "floquet_A0": 0.85,
+        "quasi_energy_gap_eV": 0.041254,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.18706,
+        "floquet_A0": 0.9,
+        "quasi_energy_gap_eV": 0.045214,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.18706,
+        "floquet_A0": 0.95,
+        "quasi_energy_gap_eV": 0.049334,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.19882,
+        "floquet_A0": 0.0,
+        "quasi_energy_gap_eV": 0.053294,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.19882,
+        "floquet_A0": 0.05,
+        "quasi_energy_gap_eV": 0.053422,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.19882,
+        "floquet_A0": 0.1,
+        "quasi_energy_gap_eV": 0.053806,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.19882,
+        "floquet_A0": 0.15,
+        "quasi_energy_gap_eV": 0.054445,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.19882,
+        "floquet_A0": 0.2,
+        "quasi_energy_gap_eV": 0.055337,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.19882,
+        "floquet_A0": 0.25,
+        "quasi_energy_gap_eV": 0.05648,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.19882,
+        "floquet_A0": 0.3,
+        "quasi_energy_gap_eV": 0.057872,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.19882,
+        "floquet_A0": 0.35,
+        "quasi_energy_gap_eV": 0.05951,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.19882,
+        "floquet_A0": 0.4,
+        "quasi_energy_gap_eV": 0.061389,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.19882,
+        "floquet_A0": 0.45,
+        "quasi_energy_gap_eV": 0.063505,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.19882,
+        "floquet_A0": 0.5,
+        "quasi_energy_gap_eV": 0.065853,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.19882,
+        "floquet_A0": 0.55,
+        "quasi_energy_gap_eV": 0.068427,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.19882,
+        "floquet_A0": 0.6,
+        "quasi_energy_gap_eV": 0.071221,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.19882,
+        "floquet_A0": 0.65,
+        "quasi_energy_gap_eV": 0.074228,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.19882,
+        "floquet_A0": 0.7,
+        "quasi_energy_gap_eV": 0.077441,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.19882,
+        "floquet_A0": 0.75,
+        "quasi_energy_gap_eV": 0.080851,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.19882,
+        "floquet_A0": 0.8,
+        "quasi_energy_gap_eV": 0.08445,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.19882,
+        "floquet_A0": 0.85,
+        "quasi_energy_gap_eV": 0.084476,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.19882,
+        "floquet_A0": 0.9,
+        "quasi_energy_gap_eV": 0.080398,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.19882,
+        "floquet_A0": 0.95,
+        "quasi_energy_gap_eV": 0.076151,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.21059,
+        "floquet_A0": 0.0,
+        "quasi_energy_gap_eV": 0.07,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.21059,
+        "floquet_A0": 0.05,
+        "quasi_energy_gap_eV": 0.070094,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.21059,
+        "floquet_A0": 0.1,
+        "quasi_energy_gap_eV": 0.070375,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.21059,
+        "floquet_A0": 0.15,
+        "quasi_energy_gap_eV": 0.07084,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.21059,
+        "floquet_A0": 0.2,
+        "quasi_energy_gap_eV": 0.071487,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.21059,
+        "floquet_A0": 0.25,
+        "quasi_energy_gap_eV": 0.07231,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.21059,
+        "floquet_A0": 0.3,
+        "quasi_energy_gap_eV": 0.073302,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.21059,
+        "floquet_A0": 0.35,
+        "quasi_energy_gap_eV": 0.074455,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.21059,
+        "floquet_A0": 0.4,
+        "quasi_energy_gap_eV": 0.075759,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.21059,
+        "floquet_A0": 0.45,
+        "quasi_energy_gap_eV": 0.077202,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.21059,
+        "floquet_A0": 0.5,
+        "quasi_energy_gap_eV": 0.07877,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.21059,
+        "floquet_A0": 0.55,
+        "quasi_energy_gap_eV": 0.080448,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.21059,
+        "floquet_A0": 0.6,
+        "quasi_energy_gap_eV": 0.078432,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.21059,
+        "floquet_A0": 0.65,
+        "quasi_energy_gap_eV": 0.075339,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.21059,
+        "floquet_A0": 0.7,
+        "quasi_energy_gap_eV": 0.072031,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.21059,
+        "floquet_A0": 0.75,
+        "quasi_energy_gap_eV": 0.068516,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.21059,
+        "floquet_A0": 0.8,
+        "quasi_energy_gap_eV": 0.064803,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.21059,
+        "floquet_A0": 0.85,
+        "quasi_energy_gap_eV": 0.060899,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.21059,
+        "floquet_A0": 0.9,
+        "quasi_energy_gap_eV": 0.056816,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.21059,
+        "floquet_A0": 0.95,
+        "quasi_energy_gap_eV": 0.052561,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.22235,
+        "floquet_A0": 0.0,
+        "quasi_energy_gap_eV": 0.07,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.22235,
+        "floquet_A0": 0.05,
+        "quasi_energy_gap_eV": 0.070097,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.22235,
+        "floquet_A0": 0.1,
+        "quasi_energy_gap_eV": 0.070389,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.22235,
+        "floquet_A0": 0.15,
+        "quasi_energy_gap_eV": 0.070873,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.22235,
+        "floquet_A0": 0.2,
+        "quasi_energy_gap_eV": 0.0712,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.22235,
+        "floquet_A0": 0.25,
+        "quasi_energy_gap_eV": 0.070028,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.22235,
+        "floquet_A0": 0.3,
+        "quasi_energy_gap_eV": 0.0686,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.22235,
+        "floquet_A0": 0.35,
+        "quasi_energy_gap_eV": 0.066919,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.22235,
+        "floquet_A0": 0.4,
+        "quasi_energy_gap_eV": 0.06499,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.22235,
+        "floquet_A0": 0.45,
+        "quasi_energy_gap_eV": 0.062817,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.22235,
+        "floquet_A0": 0.5,
+        "quasi_energy_gap_eV": 0.060404,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.22235,
+        "floquet_A0": 0.55,
+        "quasi_energy_gap_eV": 0.057757,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.22235,
+        "floquet_A0": 0.6,
+        "quasi_energy_gap_eV": 0.054881,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.22235,
+        "floquet_A0": 0.65,
+        "quasi_energy_gap_eV": 0.051784,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.22235,
+        "floquet_A0": 0.7,
+        "quasi_energy_gap_eV": 0.048472,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.22235,
+        "floquet_A0": 0.75,
+        "quasi_energy_gap_eV": 0.044952,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.22235,
+        "floquet_A0": 0.8,
+        "quasi_energy_gap_eV": 0.041234,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.22235,
+        "floquet_A0": 0.85,
+        "quasi_energy_gap_eV": 0.037325,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.22235,
+        "floquet_A0": 0.9,
+        "quasi_energy_gap_eV": 0.033235,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.22235,
+        "floquet_A0": 0.95,
+        "quasi_energy_gap_eV": 0.028974,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.23412,
+        "floquet_A0": 0.0,
+        "quasi_energy_gap_eV": 0.049765,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.23412,
+        "floquet_A0": 0.05,
+        "quasi_energy_gap_eV": 0.049633,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.23412,
+        "floquet_A0": 0.1,
+        "quasi_energy_gap_eV": 0.04924,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.23412,
+        "floquet_A0": 0.15,
+        "quasi_energy_gap_eV": 0.048584,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.23412,
+        "floquet_A0": 0.2,
+        "quasi_energy_gap_eV": 0.047669,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.23412,
+        "floquet_A0": 0.25,
+        "quasi_energy_gap_eV": 0.046495,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.23412,
+        "floquet_A0": 0.3,
+        "quasi_energy_gap_eV": 0.045065,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.23412,
+        "floquet_A0": 0.35,
+        "quasi_energy_gap_eV": 0.043383,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.23412,
+        "floquet_A0": 0.4,
+        "quasi_energy_gap_eV": 0.041452,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.23412,
+        "floquet_A0": 0.45,
+        "quasi_energy_gap_eV": 0.039276,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.23412,
+        "floquet_A0": 0.5,
+        "quasi_energy_gap_eV": 0.036861,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.23412,
+        "floquet_A0": 0.55,
+        "quasi_energy_gap_eV": 0.03421,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.23412,
+        "floquet_A0": 0.6,
+        "quasi_energy_gap_eV": 0.031331,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.23412,
+        "floquet_A0": 0.65,
+        "quasi_energy_gap_eV": 0.02823,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.23412,
+        "floquet_A0": 0.7,
+        "quasi_energy_gap_eV": 0.024914,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.23412,
+        "floquet_A0": 0.75,
+        "quasi_energy_gap_eV": 0.021389,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.23412,
+        "floquet_A0": 0.8,
+        "quasi_energy_gap_eV": 0.017666,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.23412,
+        "floquet_A0": 0.85,
+        "quasi_energy_gap_eV": 0.013752,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.23412,
+        "floquet_A0": 0.9,
+        "quasi_energy_gap_eV": 0.009656,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.23412,
+        "floquet_A0": 0.95,
+        "quasi_energy_gap_eV": 0.005389,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.24588,
+        "floquet_A0": 0.0,
+        "quasi_energy_gap_eV": 0.026235,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.24588,
+        "floquet_A0": 0.05,
+        "quasi_energy_gap_eV": 0.026104,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.24588,
+        "floquet_A0": 0.1,
+        "quasi_energy_gap_eV": 0.02571,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.24588,
+        "floquet_A0": 0.15,
+        "quasi_energy_gap_eV": 0.025054,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.24588,
+        "floquet_A0": 0.2,
+        "quasi_energy_gap_eV": 0.024137,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.24588,
+        "floquet_A0": 0.25,
+        "quasi_energy_gap_eV": 0.022962,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.24588,
+        "floquet_A0": 0.3,
+        "quasi_energy_gap_eV": 0.021531,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.24588,
+        "floquet_A0": 0.35,
+        "quasi_energy_gap_eV": 0.019847,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.24588,
+        "floquet_A0": 0.4,
+        "quasi_energy_gap_eV": 0.017914,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.24588,
+        "floquet_A0": 0.45,
+        "quasi_energy_gap_eV": 0.015736,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.24588,
+        "floquet_A0": 0.5,
+        "quasi_energy_gap_eV": 0.013317,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.24588,
+        "floquet_A0": 0.55,
+        "quasi_energy_gap_eV": 0.010664,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.24588,
+        "floquet_A0": 0.6,
+        "quasi_energy_gap_eV": 0.007782,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.24588,
+        "floquet_A0": 0.65,
+        "quasi_energy_gap_eV": 0.004677,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.24588,
+        "floquet_A0": 0.7,
+        "quasi_energy_gap_eV": 0.001356,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.24588,
+        "floquet_A0": 0.75,
+        "quasi_energy_gap_eV": 0.001801,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.24588,
+        "floquet_A0": 0.8,
+        "quasi_energy_gap_eV": 0.001292,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.24588,
+        "floquet_A0": 0.85,
+        "quasi_energy_gap_eV": 0.00451,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.24588,
+        "floquet_A0": 0.9,
+        "quasi_energy_gap_eV": 0.007839,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.24588,
+        "floquet_A0": 0.95,
+        "quasi_energy_gap_eV": 0.011262,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.25765,
+        "floquet_A0": 0.0,
+        "quasi_energy_gap_eV": 0.002706,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.25765,
+        "floquet_A0": 0.05,
+        "quasi_energy_gap_eV": 0.002574,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.25765,
+        "floquet_A0": 0.1,
+        "quasi_energy_gap_eV": 0.00218,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.25765,
+        "floquet_A0": 0.15,
+        "quasi_energy_gap_eV": 0.001523,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.25765,
+        "floquet_A0": 0.2,
+        "quasi_energy_gap_eV": 0.000606,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.25765,
+        "floquet_A0": 0.25,
+        "quasi_energy_gap_eV": 0.000151,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.25765,
+        "floquet_A0": 0.3,
+        "quasi_energy_gap_eV": 0.001394,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.25765,
+        "floquet_A0": 0.35,
+        "quasi_energy_gap_eV": 0.002852,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.25765,
+        "floquet_A0": 0.4,
+        "quasi_energy_gap_eV": 0.004521,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.25765,
+        "floquet_A0": 0.45,
+        "quasi_energy_gap_eV": 0.006393,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.25765,
+        "floquet_A0": 0.5,
+        "quasi_energy_gap_eV": 0.008461,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.25765,
+        "floquet_A0": 0.55,
+        "quasi_energy_gap_eV": 0.010718,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.25765,
+        "floquet_A0": 0.6,
+        "quasi_energy_gap_eV": 0.013154,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.25765,
+        "floquet_A0": 0.65,
+        "quasi_energy_gap_eV": 0.015759,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.25765,
+        "floquet_A0": 0.7,
+        "quasi_energy_gap_eV": 0.018522,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.25765,
+        "floquet_A0": 0.75,
+        "quasi_energy_gap_eV": 0.021432,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.25765,
+        "floquet_A0": 0.8,
+        "quasi_energy_gap_eV": 0.024474,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.25765,
+        "floquet_A0": 0.85,
+        "quasi_energy_gap_eV": 0.027636,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.25765,
+        "floquet_A0": 0.9,
+        "quasi_energy_gap_eV": 0.030901,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.25765,
+        "floquet_A0": 0.95,
+        "quasi_energy_gap_eV": 0.034254,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.26941,
+        "floquet_A0": 0.0,
+        "quasi_energy_gap_eV": 0.020824,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.26941,
+        "floquet_A0": 0.05,
+        "quasi_energy_gap_eV": 0.020937,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.26941,
+        "floquet_A0": 0.1,
+        "quasi_energy_gap_eV": 0.021279,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.26941,
+        "floquet_A0": 0.15,
+        "quasi_energy_gap_eV": 0.021846,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.26941,
+        "floquet_A0": 0.2,
+        "quasi_energy_gap_eV": 0.022637,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.26941,
+        "floquet_A0": 0.25,
+        "quasi_energy_gap_eV": 0.02365,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.26941,
+        "floquet_A0": 0.3,
+        "quasi_energy_gap_eV": 0.024879,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.26941,
+        "floquet_A0": 0.35,
+        "quasi_energy_gap_eV": 0.026321,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.26941,
+        "floquet_A0": 0.4,
+        "quasi_energy_gap_eV": 0.02797,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.26941,
+        "floquet_A0": 0.45,
+        "quasi_energy_gap_eV": 0.029819,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.26941,
+        "floquet_A0": 0.5,
+        "quasi_energy_gap_eV": 0.031861,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.26941,
+        "floquet_A0": 0.55,
+        "quasi_energy_gap_eV": 0.034087,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.26941,
+        "floquet_A0": 0.6,
+        "quasi_energy_gap_eV": 0.036489,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.26941,
+        "floquet_A0": 0.65,
+        "quasi_energy_gap_eV": 0.039055,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.26941,
+        "floquet_A0": 0.7,
+        "quasi_energy_gap_eV": 0.041774,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.26941,
+        "floquet_A0": 0.75,
+        "quasi_energy_gap_eV": 0.044633,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.26941,
+        "floquet_A0": 0.8,
+        "quasi_energy_gap_eV": 0.04762,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.26941,
+        "floquet_A0": 0.85,
+        "quasi_energy_gap_eV": 0.050719,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.26941,
+        "floquet_A0": 0.9,
+        "quasi_energy_gap_eV": 0.053914,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.26941,
+        "floquet_A0": 0.95,
+        "quasi_energy_gap_eV": 0.057188,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.28118,
+        "floquet_A0": 0.0,
+        "quasi_energy_gap_eV": 0.044353,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.28118,
+        "floquet_A0": 0.05,
+        "quasi_energy_gap_eV": 0.044466,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.28118,
+        "floquet_A0": 0.1,
+        "quasi_energy_gap_eV": 0.044803,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.28118,
+        "floquet_A0": 0.15,
+        "quasi_energy_gap_eV": 0.045364,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.28118,
+        "floquet_A0": 0.2,
+        "quasi_energy_gap_eV": 0.046146,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.28118,
+        "floquet_A0": 0.25,
+        "quasi_energy_gap_eV": 0.047146,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.28118,
+        "floquet_A0": 0.3,
+        "quasi_energy_gap_eV": 0.04836,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.28118,
+        "floquet_A0": 0.35,
+        "quasi_energy_gap_eV": 0.049784,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.28118,
+        "floquet_A0": 0.4,
+        "quasi_energy_gap_eV": 0.051411,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.28118,
+        "floquet_A0": 0.45,
+        "quasi_energy_gap_eV": 0.053235,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.28118,
+        "floquet_A0": 0.5,
+        "quasi_energy_gap_eV": 0.055248,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.28118,
+        "floquet_A0": 0.55,
+        "quasi_energy_gap_eV": 0.05744,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.28118,
+        "floquet_A0": 0.6,
+        "quasi_energy_gap_eV": 0.059803,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.28118,
+        "floquet_A0": 0.65,
+        "quasi_energy_gap_eV": 0.062326,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.28118,
+        "floquet_A0": 0.7,
+        "quasi_energy_gap_eV": 0.064995,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.28118,
+        "floquet_A0": 0.75,
+        "quasi_energy_gap_eV": 0.067799,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.28118,
+        "floquet_A0": 0.8,
+        "quasi_energy_gap_eV": 0.070723,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.28118,
+        "floquet_A0": 0.85,
+        "quasi_energy_gap_eV": 0.073752,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.28118,
+        "floquet_A0": 0.9,
+        "quasi_energy_gap_eV": 0.076868,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.28118,
+        "floquet_A0": 0.95,
+        "quasi_energy_gap_eV": 0.080054,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.29294,
+        "floquet_A0": 0.0,
+        "quasi_energy_gap_eV": 0.067882,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.29294,
+        "floquet_A0": 0.05,
+        "quasi_energy_gap_eV": 0.067994,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.29294,
+        "floquet_A0": 0.1,
+        "quasi_energy_gap_eV": 0.068327,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.29294,
+        "floquet_A0": 0.15,
+        "quasi_energy_gap_eV": 0.06888,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.29294,
+        "floquet_A0": 0.2,
+        "quasi_energy_gap_eV": 0.069652,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.29294,
+        "floquet_A0": 0.25,
+        "quasi_energy_gap_eV": 0.070639,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.29294,
+        "floquet_A0": 0.3,
+        "quasi_energy_gap_eV": 0.071836,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.29294,
+        "floquet_A0": 0.35,
+        "quasi_energy_gap_eV": 0.07324,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.29294,
+        "floquet_A0": 0.4,
+        "quasi_energy_gap_eV": 0.074843,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.29294,
+        "floquet_A0": 0.45,
+        "quasi_energy_gap_eV": 0.076638,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.29294,
+        "floquet_A0": 0.5,
+        "quasi_energy_gap_eV": 0.078618,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.29294,
+        "floquet_A0": 0.55,
+        "quasi_energy_gap_eV": 0.080774,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.29294,
+        "floquet_A0": 0.6,
+        "quasi_energy_gap_eV": 0.083094,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.29294,
+        "floquet_A0": 0.65,
+        "quasi_energy_gap_eV": 0.085568,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.29294,
+        "floquet_A0": 0.7,
+        "quasi_energy_gap_eV": 0.088182,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.29294,
+        "floquet_A0": 0.75,
+        "quasi_energy_gap_eV": 0.090924,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.29294,
+        "floquet_A0": 0.8,
+        "quasi_energy_gap_eV": 0.093778,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.29294,
+        "floquet_A0": 0.85,
+        "quasi_energy_gap_eV": 0.096727,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.29294,
+        "floquet_A0": 0.9,
+        "quasi_energy_gap_eV": 0.099754,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.29294,
+        "floquet_A0": 0.95,
+        "quasi_energy_gap_eV": 0.10284,
+        "z2_strong_index_nu0": 1
+      },
+      {
+        "drive_photon_eV": 0.30471,
+        "floquet_A0": 0.0,
+        "quasi_energy_gap_eV": 0.07,
+        "z2_strong_index_nu0": 0
+      },
+      {
+        "drive_photon_eV": 0.30471,
+        "floquet_A0": 0.05,
+        "quasi_energy_gap_eV": 0.070112,
+        "z2_strong_index_nu0": 0
+      },
+      {
+        "drive_photon_eV": 0.30471,
+        "floquet_A0": 0.1,
+        "quasi_energy_gap_eV": 0.070449,
+        "z2_strong_index_nu0": 0
+      },
+      {
+        "drive_photon_eV": 0.30471,
+        "floquet_A0": 0.15,
+        "quasi_energy_gap_eV": 0.071009,
+        "z2_strong_index_nu0": 0
+      },
+      {
+        "drive_photon_eV": 0.30471,
+        "floquet_A0": 0.2,
+        "quasi_energy_gap_eV": 0.071789,
+        "z2_strong_index_nu0": 0
+      },
+      {
+        "drive_photon_eV": 0.30471,
+        "floquet_A0": 0.25,
+        "quasi_energy_gap_eV": 0.072787,
+        "z2_strong_index_nu0": 0
+      },
+      {
+        "drive_photon_eV": 0.30471,
+        "floquet_A0": 0.3,
+        "quasi_energy_gap_eV": 0.073998,
+        "z2_strong_index_nu0": 0
+      },
+      {
+        "drive_photon_eV": 0.30471,
+        "floquet_A0": 0.35,
+        "quasi_energy_gap_eV": 0.075418,
+        "z2_strong_index_nu0": 0
+      },
+      {
+        "drive_photon_eV": 0.30471,
+        "floquet_A0": 0.4,
+        "quasi_energy_gap_eV": 0.077041,
+        "z2_strong_index_nu0": 0
+      },
+      {
+        "drive_photon_eV": 0.30471,
+        "floquet_A0": 0.45,
+        "quasi_energy_gap_eV": 0.07886,
+        "z2_strong_index_nu0": 0
+      },
+      {
+        "drive_photon_eV": 0.30471,
+        "floquet_A0": 0.5,
+        "quasi_energy_gap_eV": 0.080867,
+        "z2_strong_index_nu0": 0
+      },
+      {
+        "drive_photon_eV": 0.30471,
+        "floquet_A0": 0.55,
+        "quasi_energy_gap_eV": 0.083054,
+        "z2_strong_index_nu0": 0
+      },
+      {
+        "drive_photon_eV": 0.30471,
+        "floquet_A0": 0.6,
+        "quasi_energy_gap_eV": 0.085409,
+        "z2_strong_index_nu0": 0
+      },
+      {
+        "drive_photon_eV": 0.30471,
+        "floquet_A0": 0.65,
+        "quasi_energy_gap_eV": 0.087923,
+        "z2_strong_index_nu0": 0
+      },
+      {
+        "drive_photon_eV": 0.30471,
+        "floquet_A0": 0.7,
+        "quasi_energy_gap_eV": 0.090584,
+        "z2_strong_index_nu0": 0
+      },
+      {
+        "drive_photon_eV": 0.30471,
+        "floquet_A0": 0.75,
+        "quasi_energy_gap_eV": 0.093377,
+        "z2_strong_index_nu0": 0
+      },
+      {
+        "drive_photon_eV": 0.30471,
+        "floquet_A0": 0.8,
+        "quasi_energy_gap_eV": 0.096289,
+        "z2_strong_index_nu0": 0
+      },
+      {
+        "drive_photon_eV": 0.30471,
+        "floquet_A0": 0.85,
+        "quasi_energy_gap_eV": 0.095811,
+        "z2_strong_index_nu0": 0
+      },
+      {
+        "drive_photon_eV": 0.30471,
+        "floquet_A0": 0.9,
+        "quasi_energy_gap_eV": 0.091614,
+        "z2_strong_index_nu0": 0
+      },
+      {
+        "drive_photon_eV": 0.30471,
+        "floquet_A0": 0.95,
+        "quasi_energy_gap_eV": 0.087238,
+        "z2_strong_index_nu0": 0
+      },
+      {
+        "drive_photon_eV": 0.31647,
+        "floquet_A0": 0.0,
+        "quasi_energy_gap_eV": 0.07,
+        "z2_strong_index_nu0": 0
+      },
+      {
+        "drive_photon_eV": 0.31647,
+        "floquet_A0": 0.05,
+        "quasi_energy_gap_eV": 0.070114,
+        "z2_strong_index_nu0": 0
+      },
+      {
+        "drive_photon_eV": 0.31647,
+        "floquet_A0": 0.1,
+        "quasi_energy_gap_eV": 0.070454,
+        "z2_strong_index_nu0": 0
+      },
+      {
+        "drive_photon_eV": 0.31647,
+        "floquet_A0": 0.15,
+        "quasi_energy_gap_eV": 0.071021,
+        "z2_strong_index_nu0": 0
+      },
+      {
+        "drive_photon_eV": 0.31647,
+        "floquet_A0": 0.2,
+        "quasi_energy_gap_eV": 0.07181,
+        "z2_strong_index_nu0": 0
+      },
+      {
+        "drive_photon_eV": 0.31647,
+        "floquet_A0": 0.25,
+        "quasi_energy_gap_eV": 0.072821,
+        "z2_strong_index_nu0": 0
+      },
+      {
+        "drive_photon_eV": 0.31647,
+        "floquet_A0": 0.3,
+        "quasi_energy_gap_eV": 0.074047,
+        "z2_strong_index_nu0": 0
+      },
+      {
+        "drive_photon_eV": 0.31647,
+        "floquet_A0": 0.35,
+        "quasi_energy_gap_eV": 0.075486,
+        "z2_strong_index_nu0": 0
+      },
+      {
+        "drive_photon_eV": 0.31647,
+        "floquet_A0": 0.4,
+        "quasi_energy_gap_eV": 0.077131,
+        "z2_strong_index_nu0": 0
+      },
+      {
+        "drive_photon_eV": 0.31647,
+        "floquet_A0": 0.45,
+        "quasi_energy_gap_eV": 0.078976,
+        "z2_strong_index_nu0": 0
+      },
+      {
+        "drive_photon_eV": 0.31647,
+        "floquet_A0": 0.5,
+        "quasi_energy_gap_eV": 0.081013,
+        "z2_strong_index_nu0": 0
+      },
+      {
+        "drive_photon_eV": 0.31647,
+        "floquet_A0": 0.55,
+        "quasi_energy_gap_eV": 0.083233,
+        "z2_strong_index_nu0": 0
+      },
+      {
+        "drive_photon_eV": 0.31647,
+        "floquet_A0": 0.6,
+        "quasi_energy_gap_eV": 0.085628,
+        "z2_strong_index_nu0": 0
+      },
+      {
+        "drive_photon_eV": 0.31647,
+        "floquet_A0": 0.65,
+        "quasi_energy_gap_eV": 0.087081,
+        "z2_strong_index_nu0": 0
+      },
+      {
+        "drive_photon_eV": 0.31647,
+        "floquet_A0": 0.7,
+        "quasi_energy_gap_eV": 0.083689,
+        "z2_strong_index_nu0": 0
+      },
+      {
+        "drive_photon_eV": 0.31647,
+        "floquet_A0": 0.75,
+        "quasi_energy_gap_eV": 0.080083,
+        "z2_strong_index_nu0": 0
+      },
+      {
+        "drive_photon_eV": 0.31647,
+        "floquet_A0": 0.8,
+        "quasi_energy_gap_eV": 0.076271,
+        "z2_strong_index_nu0": 0
+      },
+      {
+        "drive_photon_eV": 0.31647,
+        "floquet_A0": 0.85,
+        "quasi_energy_gap_eV": 0.07226,
+        "z2_strong_index_nu0": 0
+      },
+      {
+        "drive_photon_eV": 0.31647,
+        "floquet_A0": 0.9,
+        "quasi_energy_gap_eV": 0.068061,
+        "z2_strong_index_nu0": 0
+      },
+      {
+        "drive_photon_eV": 0.31647,
+        "floquet_A0": 0.95,
+        "quasi_energy_gap_eV": 0.063681,
+        "z2_strong_index_nu0": 0
+      },
+      {
+        "drive_photon_eV": 0.32824,
+        "floquet_A0": 0.0,
+        "quasi_energy_gap_eV": 0.07,
+        "z2_strong_index_nu0": 0
+      },
+      {
+        "drive_photon_eV": 0.32824,
+        "floquet_A0": 0.05,
+        "quasi_energy_gap_eV": 0.070115,
+        "z2_strong_index_nu0": 0
+      },
+      {
+        "drive_photon_eV": 0.32824,
+        "floquet_A0": 0.1,
+        "quasi_energy_gap_eV": 0.070459,
+        "z2_strong_index_nu0": 0
+      },
+      {
+        "drive_photon_eV": 0.32824,
+        "floquet_A0": 0.15,
+        "quasi_energy_gap_eV": 0.071031,
+        "z2_strong_index_nu0": 0
+      },
+      {
+        "drive_photon_eV": 0.32824,
+        "floquet_A0": 0.2,
+        "quasi_energy_gap_eV": 0.07183,
+        "z2_strong_index_nu0": 0
+      },
+      {
+        "drive_photon_eV": 0.32824,
+        "floquet_A0": 0.25,
+        "quasi_energy_gap_eV": 0.072851,
+        "z2_strong_index_nu0": 0
+      },
+      {
+        "drive_photon_eV": 0.32824,
+        "floquet_A0": 0.3,
+        "quasi_energy_gap_eV": 0.074092,
+        "z2_strong_index_nu0": 0
+      },
+      {
+        "drive_photon_eV": 0.32824,
+        "floquet_A0": 0.35,
+        "quasi_energy_gap_eV": 0.075548,
+        "z2_strong_index_nu0": 0
+      },
+      {
+        "drive_photon_eV": 0.32824,
+        "floquet_A0": 0.4,
+        "quasi_energy_gap_eV": 0.07705,
+        "z2_strong_index_nu0": 0
+      },
+      {
+        "drive_photon_eV": 0.32824,
+        "floquet_A0": 0.45,
+        "quasi_energy_gap_eV": 0.074828,
+        "z2_strong_index_nu0": 0
+      },
+      {
+        "drive_photon_eV": 0.32824,
+        "floquet_A0": 0.5,
+        "quasi_energy_gap_eV": 0.072361,
+        "z2_strong_index_nu0": 0
+      },
+      {
+        "drive_photon_eV": 0.32824,
+        "floquet_A0": 0.55,
+        "quasi_energy_gap_eV": 0.069654,
+        "z2_strong_index_nu0": 0
+      },
+      {
+        "drive_photon_eV": 0.32824,
+        "floquet_A0": 0.6,
+        "quasi_energy_gap_eV": 0.066711,
+        "z2_strong_index_nu0": 0
+      },
+      {
+        "drive_photon_eV": 0.32824,
+        "floquet_A0": 0.65,
+        "quasi_energy_gap_eV": 0.063539,
+        "z2_strong_index_nu0": 0
+      },
+      {
+        "drive_photon_eV": 0.32824,
+        "floquet_A0": 0.7,
+        "quasi_energy_gap_eV": 0.060146,
+        "z2_strong_index_nu0": 0
+      },
+      {
+        "drive_photon_eV": 0.32824,
+        "floquet_A0": 0.75,
+        "quasi_energy_gap_eV": 0.056538,
+        "z2_strong_index_nu0": 0
+      },
+      {
+        "drive_photon_eV": 0.32824,
+        "floquet_A0": 0.8,
+        "quasi_energy_gap_eV": 0.052723,
+        "z2_strong_index_nu0": 0
+      },
+      {
+        "drive_photon_eV": 0.32824,
+        "floquet_A0": 0.85,
+        "quasi_energy_gap_eV": 0.04871,
+        "z2_strong_index_nu0": 0
+      },
+      {
+        "drive_photon_eV": 0.32824,
+        "floquet_A0": 0.9,
+        "quasi_energy_gap_eV": 0.044508,
+        "z2_strong_index_nu0": 0
+      },
+      {
+        "drive_photon_eV": 0.32824,
+        "floquet_A0": 0.95,
+        "quasi_energy_gap_eV": 0.040125,
+        "z2_strong_index_nu0": 0
+      },
+      {
+        "drive_photon_eV": 0.34,
+        "floquet_A0": 0.0,
+        "quasi_energy_gap_eV": 0.062,
+        "z2_strong_index_nu0": 0
+      },
+      {
+        "drive_photon_eV": 0.34,
+        "floquet_A0": 0.05,
+        "quasi_energy_gap_eV": 0.061866,
+        "z2_strong_index_nu0": 0
+      },
+      {
+        "drive_photon_eV": 0.34,
+        "floquet_A0": 0.1,
+        "quasi_energy_gap_eV": 0.061464,
+        "z2_strong_index_nu0": 0
+      },
+      {
+        "drive_photon_eV": 0.34,
+        "floquet_A0": 0.15,
+        "quasi_energy_gap_eV": 0.060796,
+        "z2_strong_index_nu0": 0
+      },
+      {
+        "drive_photon_eV": 0.34,
+        "floquet_A0": 0.2,
+        "quasi_energy_gap_eV": 0.059862,
+        "z2_strong_index_nu0": 0
+      },
+      {
+        "drive_photon_eV": 0.34,
+        "floquet_A0": 0.25,
+        "quasi_energy_gap_eV": 0.058664,
+        "z2_strong_index_nu0": 0
+      },
+      {
+        "drive_photon_eV": 0.34,
+        "floquet_A0": 0.3,
+        "quasi_energy_gap_eV": 0.057205,
+        "z2_strong_index_nu0": 0
+      },
+      {
+        "drive_photon_eV": 0.34,
+        "floquet_A0": 0.35,
+        "quasi_energy_gap_eV": 0.055488,
+        "z2_strong_index_nu0": 0
+      },
+      {
+        "drive_photon_eV": 0.34,
+        "floquet_A0": 0.4,
+        "quasi_energy_gap_eV": 0.053516,
+        "z2_strong_index_nu0": 0
+      },
+      {
+        "drive_photon_eV": 0.34,
+        "floquet_A0": 0.45,
+        "quasi_energy_gap_eV": 0.051294,
+        "z2_strong_index_nu0": 0
+      },
+      {
+        "drive_photon_eV": 0.34,
+        "floquet_A0": 0.5,
+        "quasi_energy_gap_eV": 0.048825,
+        "z2_strong_index_nu0": 0
+      },
+      {
+        "drive_photon_eV": 0.34,
+        "floquet_A0": 0.55,
+        "quasi_energy_gap_eV": 0.046116,
+        "z2_strong_index_nu0": 0
+      },
+      {
+        "drive_photon_eV": 0.34,
+        "floquet_A0": 0.6,
+        "quasi_energy_gap_eV": 0.043172,
+        "z2_strong_index_nu0": 0
+      },
+      {
+        "drive_photon_eV": 0.34,
+        "floquet_A0": 0.65,
+        "quasi_energy_gap_eV": 0.039998,
+        "z2_strong_index_nu0": 0
+      },
+      {
+        "drive_photon_eV": 0.34,
+        "floquet_A0": 0.7,
+        "quasi_energy_gap_eV": 0.036603,
+        "z2_strong_index_nu0": 0
+      },
+      {
+        "drive_photon_eV": 0.34,
+        "floquet_A0": 0.75,
+        "quasi_energy_gap_eV": 0.032993,
+        "z2_strong_index_nu0": 0
+      },
+      {
+        "drive_photon_eV": 0.34,
+        "floquet_A0": 0.8,
+        "quasi_energy_gap_eV": 0.029176,
+        "z2_strong_index_nu0": 0
+      },
+      {
+        "drive_photon_eV": 0.34,
+        "floquet_A0": 0.85,
+        "quasi_energy_gap_eV": 0.02516,
+        "z2_strong_index_nu0": 0
+      },
+      {
+        "drive_photon_eV": 0.34,
+        "floquet_A0": 0.9,
+        "quasi_energy_gap_eV": 0.020955,
+        "z2_strong_index_nu0": 0
+      },
+      {
+        "drive_photon_eV": 0.34,
+        "floquet_A0": 0.95,
+        "quasi_energy_gap_eV": 0.01657,
+        "z2_strong_index_nu0": 0
+      }
+    ]
+  },
+  "q7_ligand_residence_telegraph_1f_noise": {
+    "models": [
+      {
+        "classical_1f_exponent_alpha": 1.6859,
+        "is_genuine_1_over_f_noise": false,
+        "ligand_kinetic_model": "single_trap_lorentzian_rts",
+        "n_time_steps": 8192,
+        "n_trajectories": 16384,
+        "quantum_1f_exponent_alpha": 1.6859,
+        "quantum_powerlaw_r2": 0.97372,
+        "rate_spread_decades": 0.0
+      },
+      {
+        "classical_1f_exponent_alpha": 1.1095,
+        "is_genuine_1_over_f_noise": true,
+        "ligand_kinetic_model": "broad_ligand_residence_distribution_SH_DPA",
+        "n_time_steps": 8192,
+        "n_trajectories": 16384,
+        "quantum_1f_exponent_alpha": 1.0975,
+        "quantum_powerlaw_r2": 0.99884,
+        "rate_spread_decades": 4.0
+      }
+    ]
+  },
+  "schema": "kane3d.neoai.stage2_unknown_dynamics.v1",
+  "tier": "colab-a100",
+  "wall_clock_seconds": 39.412
+}

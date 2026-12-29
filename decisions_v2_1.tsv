@@ -1,0 +1,2 @@
+ts	phase	decision	why	evidence	result
+2026-12-10T10:05:00Z	phase-0	Perovskite parameter decision GO for Nestoklon 2023 CsPbBr3/CsPbI3/CsPbCl3 sp3d5s*+SOC (and keep Buczko 2012 sp3 for PbTe)	Verbatim Nestoklon 2023 (arXiv:2305.10586) + Kirstein 2022 (arXiv:2112.15384) tables reproduced bulk R-point gaps within 0.6 meV, exact masses, and 0 mid-gap nanocube surface states with zero passivation	Historical gate_result.json, with parameter sets identified in the adjacent column	VERIFIED GO

@@ -195,6 +195,14 @@ def test_solve_k_path_jax_vmap_c128_and_c64_ritz128():
 # ---------------------------------------------------------------------------
 
 
+def test_volume_projection_keeps_an_already_exact_midpoint():
+    logits = jnp.asarray([-1.0, 1.0], dtype=jnp.float64)
+    expected = jax.nn.sigmoid(4.0 * logits)
+    for steps in (1, 2, 40):
+        chi = project_exact_volume_fraction(logits, 0.5, n_iters=steps)
+        np.testing.assert_allclose(chi, expected, atol=1e-15, rtol=0)
+
+
 def test_project_exact_volume_fraction_and_vjp():
     """Verify exact volume constraint <1e-13 and exact IFT gradient vs central finite differences."""
     rng = np.random.default_rng(7)

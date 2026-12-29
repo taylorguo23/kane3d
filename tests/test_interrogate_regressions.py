@@ -1,4 +1,4 @@
-"""Targeted regression tests for verified /interrogate Defects #4, #5, and #6.
+"""Targeted regression tests for FEAST windows, FFT parity and memory accounting.
 
 Covers:
 1. Defect #4A: Empty-window FEAST ghost-state bug in ``solve_matrixfree_fft_vca_feast``

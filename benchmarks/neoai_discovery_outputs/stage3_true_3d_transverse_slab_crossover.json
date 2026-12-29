@@ -1,0 +1,243 @@
+{
+  "complete": true,
+  "conservation_gates_passed": true,
+  "elapsed_seconds": 452.517,
+  "lz": 16,
+  "max_kirchhoff_residual": 1.3338310954000142e-15,
+  "max_unitarity_residual": 1.3952587053687894e-12,
+  "stacks": [
+    {
+      "stack_id": "A1_HgTe_77K_dirac_neck",
+      "target_observable": "conductance_ratio_q_over_c",
+      "tested_2x2x20_mdl_law": "add(div(t_neck_eV, kT_eV), neck_ratio)",
+      "transverse_scaling": [
+        {
+          "max_j_anomaly_score": 24.3901,
+          "mean_mdl_law_prediction": 2.29767,
+          "mean_quantum_fano_factor": 0.72579,
+          "mean_target_observable": 5.02607,
+          "median_out_of_geometry_rel_err": 1.29767,
+          "median_target_observable": 1.0,
+          "n_dots": 16,
+          "n_seeds": 6,
+          "parallel_sum_gq_over_gc": 2.05699,
+          "precision_policy": "c128_exact_anchor",
+          "shape": [
+            1,
+            1,
+            16
+          ]
+        },
+        {
+          "max_j_anomaly_score": 3.8802,
+          "mean_mdl_law_prediction": 2.29767,
+          "mean_quantum_fano_factor": 0.41828,
+          "mean_target_observable": 1.84755,
+          "median_out_of_geometry_rel_err": 0.25373,
+          "median_target_observable": 1.83269,
+          "n_dots": 64,
+          "n_seeds": 6,
+          "parallel_sum_gq_over_gc": 1.89282,
+          "precision_policy": "c128_exact_anchor",
+          "shape": [
+            2,
+            2,
+            16
+          ]
+        },
+        {
+          "max_j_anomaly_score": 3.9447,
+          "mean_mdl_law_prediction": 2.29767,
+          "mean_quantum_fano_factor": 0.42672,
+          "mean_target_observable": 2.1964,
+          "median_out_of_geometry_rel_err": 0.11361,
+          "median_target_observable": 2.20692,
+          "n_dots": 144,
+          "n_seeds": 6,
+          "parallel_sum_gq_over_gc": 2.17077,
+          "precision_policy": "c128_exact_anchor",
+          "shape": [
+            3,
+            3,
+            16
+          ]
+        },
+        {
+          "max_j_anomaly_score": 3.9697,
+          "mean_mdl_law_prediction": 2.29767,
+          "mean_quantum_fano_factor": 0.42383,
+          "mean_target_observable": 2.17366,
+          "median_out_of_geometry_rel_err": 0.07817,
+          "median_target_observable": 2.13108,
+          "n_dots": 256,
+          "n_seeds": 6,
+          "parallel_sum_gq_over_gc": 2.17366,
+          "precision_policy": "c128_exact_anchor",
+          "shape": [
+            4,
+            4,
+            16
+          ]
+        }
+      ]
+    },
+    {
+      "stack_id": "A2_PbSe_77K_odd_parity_fano",
+      "target_observable": "conductance_suppression_c_over_q",
+      "tested_2x2x20_mdl_law": "div(add(biplane_step_parity, add(biplane_step_parity, neck_ratio)), add(1, sub(Pi_dis, biplane_step_parity)))",
+      "transverse_scaling": [
+        {
+          "max_j_anomaly_score": 114.5585,
+          "mean_mdl_law_prediction": 16.05115,
+          "mean_quantum_fano_factor": 0.53037,
+          "mean_target_observable": 63.92904,
+          "median_out_of_geometry_rel_err": 0.85071,
+          "median_target_observable": 82.74568,
+          "n_dots": 16,
+          "n_seeds": 6,
+          "parallel_sum_gq_over_gc": 0.0105,
+          "precision_policy": "c128_exact_anchor",
+          "shape": [
+            1,
+            1,
+            16
+          ]
+        },
+        {
+          "max_j_anomaly_score": 52.8906,
+          "mean_mdl_law_prediction": 32.10231,
+          "mean_quantum_fano_factor": 0.29556,
+          "mean_target_observable": 38.805,
+          "median_out_of_geometry_rel_err": 0.21372,
+          "median_target_observable": 37.49124,
+          "n_dots": 64,
+          "n_seeds": 6,
+          "parallel_sum_gq_over_gc": 0.02769,
+          "precision_policy": "c128_exact_anchor",
+          "shape": [
+            2,
+            2,
+            16
+          ]
+        },
+        {
+          "max_j_anomaly_score": 42.3696,
+          "mean_mdl_law_prediction": 37.45269,
+          "mean_quantum_fano_factor": 0.29556,
+          "mean_target_observable": 31.27007,
+          "median_out_of_geometry_rel_err": 0.18985,
+          "median_target_observable": 31.77503,
+          "n_dots": 144,
+          "n_seeds": 6,
+          "parallel_sum_gq_over_gc": 0.03379,
+          "precision_policy": "c128_exact_anchor",
+          "shape": [
+            3,
+            3,
+            16
+          ]
+        },
+        {
+          "max_j_anomaly_score": 22.6489,
+          "mean_mdl_law_prediction": 40.12788,
+          "mean_quantum_fano_factor": 0.29557,
+          "mean_target_observable": 20.59859,
+          "median_out_of_geometry_rel_err": 0.997,
+          "median_target_observable": 20.09437,
+          "n_dots": 256,
+          "n_seeds": 6,
+          "parallel_sum_gq_over_gc": 0.04885,
+          "precision_policy": "c128_exact_anchor",
+          "shape": [
+            4,
+            4,
+            16
+          ]
+        }
+      ]
+    },
+    {
+      "stack_id": "A4_CsPbBr3_65K_polaronic_superabsorption",
+      "target_observable": "absorption_ratio_q_over_c",
+      "tested_2x2x20_mdl_law": "exp(min(2, Pi_coop))",
+      "transverse_scaling": [
+        {
+          "max_j_anomaly_score": 23.0814,
+          "mean_mdl_law_prediction": 2.65922,
+          "mean_quantum_fano_factor": 0.73482,
+          "mean_target_observable": 10.41652,
+          "median_out_of_geometry_rel_err": 0.85749,
+          "median_target_observable": 5.84802,
+          "n_dots": 16,
+          "n_seeds": 6,
+          "parallel_sum_gq_over_gc": 1.4302,
+          "precision_policy": "c128_exact_anchor",
+          "shape": [
+            1,
+            1,
+            16
+          ]
+        },
+        {
+          "max_j_anomaly_score": 18.2239,
+          "mean_mdl_law_prediction": 7.38906,
+          "mean_quantum_fano_factor": 0.20447,
+          "mean_target_observable": 8.09666,
+          "median_out_of_geometry_rel_err": 0.15084,
+          "median_target_observable": 8.01292,
+          "n_dots": 64,
+          "n_seeds": 6,
+          "parallel_sum_gq_over_gc": 5.70289,
+          "precision_policy": "c128_exact_anchor",
+          "shape": [
+            2,
+            2,
+            16
+          ]
+        },
+        {
+          "max_j_anomaly_score": 8.4823,
+          "mean_mdl_law_prediction": 7.38906,
+          "mean_quantum_fano_factor": 0.20447,
+          "mean_target_observable": 7.91339,
+          "median_out_of_geometry_rel_err": 0.15103,
+          "median_target_observable": 8.22298,
+          "n_dots": 144,
+          "n_seeds": 6,
+          "parallel_sum_gq_over_gc": 2.51936,
+          "precision_policy": "c128_exact_anchor",
+          "shape": [
+            3,
+            3,
+            16
+          ]
+        },
+        {
+          "max_j_anomaly_score": 6.2521,
+          "mean_mdl_law_prediction": 7.38906,
+          "mean_quantum_fano_factor": 0.20447,
+          "mean_target_observable": 6.20184,
+          "median_out_of_geometry_rel_err": 0.18844,
+          "median_target_observable": 6.21745,
+          "n_dots": 256,
+          "n_seeds": 3,
+          "parallel_sum_gq_over_gc": 3.76553,
+          "precision_policy": "c128_exact_anchor",
+          "shape": [
+            4,
+            4,
+            16
+          ]
+        }
+      ]
+    }
+  ],
+  "study_id": "Stage3_true_3d_transverse_slab_crossover_c128",
+  "tier": "cpu-ci",
+  "widths_tested": [
+    1,
+    2,
+    3,
+    4
+  ]
+}

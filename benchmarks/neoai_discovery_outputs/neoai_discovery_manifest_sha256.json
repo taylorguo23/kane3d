@@ -1,0 +1,47 @@
+{
+  "file_count": 10,
+  "files": {
+    "STAGE2_STAGE3_FINAL_DISCOVERY_ATLAS.json": {
+      "bytes": 3854,
+      "sha256": "1a7b87d223aff434bc7fc4b07767ac44de64d9e35c6f68ca9654804163a31b28"
+    },
+    "stage1_colab_a100_campaign_report.json": {
+      "bytes": 178898,
+      "sha256": "0d733cbd4b58cc38cdac8b537c3dea3915adcde9695cc650d64b3311afa0a498"
+    },
+    "stage1_colab_a100_minimax_certificates.json": {
+      "bytes": 20761,
+      "sha256": "7571b63f1fbfde5279d976a42227465d3529a036340b05e0860cd63ef9912bbe"
+    },
+    "stage2_phase1_million_tail_report.json": {
+      "bytes": 47892,
+      "sha256": "55030cd93946958f12b79983bac9122f59a3205bd9d748324a0f048c7a08b6e5"
+    },
+    "stage2_phase2_finite_size_scaling.json": {
+      "bytes": 16968,
+      "sha256": "ddadb94eef94ab0cdcef250198d888c00e0cc9ebf2a10f2d5d92f25c1b20ed82"
+    },
+    "stage2_phase3_unknown_dynamics_q1_q4_q5_q7.json": {
+      "bytes": 129292,
+      "sha256": "9ca908ad1417d4e2cc81e3a08ef04bf278a9b86f0eadb4c11c6bae1261fa5108"
+    },
+    "stage3_q10_ferroelectric_domain_wall_conveyor.json": {
+      "bytes": 4241,
+      "sha256": "bbf6e11218e1b1fa2aa017b8b47a819468ba3e9709cd2cbef5747973b3674ca5"
+    },
+    "stage3_q2_hgte_meg_solid_survival.json": {
+      "bytes": 64821,
+      "sha256": "20fe46d173a58b14a0e0d057cdab0170d54a1966ec06e8a174f51979ab550862"
+    },
+    "stage3_q3_q6_superlattice_phonons_and_cooling.json": {
+      "bytes": 4769,
+      "sha256": "5f44bdbb350a60d902fa95e60d1085032ade043333f27e32feadfb3a3611ba05"
+    },
+    "stage3_true_3d_transverse_slab_crossover.json": {
+      "bytes": 7405,
+      "sha256": "165124349ac2ba964326df028e62fda5917895fe54741fef41466e53dca8a355"
+    }
+  },
+  "schema": "kane3d.discovery.verified_manifest.v1",
+  "version": "2.4.0"
+}

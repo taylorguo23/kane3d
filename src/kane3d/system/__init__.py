@@ -1,28 +1,26 @@
-"""Hardware probing and budget governance public API."""
-from .hardware_governor import (
-    VALID_SOLVER_BACKENDS,
+"""Host and compute-device introspection for kane3d."""
+from kane3d.system.hardware_governor import (
     ComputeDeviceProfile,
     GPUDeviceInfo,
-    SimulationBudgetLimits,
+    HostInfo,
+    SimulationBudget,
+    TIER_TABLE,
     bind_cuda_device,
-    clamp_workbench_params,
-    compute_simulation_limits,
-    compute_tiled_cell_count,
-    mount_compute_device,
-    parse_nvidia_smi_csv,
+    budget_for,
+    normalize_device_request,
     probe_compute_device,
+    profile_to_dict,
 )
 
 __all__ = [
-    "VALID_SOLVER_BACKENDS",
-    "GPUDeviceInfo",
     "ComputeDeviceProfile",
-    "SimulationBudgetLimits",
-    "parse_nvidia_smi_csv",
-    "probe_compute_device",
-    "mount_compute_device",
+    "GPUDeviceInfo",
+    "HostInfo",
+    "SimulationBudget",
+    "TIER_TABLE",
     "bind_cuda_device",
-    "compute_simulation_limits",
-    "compute_tiled_cell_count",
-    "clamp_workbench_params",
+    "budget_for",
+    "normalize_device_request",
+    "probe_compute_device",
+    "profile_to_dict",
 ]

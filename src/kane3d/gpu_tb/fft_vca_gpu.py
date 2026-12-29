@@ -46,7 +46,6 @@ from dataclasses import dataclass
 import inspect
 import math
 import numbers
-import os
 import time
 from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 
@@ -99,33 +98,12 @@ _NEG_HALF_DU: np.ndarray = np.asarray(
 )
 
 
-_FFT_VCA_CUPY_STATUS: Dict[Tuple[int, str, str], bool] = {}
-
-
 def has_cupy_gpu() -> bool:
-    """Return True if CuPy is importable and at least one CUDA device + NVRTC compiler is operational."""
+    """Return True if CuPy is importable and at least one CUDA device is accessible."""
     if cp is None:
         return False
     try:
-        if int(cp.cuda.runtime.getDeviceCount()) <= 0:
-            return False
-        if hasattr(cp, "RawKernel"):
-            cache_key = (
-                id(cp),
-                os.environ.get("CUDA_VISIBLE_DEVICES", ""),
-                os.environ.get("CUDA_PATH", ""),
-            )
-            ok = _FFT_VCA_CUPY_STATUS.get(cache_key)
-            if ok is None:
-                try:
-                    probe = cp.zeros((1,), dtype=cp.float32)
-                    probe *= 1.0
-                    ok = True
-                except Exception:
-                    ok = False
-                _FFT_VCA_CUPY_STATUS[cache_key] = ok
-            return ok
-        return True
+        return int(cp.cuda.runtime.getDeviceCount()) > 0
     except Exception:
         return False
 

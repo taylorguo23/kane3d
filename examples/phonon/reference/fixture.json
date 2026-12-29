@@ -1,0 +1,26 @@
+{
+  "parent_sha256": "5b09670506e615c5046630977e6e62b3bb17904f66feecacd75d8b37d642b8c8",
+  "exact_parent": true,
+  "archive_sha256": "e89d2db36579e7a85eeed38319fb31bdec4b6b24ee18ff78fd90be4d3fb4ad3a",
+  "bare_H_sha256": "d242f07fc49eefc7663dda45032d0d677671d7a30c804e71b02db2ec265804e6",
+  "reassembled_sha256": "d242f07fc49eefc7663dda45032d0d677671d7a30c804e71b02db2ec265804e6",
+  "matched_disorder_and_field": true,
+  "profile_V": [
+    0.016451296903136178,
+    0.011820393769609335,
+    0.006502410503224856,
+    0.0024563706057122493,
+    -0.001709738741138322,
+    -0.0066416749602587555,
+    -0.011157659124586751,
+    -0.01645129690313617
+  ],
+  "bonds": 7,
+  "spin": 2,
+  "terminals": 2,
+  "lead_width_eV": 0.05002598464813845,
+  "polaron_reorg_eV": 0.0,
+  "probe_scale": 0.0,
+  "removed_narrowing": 0.5108719212013353,
+  "energy_eV": 0.0165
+}

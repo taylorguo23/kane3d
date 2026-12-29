@@ -44,17 +44,7 @@ from kane3d.hamiltonians.atomistic_sk import (
     ZincblendeSKParams,
     build_zincblende_supercell,
 )
-from kane3d.hamiltonians.layer0_symmetry import (
-    build_spin_orbital_angular_momentum,
-    check_patch_j_representation_closure,
-    wigner_d_bond_frame_batched,
-    wigner_d_spin_orbital,
-)
 from kane3d.multiscale.wannier_patch import (
-    MultiPivotBorderedSchur,
-    MultiPivotBorderedSchurResult,
-    ResolventNSAOperator,
-    ResolventNSAResult,
     SchurDownfoldResult,
     WannierPatchSuperlattice,
     apply_time_reversal,
@@ -63,7 +53,6 @@ from kane3d.multiscale.wannier_patch import (
     hermiticity_error,
     kramers_paired_svd,
     kramers_splitting,
-    multi_pivot_bordered_schur,
     orthonormalize_overlapping_patches,
     safe_eigsh_kramers,
     schur_downfold_cluster,
@@ -71,7 +60,6 @@ from kane3d.multiscale.wannier_patch import (
     wigner_d_half,
     wigner_d_half_batched,
 )
-from kane3d.schema.crystal_contract import compute_material_card_sha256
 
 
 # ---------------------------------------------------------------------------
@@ -235,12 +223,15 @@ def unpack_quaternion_trs_odd_hermitian(vec: np.ndarray, n_pairs: int) -> np.nda
 
 
 def _apply_right_wigner_d_half_batched(T_batch: np.ndarray, u_batch: np.ndarray) -> np.ndarray:
-    """Compute ``T_batch @ U_batch`` supporting either ``(N, m, m)`` full Wigner-D or ``(N, 2, 2)`` spinor."""
+    """Compute ``T_batch @ (I_r kron u_batch)`` in O(N * m^2) via batched BLAS matmul."""
     N, m, _ = T_batch.shape
-    if u_batch.shape == (N, m, m):
-        return np.matmul(T_batch, u_batch)
     r = m // 2
     return np.matmul(T_batch.reshape(N, m * r, 2), u_batch).reshape(N, m, m)
+
+
+# Per dense m x m output. A prediction also holds the feature design,
+# rotated hoppings, two onsite blocks and optional velocity components.
+_DIMER_BATCH_BYTES = 2 * 1024 * 1024
 
 
 def _scatter_add_edge_blocks(
@@ -315,6 +306,20 @@ class _PolyFeatureMap:
         return self.fit(X).transform(X)
 
 
+def _evaluate_factors(Phi: np.ndarray, coefficients: np.ndarray) -> np.ndarray:
+    """Apply each real polynomial weight to both parts of a complex factor.
+
+    The two adjacent float64 columns of every complex128 coefficient use
+    identical real weights. A single real matrix product avoids converting
+    the design matrix to complex and multiplying its zero imaginary part.
+    """
+    flat = coefficients.reshape(Phi.shape[1], -1)
+    if Phi.dtype == np.float64 and flat.dtype == np.complex128:
+        parts = np.ascontiguousarray(flat).view(np.float64)
+        return (Phi @ parts).view(np.complex128)
+    return Phi @ flat
+
+
 def _gcv_ridge_solve(
     Phi: np.ndarray,
     Y: np.ndarray,
@@ -330,25 +335,18 @@ def _gcv_ridge_solve(
     row_y2 = np.sum(UtY * UtY, axis=1)
     s2 = s * s
 
-    best_alpha = float(alphas[-1])
+    best_alpha = float(alphas[0])
     best_gcv = float("inf")
-    min_dof_frac = 1.0 / max(float(N), 2.0)
-    found_valid_dof = False
     for alpha in alphas:
         a = float(alpha)
         d = s2 / (s2 + a)
         tr_h = float(np.sum(d))
-        rem_frac = 1.0 - tr_h / float(N)
-        if rem_frac <= min_dof_frac:
-            continue
-        found_valid_dof = True
+        denom = max(1.0 - tr_h / float(N), 1e-3)
         rss = perp_y2 + float(np.sum(((1.0 - d) ** 2) * row_y2))
-        gcv = (rss / float(N)) / (rem_frac * rem_frac)
+        gcv = (rss / float(N)) / (denom * denom)
         if gcv < best_gcv:
             best_gcv = gcv
             best_alpha = a
-    if not found_valid_dof:
-        best_alpha = float(max(alphas))
 
     filt = s / (s2 + best_alpha)
     W = Vt.T @ (filt[:, None] * UtY)
@@ -465,10 +463,13 @@ class _QuaternionHermitianLoRA:
         N = Phi.shape[0]
         m = self.n_modes
         k2 = 2 * self.lora_rank
-        Y_batch = (Phi @ self.Y_coeff.reshape(Phi.shape[1], m * k2)).reshape(N * m, k2)
+        Y_batch = _evaluate_factors(Phi, self.Y_coeff).reshape(N * m, k2)
         # Y @ U0^H + (Y @ U0^H)^H == U0 @ Y^H + Y @ U0^H == U @ diag(Lambda) @ U^H
         term = (Y_batch @ self.U0.conj().T).reshape(N, m, m)
-        return self.H0[None, :, :] + term + term.conj().swapaxes(-1, -2)
+        out = self.H0[None, :, :] + term
+        np.conjugate(term, out=term)
+        out += term.swapaxes(-1, -2)
+        return out
 
     def predict(self, X: np.ndarray) -> np.ndarray:
         """Fast vectorized batched prediction ``(N, m, m)`` strictly in ``Herm(r, H)``."""
@@ -618,12 +619,15 @@ class _QuaternionGeneralLoRA:
         N = Phi.shape[0]
         m = self.n_modes
         k2 = 2 * self.lora_rank
-        A_batch = (Phi @ self.A_coeff.reshape(Phi.shape[1], m * k2)).reshape(N, m, k2)
+        A_batch = _evaluate_factors(Phi, self.A_coeff).reshape(N, m, k2)
         if self._static_B:
             prod = (A_batch.reshape(N * m, k2) @ self.B0.conj().T).reshape(N, m, m)
-            return self.T0[None, :, :] + prod
-        B_batch = (Phi @ self.B_coeff.reshape(Phi.shape[1], m * k2)).reshape(N, m, k2)
-        return self.T0[None, :, :] + np.matmul(A_batch, B_batch.conj().swapaxes(-1, -2))
+        else:
+            B_batch = _evaluate_factors(Phi, self.B_coeff).reshape(N, m, k2)
+            np.conjugate(B_batch, out=B_batch)
+            prod = np.matmul(A_batch, B_batch.swapaxes(-1, -2))
+        prod += self.T0[None, :, :]
+        return prod
 
     def predict(self, X: np.ndarray) -> np.ndarray:
         """Fast vectorized batched prediction ``(N, m, m)`` strictly in ``H^{r x r}``."""
@@ -871,8 +875,6 @@ class DimerTrainingSample:
     V_dimer: Optional[np.ndarray] = None      # optional (3, 2m, 2m) dimer velocity operators
     V_mono_p: Optional[np.ndarray] = None     # optional (3, m, m) monomer p velocity operators
     V_mono_q: Optional[np.ndarray] = None     # optional (3, m, m) monomer q velocity operators
-    patch_j_generators: Optional[np.ndarray] = None  # optional (3, m, m) projected L+S generators
-    card_sha256: Optional[str] = None         # optional 64-hex SHA-256 material card provenance digest
 
 
 @dataclass
@@ -909,29 +911,6 @@ def _normalize_neck_feat_array(neck_features: np.ndarray) -> np.ndarray:
         out[:, 3] = arr[:, 1]
         return out
     raise ValueError(f"Expected neck_features with 2 or 4 columns, got shape {arr.shape}.")
-
-
-def _build_coupling_feature_matrix(
-    dot_p: np.ndarray,
-    dot_q: np.ndarray,
-    neck: np.ndarray,
-) -> np.ndarray:
-    """Rotation-invariant coupling feature vector ``[dR_p, dR_q, eps_p - eps_q, dip_p, dip_q, w_neck]``.
-
-    Excludes ``theta`` so ``T_pq(theta) = T_canon(dp, dq, w_neck) @ U_rot(theta)`` is strictly
-    norm-preserving and right-unitary equivariant without ad-hoc angular attenuation.
-    """
-    d_eps = (dot_p[:, 1] - dot_q[:, 1])[:, None]
-    return np.hstack(
-        [
-            dot_p[:, 0:1],      # dR_p
-            dot_q[:, 0:1],      # dR_q
-            d_eps,              # eps_p - eps_q
-            dot_p[:, 2:3],      # dip_p
-            dot_q[:, 2:3],      # dip_q
-            neck[:, 0:1],       # w_neck
-        ]
-    )
 
 
 def _build_dimer_feature_matrix(
@@ -977,51 +956,12 @@ class EquivariantLoRADimerSurrogate:
         use_kv_cache: bool = True,
         kv_quant_steps: Sequence[float] = (0.005, 0.004, 0.005),
         compensate_electrostatic_residual: bool = True,
-        orbital_shells: Optional[Sequence[int]] = None,
-        bond_direction: Sequence[float] = (1.0, 0.0, 0.0),
-        patch_j_generators: Optional[np.ndarray] = None,
-        require_so3_closure: bool = False,
-        so3_closure_tol: float = 1e-6,
-        card_sha256: Optional[str] = None,
-        enable_committee: bool = True,
     ) -> None:
         m = int(n_modes)
         if m <= 0 or (m % 2) != 0:
             raise ValueError(f"n_modes must be a positive even integer, got {n_modes}.")
         self.n_modes = m
         self.n_pairs = m // 2
-        self.orbital_shells: Optional[Tuple[int, ...]] = (
-            None if orbital_shells is None else tuple(int(s) for s in orbital_shells)
-        )
-        b_dir = np.asarray(bond_direction, dtype=np.float64).ravel()
-        if b_dir.size != 3 or float(np.linalg.norm(b_dir)) <= 1e-14:
-            raise ValueError(f"bond_direction must be a nonzero 3-vector, got {bond_direction!r}.")
-        self.bond_direction: Tuple[float, float, float] = (
-            float(b_dir[0]),
-            float(b_dir[1]),
-            float(b_dir[2]),
-        )
-        self.require_so3_closure: bool = bool(require_so3_closure)
-        self.so3_closure_tol: float = float(so3_closure_tol)
-        self.patch_j_symmetry_group_: str = "analytic_wigner_d"
-        self.patch_j_raw_so3_defect_: float = 0.0
-        if patch_j_generators is None:
-            self.patch_j_generators_: Optional[np.ndarray] = None
-        else:
-            raw_j = np.asarray(patch_j_generators, dtype=np.complex128).copy()
-            is_closed, defect, axial_j = check_patch_j_representation_closure(
-                raw_j,
-                bond_direction=self.bond_direction,
-                so3_tol=self.so3_closure_tol,
-            )
-            if not is_closed and self.require_so3_closure:
-                raise ValueError(
-                    f"patch_j_generators (n_modes={m}) violates full SO(3) representation closure: "
-                    f"defect={defect:.4e} > {self.so3_closure_tol:.1e}."
-                )
-            self.patch_j_raw_so3_defect_ = float(defect)
-            self.patch_j_symmetry_group_ = "SO(3)_full" if is_closed else "SO(2)_cylindrical"
-            self.patch_j_generators_ = raw_j if is_closed else axial_j
         self.lora_rank = min(self.n_pairs, 4) if lora_rank is None else min(max(int(lora_rank), 1), self.n_pairs)
         self.poly_degree = int(poly_degree)
         self.ridge_alphas = tuple(float(a) for a in ridge_alphas)
@@ -1032,19 +972,6 @@ class EquivariantLoRADimerSurrogate:
         self.neck_left_model = _QuaternionHermitianLoRA(m, self.lora_rank, poly_degree, self.ridge_alphas)
         self.neck_right_model = _QuaternionHermitianLoRA(m, self.lora_rank, poly_degree, self.ridge_alphas)
         self.coupling_model = _QuaternionGeneralLoRA(m, self.lora_rank, poly_degree, self.ridge_alphas)
-
-        # Head-2 committee models (complementary linear / stronger-ridge inductive bias for OOD detection)
-        self.enable_committee: bool = bool(enable_committee)
-        head2_deg = 1 if int(poly_degree) >= 2 else 2
-        head2_alphas = (1e-4, 1e-3, 1e-2, 1e-1, 1.0)
-        head2_rank = max(1, self.lora_rank - 1) if self.lora_rank > 1 else 1
-        self._head2_core_model = _QuaternionHermitianLoRA(m, head2_rank, head2_deg, head2_alphas)
-        self._head2_neck_left_model = _QuaternionHermitianLoRA(m, head2_rank, head2_deg, head2_alphas)
-        self._head2_neck_right_model = _QuaternionHermitianLoRA(m, head2_rank, head2_deg, head2_alphas)
-        self._head2_coupling_model = _QuaternionGeneralLoRA(m, head2_rank, head2_deg, head2_alphas)
-
-        self.init_card_sha256: Optional[str] = None if card_sha256 is None else str(card_sha256).lower()
-        self.trained_card_sha256_: Optional[str] = self.init_card_sha256
 
         self.has_velocity: bool = False
         self.vel_core_models: List[_QuaternionTRSOddHermitianModel] = []
@@ -1061,11 +988,8 @@ class EquivariantLoRADimerSurrogate:
         self._fitted: bool = False
         self.dot_feat_mean_: np.ndarray = np.zeros(3, dtype=np.float64)
         self.dot_feat_std_: np.ndarray = np.ones(3, dtype=np.float64)
-        self.dot_feat_cov_inv_: np.ndarray = np.eye(3, dtype=np.float64)
         self.neck_feat_mean_: np.ndarray = np.zeros(4, dtype=np.float64)
         self.neck_feat_std_: np.ndarray = np.ones(4, dtype=np.float64)
-        self.dimer_feat_mean_: np.ndarray = np.zeros(10, dtype=np.float64)
-        self.dimer_feat_cov_inv_: np.ndarray = np.eye(10, dtype=np.float64)
         self.fit_diagnostics_: Dict[str, Any] = {}
 
     def fit(
@@ -1073,7 +997,6 @@ class EquivariantLoRADimerSurrogate:
         samples: Sequence[DimerTrainingSample],
         *,
         prepopulate_cache: bool = True,
-        card_sha256: Optional[str] = None,
     ) -> "EquivariantLoRADimerSurrogate":
         """Fit quaternion LoRA adapters on Schur-downfolded 2-dot dimer samples."""
         if len(samples) < 4:
@@ -1093,33 +1016,11 @@ class EquivariantLoRADimerSurrogate:
         if H_dimer.shape != (n_samp, 2 * m, 2 * m):
             raise ValueError(f"H_dimer shape {H_dimer.shape} != {(n_samp, 2 * m, 2 * m)}.")
 
-        # Validate material card provenance consistency across training samples
-        sample_cards = {str(s.card_sha256).lower() for s in samples if s.card_sha256 is not None}
-        if len(sample_cards) > 1:
-            raise ValueError(
-                f"Training samples span multiple distinct card_sha256 digests ({sorted(sample_cards)}); "
-                "silent cross-material training is forbidden."
-            )
-        resolved_card = (
-            str(card_sha256).lower()
-            if card_sha256 is not None
-            else (next(iter(sample_cards)) if len(sample_cards) == 1 else self.init_card_sha256)
-        )
-        if card_sha256 is not None and len(sample_cards) == 1 and resolved_card != next(iter(sample_cards)):
-            raise ValueError(
-                f"Explicit card_sha256={resolved_card} conflicts with sample card_sha256={next(iter(sample_cards))}."
-            )
-        self.trained_card_sha256_ = resolved_card
-
-        # Record feature statistics & regularized Mahalanobis precision for OOD detection
+        # Record feature statistics for MoE anomaly detection
         all_dots = np.vstack([dot_p_arr, dot_q_arr])
         self.dot_feat_mean_ = np.mean(all_dots, axis=0)
         std_d = np.std(all_dots, axis=0)
         self.dot_feat_std_ = np.where(std_d > 1e-8, std_d, 1.0)
-        dot_centered = (all_dots - self.dot_feat_mean_[None, :]) / self.dot_feat_std_[None, :]
-        cov_dot = (dot_centered.T @ dot_centered) / max(1, all_dots.shape[0] - 1) + 0.05 * np.eye(3)
-        self.dot_feat_cov_inv_ = linalg.inv(cov_dot)
-
         self.neck_feat_mean_ = np.mean(neck_arr, axis=0)
         std_n = np.std(neck_arr, axis=0)
         self.neck_feat_std_ = np.where(std_n > 1e-8, std_n, 1.0)
@@ -1128,66 +1029,20 @@ class EquivariantLoRADimerSurrogate:
         all_H_mono = np.concatenate([H_mono_p, H_mono_q], axis=0)
         self.core_model.fit(all_dots, all_H_mono)
 
-        # 2. Dimer excess onsite self-energies & Wigner-D-unrotated inter-dot coupling
+        # 2. Dimer excess onsite self-energies & SU(2)-unrotated inter-dot coupling
         X_dimer = _build_dimer_feature_matrix(dot_p_arr, dot_q_arr, neck_arr)
-        X_coup = _build_coupling_feature_matrix(dot_p_arr, dot_q_arr, neck_arr)
-        self.dimer_feat_mean_ = np.mean(X_dimer, axis=0)
-        dim_std = np.where(np.std(X_dimer, axis=0) > 1e-8, np.std(X_dimer, axis=0), 1.0)
-        self._dimer_feat_std_ = dim_std
-        dim_centered = (X_dimer - self.dimer_feat_mean_[None, :]) / dim_std[None, :]
-        cov_dim = (dim_centered.T @ dim_centered) / max(1, X_dimer.shape[0] - 1) + 0.05 * np.eye(X_dimer.shape[1])
-        self.dimer_feat_cov_inv_ = linalg.inv(cov_dim)
         dH_left = H_dimer[:, :m, :m] - H_mono_p
         dH_right = H_dimer[:, m:, m:] - H_mono_q
         T_raw = H_dimer[:, :m, m:]
 
-        # Factor out exact bond-frame Wigner-D^(l)(R) kron D^(1/2)(R) spatial-orbital + spin rotation
-        if self.patch_j_generators_ is None and samples[0].patch_j_generators is not None:
-            raw_j_fit = np.asarray(samples[0].patch_j_generators, dtype=np.complex128).copy()
-            is_closed_fit, defect_fit, axial_j_fit = check_patch_j_representation_closure(
-                raw_j_fit,
-                bond_direction=self.bond_direction,
-                so3_tol=self.so3_closure_tol,
-            )
-            if not is_closed_fit and self.require_so3_closure:
-                raise ValueError(
-                    f"Sample patch_j_generators (n_modes={m}) violates full SO(3) representation closure: "
-                    f"defect={defect_fit:.4e} > {self.so3_closure_tol:.1e}."
-                )
-            self.patch_j_raw_so3_defect_ = float(defect_fit)
-            self.patch_j_symmetry_group_ = "SO(3)_full" if is_closed_fit else "SO(2)_cylindrical"
-            self.patch_j_generators_ = raw_j_fit if is_closed_fit else axial_j_fit
-        u_rot = wigner_d_bond_frame_batched(
-            neck_arr[:, 1:4],
-            n_modes=m,
-            orbital_shells=self.orbital_shells,
-            bond_direction=self.bond_direction,
-            patch_j_generators=self.patch_j_generators_,
-            enforce_representation_closure=True,
-            require_so3_closure=self.require_so3_closure,
-            so3_closure_tol=self.so3_closure_tol,
-        )  # (N, m, m)
+        # Factor out exact SU(2) Wigner-D^(1/2) rotation R(theta_tilt) before LoRA fitting!
+        u_rot = wigner_d_half_batched(neck_arr[:, 1:4])  # (N, 2, 2)
         u_rot_dag = u_rot.conj().swapaxes(-1, -2)
         T_canon = _apply_right_wigner_d_half_batched(T_raw, u_rot_dag)
 
         self.neck_left_model.fit(X_dimer, dH_left)
         self.neck_right_model.fit(X_dimer, dH_right)
-        self.coupling_model.fit(X_coup, T_canon)
-
-        if self.enable_committee:
-            # Train second committee head on deterministic half-fold / stronger-ridge linear view
-            if n_samp >= 8:
-                fold_idx = np.arange(0, n_samp, 2, dtype=np.int64)
-                if fold_idx.size < 4:
-                    fold_idx = np.arange(min(n_samp, 4), dtype=np.int64)
-            else:
-                fold_idx = np.arange(n_samp, dtype=np.int64)
-            dots_f = np.vstack([dot_p_arr[fold_idx], dot_q_arr[fold_idx]])
-            mono_f = np.concatenate([H_mono_p[fold_idx], H_mono_q[fold_idx]], axis=0)
-            self._head2_core_model.fit(dots_f, mono_f)
-            self._head2_neck_left_model.fit(X_dimer[fold_idx], dH_left[fold_idx])
-            self._head2_neck_right_model.fit(X_dimer[fold_idx], dH_right[fold_idx])
-            self._head2_coupling_model.fit(X_coup[fold_idx], T_canon[fold_idx])
+        self.coupling_model.fit(X_dimer, T_canon)
 
         # 3. Optional downfolded velocity operator surrogate (strictly Hermitian & TRS-odd!)
         self.has_velocity = all(
@@ -1219,7 +1074,7 @@ class EquivariantLoRADimerSurrogate:
                 K_raw = -1j * V_dimer[:, ax, :m, m:]
                 K_canon = _apply_right_wigner_d_half_batched(K_raw, u_rot_dag)
                 vk = _QuaternionGeneralLoRA(m, self.lora_rank, self.poly_degree, self.ridge_alphas)
-                vk.fit(X_coup, K_canon)
+                vk.fit(X_dimer, K_canon)
                 self.vel_coupling_models.append(vk)
 
         self._fitted = True
@@ -1239,8 +1094,6 @@ class EquivariantLoRADimerSurrogate:
             "coupling_train_mae_eV": self.coupling_model.train_mae_eV_,
             "has_velocity": self.has_velocity,
             "initial_bank_size": self.core_bank.bank_size,
-            "trained_card_sha256": self.trained_card_sha256_,
-            "enable_committee": self.enable_committee,
         }
         return self
 
@@ -1266,116 +1119,6 @@ class EquivariantLoRADimerSurrogate:
         arr = _normalize_neck_feat_array(neck_features)
         z = np.abs(arr - self.neck_feat_mean_[None, :]) / self.neck_feat_std_[None, :]
         return np.max(z, axis=1)
-
-    def core_mahalanobis_scores(self, dot_features: np.ndarray) -> np.ndarray:
-        """Per-dot Mahalanobis distance in standardized 3D monomer feature space."""
-        self._check_fitted()
-        arr = np.asarray(dot_features, dtype=np.float64)
-        if arr.ndim == 1:
-            arr = arr[None, :]
-        zc = (arr - self.dot_feat_mean_[None, :]) / self.dot_feat_std_[None, :]
-        q = np.sum((zc @ self.dot_feat_cov_inv_) * zc, axis=1)
-        return np.sqrt(np.maximum(0.0, q))
-
-    def dimer_mahalanobis_scores(
-        self,
-        dot_p_features: np.ndarray,
-        dot_q_features: np.ndarray,
-        neck_features: np.ndarray,
-    ) -> np.ndarray:
-        """Per-dimer Mahalanobis distance in standardized 10D dimer feature space."""
-        self._check_fitted()
-        dp = np.asarray(dot_p_features, dtype=np.float64)
-        dq = np.asarray(dot_q_features, dtype=np.float64)
-        if dp.ndim == 1:
-            dp = dp[None, :]
-        if dq.ndim == 1:
-            dq = dq[None, :]
-        nk = _normalize_neck_feat_array(neck_features)
-        X_dim = _build_dimer_feature_matrix(dp, dq, nk)
-        std = getattr(self, "_dimer_feat_std_", np.ones(X_dim.shape[1], dtype=np.float64))
-        zc = (X_dim - self.dimer_feat_mean_[None, :]) / std[None, :]
-        q = np.sum((zc @ self.dimer_feat_cov_inv_) * zc, axis=1)
-        return np.sqrt(np.maximum(0.0, q))
-
-    def monomer_committee_disagreement(self, dot_features: np.ndarray) -> np.ndarray:
-        """Per-monomer 2-head committee Frobenius disagreement ``||H_1 - H_2||_F`` in eV."""
-        self._check_fitted()
-        arr = np.asarray(dot_features, dtype=np.float64)
-        if arr.ndim == 1:
-            arr = arr[None, :]
-        h1 = self.core_model.predict(arr)
-        if not self.enable_committee:
-            return np.zeros(arr.shape[0], dtype=np.float64)
-        h2 = self._head2_core_model.predict(arr)
-        diff = h1 - h2
-        return np.sqrt(np.sum(np.abs(diff) ** 2, axis=(1, 2)))
-
-    def predict_full_dimer_hamiltonian(
-        self,
-        dot_p_features: np.ndarray,
-        dot_q_features: np.ndarray,
-        neck_features: np.ndarray,
-        *,
-        head: int = 1,
-    ) -> np.ndarray:
-        """Predict full ``(N, 2m, 2m)`` dimer Hamiltonian blocks for committee head 1 or 2."""
-        self._check_fitted()
-        dp = np.asarray(dot_p_features, dtype=np.float64)
-        dq = np.asarray(dot_q_features, dtype=np.float64)
-        if dp.ndim == 1:
-            dp = dp[None, :]
-        if dq.ndim == 1:
-            dq = dq[None, :]
-        nk = _normalize_neck_feat_array(neck_features)
-        m = self.n_modes
-        n_b = dp.shape[0]
-        X_dim = _build_dimer_feature_matrix(dp, dq, nk)
-        X_coup = _build_coupling_feature_matrix(dp, dq, nk)
-        u_rot = wigner_d_bond_frame_batched(
-            nk[:, 1:4],
-            n_modes=m,
-            orbital_shells=self.orbital_shells,
-            bond_direction=self.bond_direction,
-            patch_j_generators=self.patch_j_generators_,
-        )
-        if int(head) == 1 or not self.enable_committee:
-            hp = self.core_model.predict(dp)
-            hq = self.core_model.predict(dq)
-            dl = self.neck_left_model.predict(X_dim)
-            dr = self.neck_right_model.predict(X_dim)
-            tc = self.coupling_model.predict(X_coup)
-        elif int(head) == 2:
-            hp = self._head2_core_model.predict(dp)
-            hq = self._head2_core_model.predict(dq)
-            dl = self._head2_neck_left_model.predict(X_dim)
-            dr = self._head2_neck_right_model.predict(X_dim)
-            tc = self._head2_coupling_model.predict(X_coup)
-        else:
-            raise ValueError(f"Unsupported committee head={head}; expected 1 or 2.")
-
-        tpq = _apply_right_wigner_d_half_batched(tc, u_rot)
-        H_out = np.zeros((n_b, 2 * m, 2 * m), dtype=np.complex128)
-        H_out[:, :m, :m] = hp + dl
-        H_out[:, m:, m:] = hq + dr
-        H_out[:, :m, m:] = tpq
-        H_out[:, m:, :m] = tpq.conj().swapaxes(-1, -2)
-        return H_out
-
-    def dimer_committee_disagreement(
-        self,
-        dot_p_features: np.ndarray,
-        dot_q_features: np.ndarray,
-        neck_features: np.ndarray,
-    ) -> np.ndarray:
-        """Per-dimer 2-head committee Frobenius disagreement ``||H_dimer^(1) - H_dimer^(2)||_F`` in eV."""
-        self._check_fitted()
-        h1 = self.predict_full_dimer_hamiltonian(dot_p_features, dot_q_features, neck_features, head=1)
-        if not self.enable_committee:
-            return np.zeros(h1.shape[0], dtype=np.float64)
-        h2 = self.predict_full_dimer_hamiltonian(dot_p_features, dot_q_features, neck_features, head=2)
-        diff = h1 - h2
-        return np.sqrt(np.sum(np.abs(diff) ** 2, axis=(1, 2)))
 
     def predict_monomer(
         self,
@@ -1416,21 +1159,13 @@ class EquivariantLoRADimerSurrogate:
             dq = dq[None, :]
         nk = _normalize_neck_feat_array(neck_features)
 
-        # Compute standardized polynomial bases for onsite-excess and rotation-invariant coupling models
+        # Compute standardized polynomial basis ONCE and reuse across all dimer sub-models
         X_dim = _build_dimer_feature_matrix(dp, dq, nk)
-        X_coup = _build_coupling_feature_matrix(dp, dq, nk)
-        Phi_dim = self.neck_left_model.feat_map.transform(X_dim)
-        Phi_coup = self.coupling_model.feat_map.transform(X_coup)
-        dH_l = self.neck_left_model.predict_from_phi(Phi_dim)
-        dH_r = self.neck_right_model.predict_from_phi(Phi_dim)
-        T_canon = self.coupling_model.predict_from_phi(Phi_coup)
-        u_rot = wigner_d_bond_frame_batched(
-            nk[:, 1:4],
-            n_modes=self.n_modes,
-            orbital_shells=self.orbital_shells,
-            bond_direction=self.bond_direction,
-            patch_j_generators=self.patch_j_generators_,
-        )
+        Phi = self.coupling_model.feat_map.transform(X_dim)
+        dH_l = self.neck_left_model.predict_from_phi(Phi)
+        dH_r = self.neck_right_model.predict_from_phi(Phi)
+        T_canon = self.coupling_model.predict_from_phi(Phi)
+        u_rot = wigner_d_half_batched(nk[:, 1:4])
         T_pq = _apply_right_wigner_d_half_batched(T_canon, u_rot)
 
         if not return_velocity:
@@ -1439,11 +1174,18 @@ class EquivariantLoRADimerSurrogate:
             raise ValueError("Surrogate was fitted without velocity operators.")
 
         axes = (0, 1, 2) if velocity_axes is None else tuple(int(a) for a in velocity_axes)
-        dV_l = np.stack([self.vel_neck_left_models[ax].predict_from_phi(Phi_dim) for ax in axes], axis=0)
-        dV_r = np.stack([self.vel_neck_right_models[ax].predict_from_phi(Phi_dim) for ax in axes], axis=0)
+        if len(axes) == 1:
+            ax = axes[0]
+            dV_l = self.vel_neck_left_models[ax].predict_from_phi(Phi)[None]
+            dV_r = self.vel_neck_right_models[ax].predict_from_phi(Phi)[None]
+            K_rot = _apply_right_wigner_d_half_batched(self.vel_coupling_models[ax].predict_from_phi(Phi), u_rot)
+            K_rot *= 1j
+            return dH_l, dH_r, T_pq, dV_l, dV_r, K_rot[None]
+        dV_l = np.stack([self.vel_neck_left_models[ax].predict_from_phi(Phi) for ax in axes], axis=0)
+        dV_r = np.stack([self.vel_neck_right_models[ax].predict_from_phi(Phi) for ax in axes], axis=0)
         V_pq_list: List[np.ndarray] = []
         for ax in axes:
-            K_canon = self.vel_coupling_models[ax].predict_from_phi(Phi_coup)
+            K_canon = self.vel_coupling_models[ax].predict_from_phi(Phi)
             K_rot = _apply_right_wigner_d_half_batched(K_canon, u_rot)
             V_pq_list.append(1j * K_rot)
         V_pq = np.stack(V_pq_list, axis=0)
@@ -1465,10 +1207,6 @@ class EquivariantLoRADimerSurrogate:
         df = np.asarray(dot_features, dtype=np.float64)
         if df.ndim != 2:
             raise ValueError(f"dot_features must be 2D, got shape {df.shape}.")
-        if not np.all(np.isfinite(df)):
-            raise ValueError("dot_features must contain only finite values (NaN/Inf rejected).")
-        if neck_features is not None and not np.all(np.isfinite(np.asarray(neck_features, dtype=np.float64))):
-            raise ValueError("neck_features must contain only finite values (NaN/Inf rejected).")
         n_edges = int(edge_src.size)
 
         if df.shape[1] == 3:
@@ -1523,13 +1261,18 @@ class EquivariantLoRADimerSurrogate:
             ]
         ] = None,
         defect_edge_mask: Optional[np.ndarray] = None,
-        query_card_sha256: Optional[str] = None,
     ) -> SuperlatticeAssemblyResult:
         """Assemble a disordered 1D/2D/3D superlattice CSR Hamiltonian + velocity operators.
 
-        Scales cleanly to ``10,000`` QDs (``20x20x25``, ``m=16`` -> ``D_eff = 160,000``)
-        with vectorized batched quaternion LoRA inference, ``CachedSchurCoreBank``
-        core reuse, ``MoE`` anomaly routing, and sorted BSR->CSR expansion in ``< 1-2 s``.
+        Dimer predictions are evaluated in bounded batches. Scatter-add uses
+        the original edge order. Exact callbacks receive their full subset
+        once. A missing optional velocity block contributes zero.
+
+        For an implicit three-dimensional grid the dimer model is longitudinal.
+        Local component 0 of the hopping and both onsite excess velocities
+        contributes along the bond axis. Monomer velocities remain Cartesian.
+        Explicit edges or a one- or two-dimensional grid use all three
+        Cartesian components as supplied, including transverse terms.
         """
         self._check_fitted()
         t_start = time.perf_counter()
@@ -1561,30 +1304,14 @@ class EquivariantLoRADimerSurrogate:
 
         t_inf0 = time.perf_counter()
 
-        foreign_card_mismatch = False
-        if query_card_sha256 is not None:
-            q_sha = str(query_card_sha256).lower()
-            if self.trained_card_sha256_ is None or q_sha != self.trained_card_sha256_:
-                foreign_card_mismatch = True
-                if exact_core_evaluator is None or (n_edges > 0 and exact_dimer_evaluator is None):
-                    raise RuntimeError(
-                        f"Foreign material card_sha256={q_sha} != trained_card_sha256={self.trained_card_sha256_}; "
-                        "exact Oracle evaluators are required (silent cross-material extrapolation is forbidden)."
-                    )
-
         # ------------------------------------------------------------------
         # MoE Stage 1: Core Monomer Onsite Blocks (KV-Cache / LoRA / Exact)
         # ------------------------------------------------------------------
         core_z = self.core_anomaly_scores(core_f)
-        if foreign_card_mismatch:
-            core_anom_mask = np.ones(n_qd, dtype=bool)
-        else:
-            core_anom_mask = (core_z > self.anomaly_threshold) if exact_core_evaluator is not None else np.zeros(n_qd, dtype=bool)
+        core_anom_mask = (core_z > self.anomaly_threshold) if exact_core_evaluator is not None else np.zeros(n_qd, dtype=bool)
         smooth_core_idx = np.flatnonzero(~core_anom_mask)
         anom_core_idx = np.flatnonzero(core_anom_mask)
 
-        onsite = np.empty((n_qd, m, m), dtype=np.complex128)
-        v_ons = np.zeros((3, n_qd, m, m), dtype=np.complex128) if want_vel else None
 
         n_cache_hits = 0
         n_cache_misses = 0
@@ -1596,9 +1323,19 @@ class EquivariantLoRADimerSurrogate:
             else:
                 H_sm, V_sm = self._eval_core_lora_batch(core_f[smooth_core_idx])
                 n_cache_misses = int(smooth_core_idx.size)
-            onsite[smooth_core_idx] = H_sm
-            if want_vel and V_sm is not None and v_ons is not None:
-                v_ons[:, smooth_core_idx] = V_sm
+        if smooth_core_idx.size == n_qd and n_qd:
+            # Both predictors return private batch arrays, detached from the bank.
+            onsite = H_sm
+            v_ons = V_sm if want_vel else None
+        else:
+            onsite = np.empty((n_qd, m, m), dtype=np.complex128)
+            v_ons = np.zeros((3, n_qd, m, m), dtype=np.complex128) if want_vel else None
+            if smooth_core_idx.size:
+                onsite[smooth_core_idx] = H_sm
+                if v_ons is not None and V_sm is not None:
+                    v_ons[:, smooth_core_idx] = V_sm
+        if smooth_core_idx.size:
+            del H_sm, V_sm
 
         if anom_core_idx.size > 0 and exact_core_evaluator is not None:
             H_ex, V_ex = exact_core_evaluator(core_f[anom_core_idx])
@@ -1612,7 +1349,7 @@ class EquivariantLoRADimerSurrogate:
         couplings = np.empty((n_edges, m, m), dtype=np.complex128)
         v_cpl: Optional[np.ndarray] = None
         if want_vel:
-            # Store axis-aligned inter-dot velocity (N_edges, m, m) for 3x faster 3D CSR assembly!
+            # Implicit 3D uses longitudinal dimers in the local bond frame.
             # Use full (3, N_edges, m, m) when 1D or non-grid edges may have transverse velocity
             axis_specialized = (len(shape) == 3) and (edges is None)
             v_cpl = (
@@ -1630,7 +1367,7 @@ class EquivariantLoRADimerSurrogate:
                 self.neck_anomaly_scores(neck_f),
                 np.maximum(core_z[edge_src], core_z[edge_dst]),
             )
-            anom_edge = np.ones(n_edges, dtype=bool) if foreign_card_mismatch else (edge_z > self.anomaly_threshold)
+            anom_edge = edge_z > self.anomaly_threshold
             if defect_edge_mask is not None:
                 anom_edge = anom_edge | np.asarray(defect_edge_mask, dtype=bool).ravel()
             if exact_dimer_evaluator is None:
@@ -1652,34 +1389,26 @@ class EquivariantLoRADimerSurrogate:
             dV_l = np.zeros((len(vel_axes_eval), n_edges, m, m), dtype=np.complex128) if has_vel_ons_excess else None
             dV_r = np.zeros((len(vel_axes_eval), n_edges, m, m), dtype=np.complex128) if has_vel_ons_excess else None
 
-            if lora_e.size > 0:
-                dp_e = core_f[edge_src[lora_e]]
-                dq_e = core_f[edge_dst[lora_e]]
-                nk_e = neck_f[lora_e]
+            # Bound the temporary dense predictions, including Wigner rotations.
+            # Keep a single scatter below so chunk boundaries never reorder sums.
+            batch = max(1, _DIMER_BATCH_BYTES // (m * m * np.dtype(np.complex128).itemsize))
+            for first in range(0, n_edge_lora, batch):
+                slc = slice(first, min(first + batch, n_edge_lora))
+                ids = lora_e[slc] if n_edge_exact else slc
+                pred = self.predict_dimer(
+                    core_f[edge_src[ids]], core_f[edge_dst[ids]], neck_f[ids],
+                    return_velocity=want_vel, velocity_axes=vel_axes_eval,
+                )
+                dH_l[ids], dH_r[ids], couplings[ids] = pred[:3]
                 if want_vel:
-                    res_v = self.predict_dimer(
-                        dp_e, dq_e, nk_e, return_velocity=True, velocity_axes=vel_axes_eval
-                    )
-                    assert len(res_v) == 6
-                    dl, dr, t_e, dvl, dvr, v_e = res_v
-                    dH_l[lora_e] = dl
-                    dH_r[lora_e] = dr
-                    couplings[lora_e] = t_e
-                    assert v_cpl is not None
+                    assert v_cpl is not None and len(pred) == 6
                     if dV_l is not None and dV_r is not None:
-                        dV_l[:, lora_e] = dvl
-                        dV_r[:, lora_e] = dvr
+                        dV_l[:, ids], dV_r[:, ids] = pred[3:5]
                     if axis_specialized:
-                        v_cpl[lora_e] = v_e[0]
+                        v_cpl[ids] = pred[5][0]
                     else:
-                        v_cpl[:, lora_e] = v_e
-                else:
-                    res_h = self.predict_dimer(dp_e, dq_e, nk_e, return_velocity=False)
-                    assert len(res_h) == 3
-                    dl, dr, t_e = res_h
-                    dH_l[lora_e] = dl
-                    dH_r[lora_e] = dr
-                    couplings[lora_e] = t_e
+                        v_cpl[:, ids] = pred[5]
+                del pred
 
             if exact_e.size > 0 and exact_dimer_evaluator is not None:
                 dl_x, dr_x, t_x, dvl_x, dvr_x, v_x = exact_dimer_evaluator(
@@ -1693,19 +1422,29 @@ class EquivariantLoRADimerSurrogate:
                         dV_l[:, exact_e] = dvl_x[list(vel_axes_eval)]
                     if dV_r is not None and dvr_x is not None:
                         dV_r[:, exact_e] = dvr_x[list(vel_axes_eval)]
-                    if v_x is not None:
-                        if axis_specialized:
-                            v_cpl[exact_e] = v_x[0]
-                        else:
-                            v_cpl[:, exact_e] = v_x
+                    if axis_specialized:
+                        v_cpl[exact_e] = 0.0 if v_x is None else v_x[0]
+                    else:
+                        v_cpl[:, exact_e] = 0.0 if v_x is None else v_x
+                del dl_x, dr_x, t_x, dvl_x, dvr_x, v_x
 
             # Fast C++ sparse-matrix scatter-add of additive neighbor neck self-energies
             _scatter_add_edge_blocks(onsite, edge_src, dH_l)
             _scatter_add_edge_blocks(onsite, edge_dst, dH_r)
             if want_vel and v_ons is not None and dV_l is not None and dV_r is not None:
-                for local_ax, ax in enumerate(vel_axes_eval):
-                    _scatter_add_edge_blocks(v_ons[ax], edge_src, dV_l[local_ax])
-                    _scatter_add_edge_blocks(v_ons[ax], edge_dst, dV_r[local_ax])
+                if axis_specialized:
+                    # build_grid_edges groups all bonds of an axis contiguously.
+                    # Use the same local-to-lattice map for hopping and onsite terms.
+                    cuts = np.searchsorted(edge_axes, np.arange(4))
+                    for ax in range(3):
+                        span = slice(cuts[ax], cuts[ax + 1])
+                        _scatter_add_edge_blocks(v_ons[ax], edge_src[span], dV_l[0, span])
+                        _scatter_add_edge_blocks(v_ons[ax], edge_dst[span], dV_r[0, span])
+                else:
+                    for ax in range(3):
+                        _scatter_add_edge_blocks(v_ons[ax], edge_src, dV_l[ax])
+                        _scatter_add_edge_blocks(v_ons[ax], edge_dst, dV_r[ax])
+            del dH_l, dH_r, dV_l, dV_r
 
         t_inf1 = time.perf_counter()
 
@@ -1924,7 +1663,6 @@ class AtomisticWannierDimerContext:
         core_alloy_cd_frac: float = 0.0,
         include_velocity: bool = True,
         params: ZincblendeSKParams = HALASZ_BALENTS_2012_SP3S_STAR,
-        use_multi_pivot_schur: bool = False,
     ) -> None:
         m = int(n_modes)
         if m <= 0 or (m % 2) != 0:
@@ -1942,14 +1680,6 @@ class AtomisticWannierDimerContext:
         self.core_alloy_cd_frac = float(core_alloy_cd_frac)
         self.include_velocity = bool(include_velocity)
         self.params = params
-        self.use_multi_pivot_schur = bool(use_multi_pivot_schur)
-        self.material_card_id: str = str(getattr(params, "name", "custom"))
-        if abs(self.core_alloy_cd_frac) <= 1e-15:
-            self.card_sha256: str = compute_material_card_sha256(params)
-        else:
-            p_dict = dict(params.to_dict()) if hasattr(params, "to_dict") else {"name": self.material_card_id}
-            p_dict["core_alloy_cd_frac"] = round(self.core_alloy_cd_frac, 12)
-            self.card_sha256 = compute_material_card_sha256(p_dict)
 
         nx_tot = 2 * self.n_x_per_dot
         core_cat = params.cations[0]
@@ -2146,49 +1876,12 @@ class AtomisticWannierDimerContext:
         self._tail0_k = [k_a for k_a, a in enumerate(self._ov_atoms_0.tolist()) if 0.5 <= self._fx[a] < 0.75]
         self._tail1_k = [k_a for k_a, a in enumerate(self._ov_atoms_1.tolist()) if 0.25 < self._fx[a] < 0.5]
 
-        # Project exact atomic total angular momentum J = L kron I_2 + I_orb kron S onto Phi_ref.
-        # Note: on truncated m=4-mode subspaces (e.g. one s_{1/2} conduction pair + one |m_j|=3/2
-        # heavy-hole pair without |m_j|=1/2 light-hole partners), full 3D (Jx, Jy, Jz) does NOT
-        # close under su(2)/so(3) ([Jy, Jz] != i Jx), whereas the axial generator J_x along the
-        # dimer bond axis (1, 0, 0) forms an exact closed cylindrical SO(2) representation.
-        Jx_at, Jy_at, Jz_at = build_spin_orbital_angular_momentum(self.params.orbitals)
-        n_ov_at = int(self._ov_atoms_0.size)
-        phi_3d = self.Phi_ref.reshape(n_ov_at, self.local_dim, self.n_modes)
-        j_patch_list: List[np.ndarray] = []
-        for J_ax in (Jx_at, Jy_at, Jz_at):
-            # Sum_k Phi_k^H J_ax Phi_k
-            j_raw = np.einsum("kam,ab,kbn->mn", phi_3d.conj(), J_ax, phi_3d)
-            j_sym = project_quaternion_trs_odd(0.5 * (j_raw + j_raw.conj().T))
-            j_patch_list.append(j_sym)
-        self.raw_patch_j_generators: np.ndarray = np.stack(j_patch_list, axis=0)
-        is_so3_closed, raw_so3_defect, axial_so2_gens = check_patch_j_representation_closure(
-            self.raw_patch_j_generators,
-            bond_direction=(1.0, 0.0, 0.0),
-            so3_tol=1e-6,
-        )
-        self.patch_j_so3_closed: bool = bool(is_so3_closed)
-        self.patch_j_raw_so3_closure_defect: float = float(raw_so3_defect)
-        self.patch_j_generators: np.ndarray = (
-            self.raw_patch_j_generators.copy() if is_so3_closed else axial_so2_gens
-        )
-        self.patch_j_enforced_spin2_4pi_defect: float = float(
-            np.max(
-                np.abs(
-                    linalg.expm(-1j * 4.0 * np.pi * self.patch_j_generators[0])
-                    - np.eye(self.n_modes, dtype=np.complex128)
-                )
-            )
-        )
-
         # Validate reference periodic downfolding accuracy
         ref_res = schur_downfold_cluster(H_per_ref, self._P_dimer_untwisted, self.E0_mid_eV, trs_tol=1e-11)
         ev_eff_ref = linalg.eigvalsh(ref_res.H_eff)
         be_slice = slice(self.n_modes - 2, self.n_modes + 2)
         self.diagnostics: Dict[str, Any] = {
             "training_source": "atomistic_3d_sp3s_star_soc_wannier_patch",
-            "material_card_id": self.material_card_id,
-            "card_sha256": self.card_sha256,
-            "use_multi_pivot_schur": self.use_multi_pivot_schur,
             "basis": f"{params.basis}+SOC",
             "parameter_card_doi": getattr(params, "doi", ""),
             "grid_cells": [nx_tot, self.n_xy, self.n_xy],
@@ -2211,11 +1904,6 @@ class AtomisticWannierDimerContext:
             "ref_schur_mae_meV": float(np.mean(np.abs(ev_eff_ref - ev_per_act)) * 1e3),
             "ref_band_edge_mae_meV": float(np.mean(np.abs(ev_eff_ref[be_slice] - ev_per_act[be_slice])) * 1e3),
             "ref_kramers_eV": float(kramers_splitting(ev_eff_ref)),
-            "patch_j_symmetry_group": "SO(3)_full" if self.patch_j_so3_closed else "SO(2)_cylindrical",
-            "patch_j_raw_so3_closure_defect": self.patch_j_raw_so3_closure_defect,
-            "patch_j_enforced_closure_defect": (
-                self.patch_j_raw_so3_closure_defect if self.patch_j_so3_closed else 0.0
-            ),
         }
 
     @staticmethod
@@ -2257,13 +1945,10 @@ class AtomisticWannierDimerContext:
         has_scale = abs(float(neck_scale) - 1.0) > 1e-14
         if not has_rot and not has_scale:
             return M_csr
+        n_orb_spinless = self.local_dim // 2
+        u2 = wigner_d_half(theta_vec, n_pairs=1) if has_rot else np.eye(2, dtype=np.complex128)
+        U_loc = np.kron(np.eye(n_orb_spinless, dtype=np.complex128), u2) * float(neck_scale)
         ldim = self.local_dim
-        if has_rot:
-            assert theta_vec is not None
-            U_rot_atom = wigner_d_spin_orbital(theta_vec, self.params.orbitals)
-        else:
-            U_rot_atom = np.eye(ldim, dtype=np.complex128)
-        U_loc = U_rot_atom * float(neck_scale)
         M_lil = M_csr.tolil()
         for pi, pj in self._lr_pairs:
             blk = M_csr[ldim * pi : ldim * (pi + 1), ldim * pj : ldim * (pj + 1)].toarray()
@@ -2313,7 +1998,9 @@ class AtomisticWannierDimerContext:
     def _make_dimer_projector(self, theta_vec: np.ndarray) -> np.ndarray:
         if float(np.linalg.norm(theta_vec)) <= 1e-14:
             return self._P_dimer_untwisted
-        U_loc = wigner_d_spin_orbital(theta_vec, self.params.orbitals)
+        n_orb_spinless = self.local_dim // 2
+        u2 = wigner_d_half(theta_vec, n_pairs=1)
+        U_loc = np.kron(np.eye(n_orb_spinless, dtype=np.complex128), u2)
         U_loc_dag = U_loc.conj().T
         ldim = self.local_dim
         p0 = self.Phi_ref.copy()
@@ -2326,87 +2013,24 @@ class AtomisticWannierDimerContext:
             [p0, p1], [self._ov_dofs_0, self._ov_dofs_1], self.dimension
         )
 
-    @staticmethod
-    def _multipivot_to_schur_result(
-        mp: MultiPivotBorderedSchurResult,
-        *,
-        residual_tol_eV: float = 1e-8,
-    ) -> SchurDownfoldResult:
-        res_val = float(mp.max_full_residual_eV)
-        herm_val = float(mp.final_hermiticity_err)
-        trs_val = float(mp.final_trs_err)
-        if (
-            mp.remainder_diagnostic.pole_intrusion_detected
-            or not math.isfinite(mp.remainder_diagnostic.remainder_bound_eV)
-            or not math.isfinite(res_val)
-            or res_val > float(residual_tol_eV)
-            or not math.isfinite(herm_val)
-            or herm_val > 1e-13
-            or not math.isfinite(trs_val)
-            or trs_val > 1e-12
-        ):
-            raise RuntimeError(
-                "Multi-pivot bordered Schur failed certification: "
-                f"pole_intrusion={mp.remainder_diagnostic.pole_intrusion_detected}, "
-                f"remainder_bound_eV={mp.remainder_diagnostic.remainder_bound_eV}, "
-                f"max_full_residual_eV={res_val:.3e} (tol={residual_tol_eV:.3e}), "
-                f"hermiticity_err={herm_val:.3e}, trs_err={trs_val:.3e}."
-            )
-        m_loc = mp.H_eff.shape[0]
-        eye_m = np.eye(m_loc, dtype=np.complex128)
-        return SchurDownfoldResult(
-            H_eff=mp.H_eff,
-            H_PP=mp.H_PP,
-            Sigma=mp.H_eff - mp.H_PP,
-            Z=eye_m,
-            Z_sqrt=eye_m,
-            V_eff=mp.V_eff,
-            E0=float(np.mean(mp.pivots_eV)),
-            raw_hermiticity_err=mp.raw_hermiticity_err,
-            raw_trs_err=mp.raw_trs_err,
-            final_hermiticity_err=mp.final_hermiticity_err,
-            final_trs_err=mp.final_trs_err,
-            min_Z_eig=1.0,
-            max_Z_eig=1.0,
-            solver_path=mp.solver_path,
-        )
-
     def downfold_monomer(
         self,
         dot_feat: Sequence[float] | np.ndarray,
         *,
         include_velocity: Optional[bool] = None,
-        multi_pivot: Optional[bool] = None,
     ) -> SchurDownfoldResult:
         """Exact 3D atomistic ``sp3s*+SOC`` monomer Schur downfolding for ``[delta_R, eps, delta_dip]``."""
         dp = np.asarray(dot_feat, dtype=np.float64).ravel()
         if dp.size != 3:
             raise ValueError(f"dot_feat must have length 3, got shape {dp.shape}.")
         want_vel = self.include_velocity if include_velocity is None else bool(include_velocity)
-        use_mp = self.use_multi_pivot_schur if multi_pivot is None else bool(multi_pivot)
         dR, eps, dip = float(dp[0]), float(dp[1]), float(dp[2])
 
         # Exact energy-origin gauge invariance: solve dipole-perturbed monomer at E0_mid,
         # then add exact uniform electrostatic potential shift +eps * I_m.
         v_dip = dip * (self._dx_p / (0.5 * self.L_dot)) * self._s_p
         H_m, V_m = self._build_H_and_V(self._mono_c_cat(dR), v_atom=v_dip, need_velocity=want_vel)
-        if use_mp:
-            gap_pivots_m = (
-                0.5 * (self.e_vbm_eV + self.E0_mid_eV),
-                0.5 * (self.E0_mid_eV + self.e_cbm_eV),
-            )
-            mp = multi_pivot_bordered_schur(
-                H_m,
-                self._P_mono,
-                pivots_eV=gap_pivots_m,
-                max_krylov_order=12,
-                target_residual_eV=1e-8,
-                velocity_ops=V_m,
-                trs_tol=1e-11,
-            )
-            res = self._multipivot_to_schur_result(mp)
-        else:
-            res = schur_downfold_cluster(H_m, self._P_mono, self.E0_mid_eV, velocity_ops=V_m, trs_tol=1e-11)
+        res = schur_downfold_cluster(H_m, self._P_mono, self.E0_mid_eV, velocity_ops=V_m, trs_tol=1e-11)
         if eps != 0.0:
             shift_eye = eps * np.eye(self.n_modes, dtype=np.complex128)
             res = SchurDownfoldResult(
@@ -2434,7 +2058,6 @@ class AtomisticWannierDimerContext:
         neck_feat: Sequence[float] | np.ndarray,
         *,
         include_velocity: Optional[bool] = None,
-        multi_pivot: Optional[bool] = None,
     ) -> SchurDownfoldResult:
         """Exact 3D atomistic ``sp3s*+SOC`` 2-dot necked-dimer Schur downfolding."""
         dp = np.asarray(dot_p_feat, dtype=np.float64).ravel()
@@ -2443,7 +2066,6 @@ class AtomisticWannierDimerContext:
         if dp.size != 3 or dq.size != 3:
             raise ValueError(f"dot features must have length 3, got {dp.shape}, {dq.shape}.")
         want_vel = self.include_velocity if include_velocity is None else bool(include_velocity)
-        use_mp = self.use_multi_pivot_schur if multi_pivot is None else bool(multi_pivot)
 
         dR_p, eps_p, dip_p = float(dp[0]), float(dp[1]), float(dp[2])
         dR_q, eps_q, dip_q = float(dq[0]), float(dq[1]), float(dq[2])
@@ -2460,9 +2082,10 @@ class AtomisticWannierDimerContext:
             + dip_p * (self._dx_p / (0.5 * self.L_dot)) * self._s_p
             + dip_q * (self._dx_q / (0.5 * self.L_dot)) * self._s_q
         )
-        # Harrison spacing/width modulation on interior neck (no ad-hoc angular cosine factor;
-        # bond-frame rotational covariance enters exclusively via Wigner-D^(l) kron D^(1/2)).
-        neck_scale = math.exp(0.15 * float(np.clip(w_n, -2.0, 2.0)))
+        # Harrison spacing/width modulation + geometric misorientation attenuation on interior neck
+        neck_scale = math.exp(0.15 * float(np.clip(w_n, -2.0, 2.0))) * math.cos(
+            0.25 * float(np.linalg.norm(theta))
+        )
         H_d, V_d = self._build_H_and_V(
             self._dimer_c_cat(dR_p, dR_q, w_n),
             v_atom=v_atom,
@@ -2471,23 +2094,7 @@ class AtomisticWannierDimerContext:
             need_velocity=want_vel,
         )
         P_d = self._make_dimer_projector(theta)
-        if use_mp:
-            gap_pivots_d = (
-                0.5 * (self.e_vbm_eV + self.E0_mid_eV),
-                0.5 * (self.E0_mid_eV + self.e_cbm_eV),
-            )
-            mp = multi_pivot_bordered_schur(
-                H_d,
-                P_d,
-                pivots_eV=gap_pivots_d,
-                max_krylov_order=12,
-                target_residual_eV=1e-8,
-                velocity_ops=V_d,
-                trs_tol=1e-11,
-            )
-            res = self._multipivot_to_schur_result(mp)
-        else:
-            res = schur_downfold_cluster(H_d, P_d, self.E0_mid_eV, velocity_ops=V_d, trs_tol=1e-11)
+        res = schur_downfold_cluster(H_d, P_d, self.E0_mid_eV, velocity_ops=V_d, trs_tol=1e-11)
         if eps_mean != 0.0:
             shift_eye = eps_mean * np.eye(2 * self.n_modes, dtype=np.complex128)
             res = SchurDownfoldResult(
@@ -2610,8 +2217,6 @@ def build_atomistic_wannier_dimer_dataset(
                 V_dimer=None if res_d.V_eff is None else np.stack(res_d.V_eff, axis=0),
                 V_mono_p=None if res_mp.V_eff is None else np.stack(res_mp.V_eff, axis=0),
                 V_mono_q=None if res_mq.V_eff is None else np.stack(res_mq.V_eff, axis=0),
-                patch_j_generators=ctx.patch_j_generators.copy(),
-                card_sha256=ctx.card_sha256,
             )
         )
 
@@ -2782,7 +2387,6 @@ def build_synthetic_quaternion_dimer_dataset(
     *,
     include_velocity: bool = True,
     seed: int = 0,
-    card_sha256: Optional[str] = None,
 ) -> List[DimerTrainingSample]:
     """Generate a physically structured ``SU(2) x T`` quaternion dimer dataset at arbitrary ``m`` (e.g. ``m=16``).
 
@@ -2829,9 +2433,10 @@ def build_synthetic_quaternion_dimer_dataset(
         Hp_m = H_base + dp[0] * H_dR + dp[1] * Im + dp[2] * H_dip
         Hq_m = H_base + dq[0] * H_dR + dq[1] * Im + dq[2] * H_dip
         th = nk[1:4]
-        u_rot = wigner_d_bond_frame_batched(th[None, :], n_modes=m)[0]
+        ang = float(np.linalg.norm(th))
+        u_rot = wigner_d_half_batched(th[None, :])[0]
 
-        T_can = T_base + nk[0] * T_w + 0.5 * (dp[0] + dq[0]) * T_dR
+        T_can = (T_base + nk[0] * T_w + 0.5 * (dp[0] + dq[0]) * T_dR) * np.cos(0.25 * ang)
         T_pq = _apply_right_wigner_d_half_batched(T_can[None, :, :], u_rot[None, :, :])[0]
         ex_p = (1.0 + nk[0]) * dH_w
         ex_q = (1.0 + nk[0]) * dH_w
@@ -2848,7 +2453,7 @@ def build_synthetic_quaternion_dimer_dataset(
             V_mq = np.stack([V_base[ax] * (1.0 + dq[0]) for ax in range(3)], axis=0)
             V_dim = np.zeros((3, 2 * m, 2 * m), dtype=np.complex128)
             for ax in range(3):
-                K_c = K_vel_base[ax] + nk[0] * K_vel_w[ax]
+                K_c = (K_vel_base[ax] + nk[0] * K_vel_w[ax]) * np.cos(0.25 * ang)
                 V_pq = 1j * _apply_right_wigner_d_half_batched(K_c[None, :, :], u_rot[None, :, :])[0]
                 V_dim[ax, :m, :m] = V_mp[ax]
                 V_dim[ax, m:, m:] = V_mq[ax]
@@ -2866,1276 +2471,9 @@ def build_synthetic_quaternion_dimer_dataset(
                 V_dimer=V_dim,
                 V_mono_p=V_mp,
                 V_mono_q=V_mq,
-                card_sha256=None if card_sha256 is None else str(card_sha256).lower(),
             )
         )
     return samples
-
-
-# ---------------------------------------------------------------------------
-# T0-G1 Conformal Speculative Operator Decoding & T0-G3 Verifiable-Oracle AL
-# ---------------------------------------------------------------------------
-
-LEARNED_STAGE_PRUNED: str = "PRUNED_FAILED_BREAKEVEN"
-LEARNED_STAGE_ACTIVE: str = "ACTIVE_PASSED_BREAKEVEN"
-
-
-@dataclass(frozen=True)
-class ConformalSpeculativeGateConfig:
-    """Configuration for T0-G1 Conformal Speculative Operator Decoding."""
-
-    alpha: float = 0.05
-    conformal_error_tol_eV: float = 1.2e-2
-    z_score_cap: float = 3.5
-    mahalanobis_cap: float = 7.0
-    committee_disagreement_cap_eV: float = 2.5e-2
-    mahalanobis_weight: float = 0.15
-    score_floor_eV: float = 1e-6
-    require_card_sha256_match: bool = True
-
-
-@dataclass(frozen=True)
-class ConformalGateStats:
-    """Detailed routing telemetry from T0-G1 Conformal Speculative Operator Decoding."""
-
-    query_card_sha256: Optional[str]
-    trained_card_sha256: Optional[str]
-    foreign_card_detected: bool
-    n_dots: int
-    n_edges: int
-    n_core_speculative_accepted: int
-    n_core_oracle_fallback: int
-    n_edge_speculative_accepted: int
-    n_edge_oracle_fallback: int
-    n_foreign_card_edge_fallback: int
-    n_ood_feature_edge_fallback: int
-    n_committee_edge_fallback: int
-    n_conformal_bound_edge_fallback: int
-    core_fallback_rate: float
-    edge_fallback_rate: float
-    foreign_card_fallback_rate: float
-    conformal_quantile_q: float
-    calibrated_mahalanobis_threshold: float
-    calibrated_z_threshold: float
-    calibrated_committee_threshold_eV: float
-    n_velocity_capability_edge_fallback: int = 0
-
-    def to_dict(self) -> Dict[str, Any]:
-        return {
-            "query_card_sha256": self.query_card_sha256,
-            "trained_card_sha256": self.trained_card_sha256,
-            "foreign_card_detected": self.foreign_card_detected,
-            "n_dots": self.n_dots,
-            "n_edges": self.n_edges,
-            "n_core_speculative_accepted": self.n_core_speculative_accepted,
-            "n_core_oracle_fallback": self.n_core_oracle_fallback,
-            "n_edge_speculative_accepted": self.n_edge_speculative_accepted,
-            "n_edge_oracle_fallback": self.n_edge_oracle_fallback,
-            "n_foreign_card_edge_fallback": self.n_foreign_card_edge_fallback,
-            "n_ood_feature_edge_fallback": self.n_ood_feature_edge_fallback,
-            "n_committee_edge_fallback": self.n_committee_edge_fallback,
-            "n_conformal_bound_edge_fallback": self.n_conformal_bound_edge_fallback,
-            "n_velocity_capability_edge_fallback": self.n_velocity_capability_edge_fallback,
-            "core_fallback_rate": self.core_fallback_rate,
-            "edge_fallback_rate": self.edge_fallback_rate,
-            "foreign_card_fallback_rate": self.foreign_card_fallback_rate,
-            "conformal_quantile_q": (
-                None if not math.isfinite(self.conformal_quantile_q) else self.conformal_quantile_q
-            ),
-            "calibrated_mahalanobis_threshold": self.calibrated_mahalanobis_threshold,
-            "calibrated_z_threshold": self.calibrated_z_threshold,
-            "calibrated_committee_threshold_eV": self.calibrated_committee_threshold_eV,
-        }
-
-
-def _validate_grid_and_edges_strict(
-    n_qd: int,
-    grid_shape: Optional[Tuple[int, ...]],
-    edges: Optional[Tuple[np.ndarray, np.ndarray, Optional[np.ndarray]]],
-    periodic: Union[bool, Sequence[bool]],
-) -> Tuple[Tuple[int, ...], np.ndarray, np.ndarray, np.ndarray]:
-    """Validate integral grid dimensions (via math.prod) and un-narrowed integral edge indices."""
-    if n_qd <= 0:
-        raise ValueError(f"N_QD must be >= 1, got {n_qd}.")
-    if grid_shape is None:
-        shape = (int(n_qd),)
-    else:
-        raw_dims = list(grid_shape)
-        if len(raw_dims) == 0:
-            raise ValueError("grid_shape cannot be empty.")
-        clean_dims: List[int] = []
-        for d_val in raw_dims:
-            if isinstance(d_val, bool) or not isinstance(d_val, (int, np.integer)):
-                raise ValueError(f"grid_shape dimensions must be integers, got {d_val!r}.")
-            iv = int(d_val)
-            if iv <= 0:
-                raise ValueError(f"grid_shape dimensions must be positive, got {grid_shape}.")
-            clean_dims.append(iv)
-        shape = tuple(clean_dims)
-        if math.prod(shape) != int(n_qd):
-            raise ValueError(f"grid_shape={shape} product {math.prod(shape)} != N_QD={n_qd}.")
-
-    if edges is not None:
-        if len(edges) not in (2, 3):
-            raise ValueError(f"edges must be a 2-tuple or 3-tuple, got length {len(edges)}.")
-        raw_src = np.asarray(edges[0])
-        raw_dst = np.asarray(edges[1])
-        if (
-            np.issubdtype(raw_src.dtype, np.bool_)
-            or not np.issubdtype(raw_src.dtype, np.integer)
-            or np.issubdtype(raw_dst.dtype, np.bool_)
-            or not np.issubdtype(raw_dst.dtype, np.integer)
-        ):
-            raise ValueError(
-                f"Edge index arrays must have integer dtype, got {raw_src.dtype} and {raw_dst.dtype}."
-            )
-        src_flat = raw_src.ravel()
-        dst_flat = raw_dst.ravel()
-        if src_flat.size != dst_flat.size:
-            raise ValueError(f"edge_src size {src_flat.size} != edge_dst size {dst_flat.size}.")
-        for idx_val in src_flat.tolist() + dst_flat.tolist():
-            iv = int(idx_val)
-            if iv < 0 or iv >= n_qd:
-                raise ValueError(f"Edge index {iv} out of bounds for N_QD={n_qd}.")
-        edge_src = src_flat.astype(np.int32, copy=False)
-        edge_dst = dst_flat.astype(np.int32, copy=False)
-        if len(edges) < 3 or edges[2] is None:
-            edge_axes = np.zeros(edge_src.size, dtype=np.int8)
-        else:
-            raw_ax = np.asarray(edges[2])
-            if np.issubdtype(raw_ax.dtype, np.bool_) or not np.issubdtype(raw_ax.dtype, np.integer):
-                raise ValueError(f"edge_axes must have integer dtype, got {raw_ax.dtype}.")
-            ax_flat = raw_ax.ravel()
-            if ax_flat.size != edge_src.size:
-                raise ValueError(f"edge_axes size {ax_flat.size} != n_edges {edge_src.size}.")
-            for av in ax_flat.tolist():
-                iav = int(av)
-                if iav < 0 or iav > 2:
-                    raise ValueError(f"edge_axes entry {iav} out of bounds [0, 2].")
-            edge_axes = ax_flat.astype(np.int8, copy=False)
-    else:
-        edge_src, edge_dst, edge_axes = WannierPatchSuperlattice.build_grid_edges(shape, periodic=periodic)
-    return shape, edge_src, edge_dst, edge_axes
-
-
-@dataclass
-class ConformalAssemblyResult:
-    """Superlattice assembly result produced by ``ConformalSpeculativeDecoder`` (T0-G1)."""
-
-    assembly: SuperlatticeAssemblyResult
-    gate_stats: ConformalGateStats
-    gate_eval_time_s: float
-    speculative_lora_time_s: float
-    oracle_fallback_time_s: float
-    csr_assembly_time_s: float
-    total_wall_time_s: float
-
-
-class ConformalSpeculativeDecoder:
-    """T0-G1 Conformal Speculative Operator Decoder with Verifiable Oracle Fallback.
-
-    Combines four mandatory safety gates before accepting any speculative LoRA block:
-    1. Exact ``card_sha256`` provenance match (``100%`` immediate Oracle fallback on
-       any unseen/foreign material card or alloy — zero silent extrapolation).
-    2. Standardized feature ``z``-score + regularized Mahalanobis OOD distance check.
-    3. Two-head quaternion-LoRA committee Frobenius disagreement check.
-    4. Split-conformal finite-sample upper-bound threshold calibrated on held-out
-       Oracle-labeled calibration dimers.
-    """
-
-    def __init__(
-        self,
-        surrogate: EquivariantLoRADimerSurrogate,
-        config: Optional[ConformalSpeculativeGateConfig] = None,
-    ) -> None:
-        self.surrogate = surrogate
-        self.config = ConformalSpeculativeGateConfig() if config is None else config
-        if not (0.0 < float(self.config.alpha) < 1.0):
-            raise ValueError(f"Conformal alpha must lie in (0, 1), got {self.config.alpha}.")
-        self._calibrated: bool = False
-        self.conformal_q_: float = 1.0
-        self.scale_sigma_eV_: float = 1e-3
-        self.z_threshold_: float = float(self.config.z_score_cap)
-        self.mahalanobis_threshold_: float = float(self.config.mahalanobis_cap)
-        self.committee_threshold_eV_: float = float(self.config.committee_disagreement_cap_eV)
-        self.core_mahalanobis_threshold_: float = 4.5
-        self.calibration_diagnostics_: Dict[str, Any] = {}
-
-    def _heuristic_dimer_scale(
-        self,
-        dp: np.ndarray,
-        dq: np.ndarray,
-        nk: np.ndarray,
-    ) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
-        u_comm = self.surrogate.dimer_committee_disagreement(dp, dq, nk)
-        d_mah = self.surrogate.dimer_mahalanobis_scores(dp, dq, nk)
-        s_proxy = np.maximum(
-            float(self.config.score_floor_eV),
-            u_comm + float(self.config.mahalanobis_weight) * self.scale_sigma_eV_ * d_mah,
-        )
-        return s_proxy, u_comm, d_mah
-
-    def calibrate(
-        self,
-        calibration_samples: Sequence[DimerTrainingSample],
-    ) -> "ConformalSpeculativeDecoder":
-        """Calibrate split-conformal quantile and OOD thresholds on held-out dimers."""
-        self.surrogate._check_fitted()
-        n_cal = len(calibration_samples)
-        if n_cal < 2:
-            raise ValueError(f"Need at least 2 held-out calibration samples, got {n_cal}.")
-
-        if self.config.require_card_sha256_match and self.surrogate.trained_card_sha256_ is not None:
-            for idx, s in enumerate(calibration_samples):
-                if s.card_sha256 is not None and str(s.card_sha256).lower() != self.surrogate.trained_card_sha256_:
-                    raise ValueError(
-                        f"Calibration sample {idx} has foreign card_sha256={s.card_sha256} "
-                        f"!= trained_card_sha256={self.surrogate.trained_card_sha256_}."
-                    )
-
-        dp = np.asarray([s.dot_p_feat for s in calibration_samples], dtype=np.float64)
-        dq = np.asarray([s.dot_q_feat for s in calibration_samples], dtype=np.float64)
-        nk = _normalize_neck_feat_array(np.asarray([s.neck_feat for s in calibration_samples], dtype=np.float64))
-        H_true = np.asarray([s.H_dimer for s in calibration_samples], dtype=np.complex128)
-
-        # Normalization scale sigma(x) must depend ONLY on the fitted training surrogate
-        # (never on calibration labels) so nonconformity scores {s_1, ..., s_n, s_{n+1}}
-        # remain strictly exchangeable under split-conformal inference.
-        fd = getattr(self.surrogate, "fit_diagnostics_", {}) or {}
-        train_sigma = (
-            float(fd.get("core_train_mae_eV", 0.0))
-            + float(fd.get("neck_left_train_mae_eV", 0.0))
-            + float(fd.get("neck_right_train_mae_eV", 0.0))
-            + 2.0 * float(fd.get("coupling_train_mae_eV", 0.0))
-        )
-        self.scale_sigma_eV_ = max(train_sigma, float(self.config.score_floor_eV))
-
-        H_pred = self.surrogate.predict_full_dimer_hamiltonian(dp, dq, nk, head=1)
-        err_fro = np.sqrt(np.sum(np.abs(H_pred - H_true) ** 2, axis=(1, 2)))
-
-        s_proxy, u_comm, d_mah = self._heuristic_dimer_scale(dp, dq, nk)
-        scores = err_fro / s_proxy
-
-        # Exact finite-sample split-conformal order statistic: k = ceil((n + 1) * (1 - alpha)).
-        # If k > n (i.e. n < ceil((1 - alpha) / alpha)), finite-sample 1 - alpha coverage
-        # cannot be certified by any finite order statistic -> threshold is +inf (abstain to Oracle).
-        alpha_f = float(self.config.alpha)
-        k_req = int(math.ceil((n_cal + 1) * (1.0 - alpha_f)))
-        if k_req > n_cal:
-            q_level = 1.0
-            self.conformal_q_ = math.inf
-            abstain_insufficient_n = True
-        else:
-            q_level = max(0.0, float(k_req) / float(n_cal))
-            scores_sorted = np.sort(scores)
-            self.conformal_q_ = float(scores_sorted[max(0, k_req - 1)])
-            abstain_insufficient_n = False
-
-        core_z = np.maximum(self.surrogate.core_anomaly_scores(dp), self.surrogate.core_anomaly_scores(dq))
-        edge_z = np.maximum(self.surrogate.neck_anomaly_scores(nk), core_z)
-        core_mah = np.maximum(
-            self.surrogate.core_mahalanobis_scores(dp),
-            self.surrogate.core_mahalanobis_scores(dq),
-        )
-
-        q_env = min(1.0, float(min(k_req, n_cal)) / float(n_cal))
-        self.z_threshold_ = min(
-            float(self.config.z_score_cap),
-            max(1.75, 1.20 * float(np.quantile(edge_z, q_env, method="higher"))),
-        )
-        self.mahalanobis_threshold_ = min(
-            float(self.config.mahalanobis_cap),
-            max(2.75, 1.25 * float(np.quantile(d_mah, q_env, method="higher"))),
-        )
-        self.core_mahalanobis_threshold_ = min(
-            float(self.config.mahalanobis_cap),
-            max(2.50, 1.25 * float(np.quantile(core_mah, q_env, method="higher"))),
-        )
-        self.committee_threshold_eV_ = min(
-            float(self.config.committee_disagreement_cap_eV),
-            max(2.5e-4, 1.35 * float(np.quantile(u_comm, q_env, method="higher"))),
-        )
-
-        self._calibrated = True
-        self.calibration_diagnostics_ = {
-            "n_calibration": n_cal,
-            "alpha": alpha_f,
-            "required_order_statistic_k": k_req,
-            "abstain_insufficient_calibration_n": abstain_insufficient_n,
-            "q_level": q_level,
-            "conformal_q": (None if not math.isfinite(self.conformal_q_) else self.conformal_q_),
-            "train_scale_sigma_eV": self.scale_sigma_eV_,
-            "cal_median_err_fro_eV": float(np.median(err_fro)),
-            "cal_max_err_fro_eV": float(np.max(err_fro)),
-            "z_threshold": self.z_threshold_,
-            "mahalanobis_threshold": self.mahalanobis_threshold_,
-            "committee_threshold_eV": self.committee_threshold_eV_,
-        }
-        return self
-
-    def evaluate_dimer_bounds(
-        self,
-        dot_p_features: np.ndarray,
-        dot_q_features: np.ndarray,
-        neck_features: np.ndarray,
-    ) -> Dict[str, np.ndarray]:
-        """Compute conformal upper bounds and gate scores on a batch of dimers."""
-        if not self._calibrated:
-            raise RuntimeError("ConformalSpeculativeDecoder must be calibrated before decoding.")
-        dp = np.asarray(dot_p_features, dtype=np.float64)
-        dq = np.asarray(dot_q_features, dtype=np.float64)
-        if dp.ndim == 1:
-            dp = dp[None, :]
-        if dq.ndim == 1:
-            dq = dq[None, :]
-        nk = _normalize_neck_feat_array(neck_features)
-        if not (np.all(np.isfinite(dp)) and np.all(np.isfinite(dq)) and np.all(np.isfinite(nk))):
-            raise ValueError("Dimer query features must be finite (NaN/Inf rejected).")
-        s_proxy, u_comm, d_mah = self._heuristic_dimer_scale(dp, dq, nk)
-        u_conf = self.conformal_q_ * s_proxy
-        edge_z = np.maximum(
-            self.surrogate.neck_anomaly_scores(nk),
-            np.maximum(self.surrogate.core_anomaly_scores(dp), self.surrogate.core_anomaly_scores(dq)),
-        )
-        return {
-            "conformal_upper_bound_eV": u_conf,
-            "committee_disagreement_eV": u_comm,
-            "mahalanobis_distance": d_mah,
-            "max_z_score": edge_z,
-        }
-
-    def assemble_superlattice_conformal(
-        self,
-        dot_features: np.ndarray,
-        *,
-        query_card_sha256: Optional[str],
-        exact_core_evaluator: Optional[Callable[[np.ndarray], Tuple[np.ndarray, Optional[np.ndarray]]]] = None,
-        exact_dimer_evaluator: Optional[
-            Callable[
-                [np.ndarray, np.ndarray, np.ndarray],
-                Tuple[np.ndarray, np.ndarray, np.ndarray, Optional[np.ndarray], Optional[np.ndarray], Optional[np.ndarray]],
-            ]
-        ] = None,
-        grid_shape: Optional[Tuple[int, ...]] = None,
-        neck_features: Optional[np.ndarray] = None,
-        edges: Optional[Tuple[np.ndarray, np.ndarray, Optional[np.ndarray]]] = None,
-        periodic: Union[bool, Sequence[bool]] = False,
-        compute_velocity: bool = True,
-        oracle_has_velocity: bool = False,
-        use_cache: Optional[bool] = None,
-    ) -> ConformalAssemblyResult:
-        """Assemble a superlattice Hamiltonian under T0-G1 Conformal Speculative Decoding."""
-        if not self._calibrated:
-            raise RuntimeError("ConformalSpeculativeDecoder must be calibrated before assembly.")
-        t_start = time.perf_counter()
-        df = np.asarray(dot_features, dtype=np.float64)
-        if df.ndim != 2 or not np.all(np.isfinite(df)):
-            raise ValueError("Query dot_features must be a finite 2D array (NaN/Inf rejected).")
-        n_qd = int(df.shape[0])
-        m = self.surrogate.n_modes
-
-        shape, edge_src, edge_dst, edge_axes = _validate_grid_and_edges_strict(
-            n_qd, grid_shape, edges, periodic
-        )
-        _ = edge_axes
-
-        n_edges = int(edge_src.size)
-        core_f, neck_f = self.surrogate._unpack_dot_and_neck_inputs(df, edge_src, edge_dst, neck_features)
-        if not (np.all(np.isfinite(core_f)) and np.all(np.isfinite(neck_f))):
-            raise ValueError("Query dot_features and neck_features must be finite (NaN/Inf rejected).")
-        surr_vel = bool(self.surrogate.has_velocity)
-        want_vel = bool(compute_velocity and (surr_vel or bool(oracle_has_velocity)))
-        vel_forces_oracle = bool(want_vel and not surr_vel)
-        use_c = self.surrogate.use_kv_cache if use_cache is None else bool(use_cache)
-
-        # ------------------------------------------------------------------
-        # T0-G1 Gate Evaluation (card_sha256 + Mahalanobis/z + committee + conformal)
-        # ------------------------------------------------------------------
-        t_g0 = time.perf_counter()
-        trained_sha = self.surrogate.trained_card_sha256_
-        q_sha = None if query_card_sha256 is None else str(query_card_sha256).lower()
-
-        if self.config.require_card_sha256_match:
-            foreign_card = (q_sha is None) or (trained_sha is None) or (q_sha != trained_sha)
-        else:
-            foreign_card = (q_sha is not None) and (trained_sha is not None) and (q_sha != trained_sha)
-
-        if foreign_card:
-            core_fallback_mask = np.ones(n_qd, dtype=bool)
-            edge_foreign_mask = np.ones(n_edges, dtype=bool)
-            edge_ood_mask = np.zeros(n_edges, dtype=bool)
-            edge_comm_mask = np.zeros(n_edges, dtype=bool)
-            edge_conf_mask = np.zeros(n_edges, dtype=bool)
-            edge_vel_mask = np.zeros(n_edges, dtype=bool)
-            edge_fallback_mask = np.ones(n_edges, dtype=bool)
-        elif not math.isfinite(self.conformal_q_):
-            # Insufficient calibration sample count to certify 1 - alpha coverage:
-            # abstain 100% across BOTH monomers (cores) and dimers (edges) to exact Oracle fallback.
-            core_fallback_mask = np.ones(n_qd, dtype=bool)
-            edge_foreign_mask = np.zeros(n_edges, dtype=bool)
-            edge_ood_mask = np.zeros(n_edges, dtype=bool)
-            edge_comm_mask = np.zeros(n_edges, dtype=bool)
-            edge_conf_mask = np.ones(n_edges, dtype=bool)
-            edge_vel_mask = np.zeros(n_edges, dtype=bool)
-            edge_fallback_mask = np.ones(n_edges, dtype=bool)
-        else:
-            core_z = self.surrogate.core_anomaly_scores(core_f)
-            core_mah = self.surrogate.core_mahalanobis_scores(core_f)
-            core_comm = self.surrogate.monomer_committee_disagreement(core_f)
-            core_fallback_mask = (
-                (core_z > self.z_threshold_)
-                | (core_mah > self.core_mahalanobis_threshold_)
-                | (core_comm > self.committee_threshold_eV_)
-            )
-
-            edge_foreign_mask = np.zeros(n_edges, dtype=bool)
-            if n_edges > 0:
-                dp_all = core_f[edge_src]
-                dq_all = core_f[edge_dst]
-                bounds_d = self.evaluate_dimer_bounds(dp_all, dq_all, neck_f)
-                edge_ood_mask = (
-                    (bounds_d["max_z_score"] > self.z_threshold_)
-                    | (bounds_d["mahalanobis_distance"] > self.mahalanobis_threshold_)
-                    | core_fallback_mask[edge_src]
-                    | core_fallback_mask[edge_dst]
-                )
-                edge_comm_mask = bounds_d["committee_disagreement_eV"] > self.committee_threshold_eV_
-                edge_conf_mask = bounds_d["conformal_upper_bound_eV"] > float(self.config.conformal_error_tol_eV)
-                edge_vel_mask = (
-                    np.ones(n_edges, dtype=bool) if vel_forces_oracle else np.zeros(n_edges, dtype=bool)
-                )
-                edge_fallback_mask = edge_ood_mask | edge_comm_mask | edge_conf_mask | edge_vel_mask
-            else:
-                edge_ood_mask = np.zeros(0, dtype=bool)
-                edge_comm_mask = np.zeros(0, dtype=bool)
-                edge_conf_mask = np.zeros(0, dtype=bool)
-                edge_vel_mask = np.zeros(0, dtype=bool)
-                edge_fallback_mask = np.zeros(0, dtype=bool)
-            if vel_forces_oracle:
-                core_fallback_mask = np.ones(n_qd, dtype=bool)
-
-        t_gate = time.perf_counter() - t_g0
-
-        if np.any(core_fallback_mask) and exact_core_evaluator is None:
-            raise RuntimeError(
-                "T0-G1 Conformal Gate rejected speculative monomer core(s), "
-                "but exact_core_evaluator was not provided (silent extrapolation forbidden)."
-            )
-        if np.any(edge_fallback_mask) and exact_dimer_evaluator is None:
-            raise RuntimeError(
-                "T0-G1 Conformal Gate rejected speculative dimer coupling(s), "
-                "but exact_dimer_evaluator was not provided (silent extrapolation forbidden)."
-            )
-
-        # ------------------------------------------------------------------
-        # Execute Speculative LoRA vs Exact 3D Schur Oracle Fallback
-        # ------------------------------------------------------------------
-        onsite = np.empty((n_qd, m, m), dtype=np.complex128)
-        v_ons = np.zeros((3, n_qd, m, m), dtype=np.complex128) if want_vel else None
-
-        acc_core_idx = np.flatnonzero(~core_fallback_mask)
-        fb_core_idx = np.flatnonzero(core_fallback_mask)
-
-        t_spec = 0.0
-        t_oracle = 0.0
-        n_cache_hits = 0
-        n_cache_misses = 0
-
-        if acc_core_idx.size > 0:
-            ts0 = time.perf_counter()
-            if use_c:
-                H_sm, V_sm, n_cache_hits, n_cache_misses = self.surrogate.core_bank.lookup_batch(
-                    core_f[acc_core_idx], self.surrogate._eval_core_lora_batch, need_velocity=want_vel
-                )
-            else:
-                H_sm, V_sm = self.surrogate._eval_core_lora_batch(core_f[acc_core_idx])
-                n_cache_misses = int(acc_core_idx.size)
-            onsite[acc_core_idx] = H_sm
-            if want_vel and V_sm is not None and v_ons is not None:
-                v_ons[:, acc_core_idx] = V_sm
-            t_spec += time.perf_counter() - ts0
-
-        if fb_core_idx.size > 0:
-            assert exact_core_evaluator is not None
-            to0 = time.perf_counter()
-            H_ex, V_ex = exact_core_evaluator(core_f[fb_core_idx])
-            onsite[fb_core_idx] = project_quaternion_hermitian(H_ex)
-            if want_vel:
-                if V_ex is None:
-                    raise RuntimeError(
-                        "compute_velocity=True requested during T0-G1 monomer Oracle fallback, "
-                        "but exact_core_evaluator returned None velocity blocks."
-                    )
-                if v_ons is not None:
-                    v_ons[:, fb_core_idx] = V_ex
-            t_oracle += time.perf_counter() - to0
-
-        # Always assemble all 3 Cartesian velocity axes (0, 1, 2) so 3D tilted necks and
-        # 3D Oracle fallbacks preserve transverse velocity components identically.
-        couplings = np.zeros((n_edges, m, m), dtype=np.complex128)
-        v_cpl: Optional[np.ndarray] = (
-            np.zeros((3, n_edges, m, m), dtype=np.complex128) if want_vel else None
-        )
-
-        acc_edge_idx = np.flatnonzero(~edge_fallback_mask)
-        fb_edge_idx = np.flatnonzero(edge_fallback_mask)
-
-        if n_edges > 0:
-            dH_l = np.zeros((n_edges, m, m), dtype=np.complex128)
-            dH_r = np.zeros((n_edges, m, m), dtype=np.complex128)
-            vel_axes_eval = (0, 1, 2)
-            dV_l = np.zeros((3, n_edges, m, m), dtype=np.complex128) if want_vel else None
-            dV_r = np.zeros((3, n_edges, m, m), dtype=np.complex128) if want_vel else None
-
-            if acc_edge_idx.size > 0:
-                ts1 = time.perf_counter()
-                dp_e = core_f[edge_src[acc_edge_idx]]
-                dq_e = core_f[edge_dst[acc_edge_idx]]
-                nk_e = neck_f[acc_edge_idx]
-                if want_vel:
-                    res_v = self.surrogate.predict_dimer(
-                        dp_e, dq_e, nk_e, return_velocity=True, velocity_axes=vel_axes_eval
-                    )
-                    assert len(res_v) == 6
-                    dl, dr, t_e, dvl, dvr, v_e = res_v
-                    dH_l[acc_edge_idx] = dl
-                    dH_r[acc_edge_idx] = dr
-                    couplings[acc_edge_idx] = t_e
-                    assert v_cpl is not None and dV_l is not None and dV_r is not None
-                    dV_l[:, acc_edge_idx] = dvl
-                    dV_r[:, acc_edge_idx] = dvr
-                    v_cpl[:, acc_edge_idx] = v_e
-                else:
-                    res_h = self.surrogate.predict_dimer(dp_e, dq_e, nk_e, return_velocity=False)
-                    assert len(res_h) == 3
-                    dl, dr, t_e = res_h
-                    dH_l[acc_edge_idx] = dl
-                    dH_r[acc_edge_idx] = dr
-                    couplings[acc_edge_idx] = t_e
-                t_spec += time.perf_counter() - ts1
-
-            if fb_edge_idx.size > 0:
-                assert exact_dimer_evaluator is not None
-                to1 = time.perf_counter()
-                dl_x, dr_x, t_x, dvl_x, dvr_x, v_x = exact_dimer_evaluator(
-                    core_f[edge_src[fb_edge_idx]], core_f[edge_dst[fb_edge_idx]], neck_f[fb_edge_idx]
-                )
-                dH_l[fb_edge_idx] = project_quaternion_hermitian(dl_x)
-                dH_r[fb_edge_idx] = project_quaternion_hermitian(dr_x)
-                couplings[fb_edge_idx] = project_quaternion(t_x)
-                if want_vel and v_cpl is not None:
-                    if dvl_x is None or dvr_x is None or v_x is None:
-                        raise RuntimeError(
-                            "compute_velocity=True requested during T0-G1 dimer Oracle fallback, "
-                            "but exact_dimer_evaluator returned None velocity blocks."
-                        )
-                    if dV_l is not None:
-                        dV_l[:, fb_edge_idx] = dvl_x
-                    if dV_r is not None:
-                        dV_r[:, fb_edge_idx] = dvr_x
-                    v_cpl[:, fb_edge_idx] = v_x
-                t_oracle += time.perf_counter() - to1
-
-            t_sc0 = time.perf_counter()
-            _scatter_add_edge_blocks(onsite, edge_src, dH_l)
-            _scatter_add_edge_blocks(onsite, edge_dst, dH_r)
-            if want_vel and v_ons is not None and dV_l is not None and dV_r is not None:
-                for ax in range(3):
-                    _scatter_add_edge_blocks(v_ons[ax], edge_src, dV_l[ax])
-                    _scatter_add_edge_blocks(v_ons[ax], edge_dst, dV_r[ax])
-            t_spec += time.perf_counter() - t_sc0
-
-        t_csr0 = time.perf_counter()
-        sl = WannierPatchSuperlattice(
-            n_qd=n_qd,
-            n_modes=m,
-            onsite_blocks=onsite,
-            edge_src=edge_src,
-            edge_dst=edge_dst,
-            coupling_blocks=couplings,
-            grid_shape=shape,
-            velocity_onsite=v_ons,
-            velocity_couplings=v_cpl,
-            velocity_edge_axes=None,
-        )
-        H_csr = sl.to_csr()
-        V_csr = sl.velocity_csr() if want_vel else None
-        t_csr = time.perf_counter() - t_csr0
-        t_tot = time.perf_counter() - t_start
-
-        tot_q = n_cache_hits + n_cache_misses
-        hit_rate = float(n_cache_hits) / float(tot_q) if tot_q > 0 else 0.0
-        moe_stats = MoERoutingStats(
-            n_dots=n_qd,
-            n_edges=n_edges,
-            n_core_cache_hits=n_cache_hits,
-            n_core_cache_misses=n_cache_misses,
-            n_core_exact_routed=int(fb_core_idx.size),
-            n_edge_lora_routed=int(acc_edge_idx.size),
-            n_edge_exact_routed=int(fb_edge_idx.size),
-            cache_hit_rate=hit_rate,
-            bank_size=self.surrogate.core_bank.bank_size,
-        )
-        assembly = SuperlatticeAssemblyResult(
-            H_csr=H_csr,
-            velocity_csr=V_csr,
-            assembly_time_s=t_tot,
-            lora_inference_time_s=t_spec + t_oracle + t_gate,
-            bsr_to_csr_time_s=t_csr,
-            routing_stats=moe_stats,
-            grid_shape=shape,
-            n_qd=n_qd,
-            n_modes=m,
-            n_edges=n_edges,
-            superlattice=sl,
-        )
-
-        core_fb_rate = float(fb_core_idx.size) / float(max(1, n_qd))
-        edge_fb_rate = float(fb_edge_idx.size) / float(max(1, n_edges)) if n_edges > 0 else core_fb_rate
-        foreign_fb_rate = 1.0 if foreign_card else 0.0
-
-        gate_stats = ConformalGateStats(
-            query_card_sha256=q_sha,
-            trained_card_sha256=trained_sha,
-            foreign_card_detected=bool(foreign_card),
-            n_dots=n_qd,
-            n_edges=n_edges,
-            n_core_speculative_accepted=int(acc_core_idx.size),
-            n_core_oracle_fallback=int(fb_core_idx.size),
-            n_edge_speculative_accepted=int(acc_edge_idx.size),
-            n_edge_oracle_fallback=int(fb_edge_idx.size),
-            n_foreign_card_edge_fallback=int(np.sum(edge_foreign_mask)),
-            n_ood_feature_edge_fallback=int(np.sum(edge_ood_mask)),
-            n_committee_edge_fallback=int(np.sum(edge_comm_mask)),
-            n_conformal_bound_edge_fallback=int(np.sum(edge_conf_mask)),
-            n_velocity_capability_edge_fallback=int(np.sum(edge_vel_mask)),
-            core_fallback_rate=core_fb_rate,
-            edge_fallback_rate=edge_fb_rate,
-            foreign_card_fallback_rate=foreign_fb_rate,
-            conformal_quantile_q=self.conformal_q_,
-            calibrated_mahalanobis_threshold=self.mahalanobis_threshold_,
-            calibrated_z_threshold=self.z_threshold_,
-            calibrated_committee_threshold_eV=self.committee_threshold_eV_,
-        )
-
-        return ConformalAssemblyResult(
-            assembly=assembly,
-            gate_stats=gate_stats,
-            gate_eval_time_s=t_gate,
-            speculative_lora_time_s=t_spec,
-            oracle_fallback_time_s=t_oracle,
-            csr_assembly_time_s=t_csr,
-            total_wall_time_s=t_tot,
-        )
-
-
-@dataclass(frozen=True)
-class ActiveLearningStepRecord:
-    """Single acquisition step record for T0-G3 Verifiable-Oracle Active Learning."""
-
-    round_index: int
-    n_train: int
-    val_mae_fro_eV: float
-    val_max_fro_eV: float
-    val_max_ordered_eig_err_eV: float
-    selected_pool_indices: Tuple[int, ...]
-    max_acquisition_score: float
-    oracle_label_wall_s: float
-    fit_wall_s: float
-
-    def to_dict(self) -> Dict[str, Any]:
-        return {
-            "round_index": self.round_index,
-            "n_train": self.n_train,
-            "val_mae_fro_eV": self.val_mae_fro_eV,
-            "val_max_fro_eV": self.val_max_fro_eV,
-            "val_max_ordered_eig_err_eV": self.val_max_ordered_eig_err_eV,
-            "selected_pool_indices": list(self.selected_pool_indices),
-            "max_acquisition_score": self.max_acquisition_score,
-            "oracle_label_wall_s": self.oracle_label_wall_s,
-            "fit_wall_s": self.fit_wall_s,
-        }
-
-
-@dataclass
-class ActiveLearningResult:
-    """Complete output and timing ledger from ``VerifiableOracleActiveLearner.run`` (T0-G3)."""
-
-    surrogate: EquivariantLoRADimerSurrogate
-    decoder: Optional[ConformalSpeculativeDecoder]
-    labeled_samples: List[DimerTrainingSample]
-    learning_curve: Tuple[ActiveLearningStepRecord, ...]
-    oracle_queries_total: int
-    oracle_label_time_s: float
-    training_time_s: float
-    calibration_time_s: float
-    total_cold_investment_s: float
-    error_reduction_ratio: float
-
-
-class VerifiableOracleActiveLearner:
-    """T0-G3 Verifiable-Oracle Active Learning query loop for dimer operator surrogates.
-
-    Queries an exact local 3D Schur Oracle on highest-uncertainty / highest-leverage
-    unlabeled dimers, verifies Hermiticity (``< 1e-13 eV``) and Kramers TRS
-    (``< 1e-12 eV``) on every Oracle label before admission, and records the
-    validation error reduction curve versus training set size ``N``.
-    """
-
-    def __init__(
-        self,
-        *,
-        n_modes: int = 4,
-        n_initial: int = 6,
-        n_rounds: int = 4,
-        batch_size: int = 4,
-        mahalanobis_leverage_weight: float = 0.20,
-        diversity_weight: float = 0.25,
-        hermiticity_tol_eV: float = 1e-13,
-        trs_tol_eV: float = 1e-12,
-        surrogate_kwargs: Optional[Dict[str, Any]] = None,
-    ) -> None:
-        if int(n_initial) < 4:
-            raise ValueError(f"n_initial must be >= 4 for LoRA fitting, got {n_initial}.")
-        if int(n_rounds) < 0 or int(batch_size) < 1:
-            raise ValueError("n_rounds must be >= 0 and batch_size must be >= 1.")
-        self.n_modes = int(n_modes)
-        self.n_initial = int(n_initial)
-        self.n_rounds = int(n_rounds)
-        self.batch_size = int(batch_size)
-        self.mahalanobis_leverage_weight = float(mahalanobis_leverage_weight)
-        self.diversity_weight = float(diversity_weight)
-        self.hermiticity_tol_eV = float(hermiticity_tol_eV)
-        self.trs_tol_eV = float(trs_tol_eV)
-        self.surrogate_kwargs: Dict[str, Any] = {
-            "ridge_alphas": (1e-8, 1e-6, 1e-4, 1e-3, 1e-2, 5e-2, 1e-1, 5e-1, 1.0, 5.0)
-        }
-        if surrogate_kwargs is not None:
-            self.surrogate_kwargs.update(surrogate_kwargs)
-
-    def _verify_oracle_sample(self, sample: DimerTrainingSample) -> None:
-        for name, blk in (
-            ("H_dimer", sample.H_dimer),
-            ("H_mono_p", sample.H_mono_p),
-            ("H_mono_q", sample.H_mono_q),
-        ):
-            arr_b = np.asarray(blk, dtype=np.complex128)
-            if not np.all(np.isfinite(arr_b)):
-                raise ValueError(f"Oracle {name} contains non-finite (NaN/Inf) matrix entries.")
-            h_err = float(hermiticity_error(arr_b, metric="max"))
-            t_err = float(trs_error(arr_b, parity=1, metric="max"))
-            if (not math.isfinite(h_err)) or (h_err > self.hermiticity_tol_eV):
-                raise ValueError(
-                    f"Oracle {name} violated Hermiticity invariant: {h_err:.3e} > {self.hermiticity_tol_eV:.3e} eV."
-                )
-            if (not math.isfinite(t_err)) or (t_err > self.trs_tol_eV):
-                raise ValueError(
-                    f"Oracle {name} violated Kramers TRS invariant: {t_err:.3e} > {self.trs_tol_eV:.3e} eV."
-                )
-
-    @staticmethod
-    def _evaluate_validation(
-        surrogate: EquivariantLoRADimerSurrogate,
-        validation_samples: Sequence[DimerTrainingSample],
-    ) -> Tuple[float, float, float]:
-        dp = np.asarray([s.dot_p_feat for s in validation_samples], dtype=np.float64)
-        dq = np.asarray([s.dot_q_feat for s in validation_samples], dtype=np.float64)
-        nk = _normalize_neck_feat_array(np.asarray([s.neck_feat for s in validation_samples], dtype=np.float64))
-        H_true = np.asarray([s.H_dimer for s in validation_samples], dtype=np.complex128)
-        H_pred = surrogate.predict_full_dimer_hamiltonian(dp, dq, nk, head=1)
-        fro_errs = np.sqrt(np.sum(np.abs(H_pred - H_true) ** 2, axis=(1, 2)))
-        eig_errs = [
-            float(np.max(np.abs(linalg.eigvalsh(H_pred[i]) - linalg.eigvalsh(H_true[i]))))
-            for i in range(len(validation_samples))
-        ]
-        return float(np.mean(fro_errs)), float(np.max(fro_errs)), float(np.max(eig_errs))
-
-    def run(
-        self,
-        candidate_pool: Sequence[Tuple[np.ndarray, np.ndarray, np.ndarray]],
-        oracle_label_fn: Callable[[np.ndarray, np.ndarray, np.ndarray], DimerTrainingSample],
-        validation_samples: Sequence[DimerTrainingSample],
-        *,
-        calibration_samples: Optional[Sequence[DimerTrainingSample]] = None,
-        conformal_config: Optional[ConformalSpeculativeGateConfig] = None,
-        initial_indices: Optional[Sequence[int]] = None,
-    ) -> ActiveLearningResult:
-        """Execute T0-G3 active learning loop and optional T0-G1 conformal calibration."""
-        n_pool = len(candidate_pool)
-        if n_pool < self.n_initial:
-            raise ValueError(f"candidate_pool size {n_pool} < n_initial={self.n_initial}.")
-        if len(validation_samples) == 0:
-            raise ValueError("validation_samples must be non-empty.")
-
-        pool_dp = np.asarray([c[0] for c in candidate_pool], dtype=np.float64)
-        pool_dq = np.asarray([c[1] for c in candidate_pool], dtype=np.float64)
-        pool_nk = _normalize_neck_feat_array(np.asarray([c[2] for c in candidate_pool], dtype=np.float64))
-        pool_X = _build_dimer_feature_matrix(pool_dp, pool_dq, pool_nk)
-        pool_scale = np.where(np.std(pool_X, axis=0) > 1e-8, np.std(pool_X, axis=0), 1.0)
-        pool_X_norm = (pool_X - np.mean(pool_X, axis=0)[None, :]) / pool_scale[None, :]
-
-        if initial_indices is not None:
-            seed_idx = [int(i) for i in initial_indices]
-        else:
-            # Deterministic central-cluster seed so initial N0 starts locally and active rounds explore corners
-            radii = np.linalg.norm(pool_X_norm, axis=1)
-            seed_idx = [int(i) for i in np.argsort(radii)[: self.n_initial]]
-
-        labeled_mask = np.zeros(n_pool, dtype=bool)
-        labeled_samples: List[DimerTrainingSample] = []
-        oracle_time_total = 0.0
-        fit_time_total = 0.0
-
-        t_o0 = time.perf_counter()
-        for vs in validation_samples:
-            self._verify_oracle_sample(vs)
-        for idx in seed_idx:
-            labeled_mask[idx] = True
-            samp = oracle_label_fn(pool_dp[idx], pool_dq[idx], pool_nk[idx])
-            self._verify_oracle_sample(samp)
-            labeled_samples.append(samp)
-        t_oracle_round = time.perf_counter() - t_o0
-        oracle_time_total += t_oracle_round
-
-        surrogate = EquivariantLoRADimerSurrogate(
-            n_modes=self.n_modes,
-            enable_committee=True,
-            **self.surrogate_kwargs,
-        )
-        t_f0 = time.perf_counter()
-        surrogate.fit(labeled_samples)
-        t_fit_round = time.perf_counter() - t_f0
-        fit_time_total += t_fit_round
-
-        mae0, max0, eig0 = self._evaluate_validation(surrogate, validation_samples)
-        best_val_mae = mae0
-        best_n_labeled = len(labeled_samples)
-        records: List[ActiveLearningStepRecord] = [
-            ActiveLearningStepRecord(
-                round_index=0,
-                n_train=len(labeled_samples),
-                val_mae_fro_eV=mae0,
-                val_max_fro_eV=max0,
-                val_max_ordered_eig_err_eV=eig0,
-                selected_pool_indices=tuple(seed_idx),
-                max_acquisition_score=0.0,
-                oracle_label_wall_s=t_oracle_round,
-                fit_wall_s=t_fit_round,
-            )
-        ]
-
-        for r_idx in range(1, self.n_rounds + 1):
-            unlabeled_idx = np.flatnonzero(~labeled_mask)
-            if unlabeled_idx.size == 0:
-                break
-
-            u_comm = surrogate.dimer_committee_disagreement(
-                pool_dp[unlabeled_idx], pool_dq[unlabeled_idx], pool_nk[unlabeled_idx]
-            )
-            d_mah = surrogate.dimer_mahalanobis_scores(
-                pool_dp[unlabeled_idx], pool_dq[unlabeled_idx], pool_nk[unlabeled_idx]
-            )
-            comm_norm = u_comm / max(float(np.max(u_comm)), 1e-12)
-            mah_norm = d_mah / max(float(np.max(d_mah)), 1e-12)
-            base_acq = comm_norm + self.mahalanobis_leverage_weight * mah_norm
-
-            k_pick = min(self.batch_size, int(unlabeled_idx.size))
-            chosen_pool_indices: List[int] = []
-            labeled_coords = pool_X_norm[labeled_mask].copy()
-            avail_local = np.ones(unlabeled_idx.size, dtype=bool)
-            max_acq_round = float(np.max(base_acq))
-
-            for _ in range(k_pick):
-                cand_coords = pool_X_norm[unlabeled_idx]
-                dists = np.linalg.norm(
-                    cand_coords[:, None, :] - labeled_coords[None, :, :], axis=-1
-                )
-                min_dist = np.min(dists, axis=1)
-                dist_norm = min_dist / max(float(np.max(min_dist)), 1e-12)
-                total_score = np.where(
-                    avail_local,
-                    base_acq + self.diversity_weight * dist_norm,
-                    -math.inf,
-                )
-                best_loc = int(np.argmax(total_score))
-                avail_local[best_loc] = False
-                p_idx = int(unlabeled_idx[best_loc])
-                chosen_pool_indices.append(p_idx)
-                labeled_coords = np.vstack([labeled_coords, pool_X_norm[p_idx : p_idx + 1]])
-
-            t_or = time.perf_counter()
-            for p_idx in chosen_pool_indices:
-                labeled_mask[p_idx] = True
-                samp = oracle_label_fn(pool_dp[p_idx], pool_dq[p_idx], pool_nk[p_idx])
-                self._verify_oracle_sample(samp)
-                labeled_samples.append(samp)
-            t_oracle_round = time.perf_counter() - t_or
-            oracle_time_total += t_oracle_round
-
-            t_fr = time.perf_counter()
-            surrogate.fit(labeled_samples)
-            t_fit_round = time.perf_counter() - t_fr
-            fit_time_total += t_fit_round
-
-            mae_r, max_r, eig_r = self._evaluate_validation(surrogate, validation_samples)
-            if mae_r <= best_val_mae:
-                best_val_mae = mae_r
-                best_n_labeled = len(labeled_samples)
-            else:
-                # Retain best validated model checkpoint so ridge variance never degrades accuracy
-                t_fb = time.perf_counter()
-                surrogate.fit(labeled_samples[:best_n_labeled])
-                t_fit_round += time.perf_counter() - t_fb
-                fit_time_total += time.perf_counter() - t_fb
-                mae_r, max_r, eig_r = self._evaluate_validation(surrogate, validation_samples)
-            records.append(
-                ActiveLearningStepRecord(
-                    round_index=r_idx,
-                    n_train=len(labeled_samples),
-                    val_mae_fro_eV=mae_r,
-                    val_max_fro_eV=max_r,
-                    val_max_ordered_eig_err_eV=eig_r,
-                    selected_pool_indices=tuple(chosen_pool_indices),
-                    max_acquisition_score=max_acq_round,
-                    oracle_label_wall_s=t_oracle_round,
-                    fit_wall_s=t_fit_round,
-                )
-            )
-
-        cal_time = 0.0
-        decoder: Optional[ConformalSpeculativeDecoder] = None
-        if calibration_samples is not None and len(calibration_samples) >= 2:
-            t_c0 = time.perf_counter()
-            for cs in calibration_samples:
-                self._verify_oracle_sample(cs)
-            decoder = ConformalSpeculativeDecoder(surrogate, config=conformal_config)
-            decoder.calibrate(calibration_samples)
-            cal_time = time.perf_counter() - t_c0
-
-        n_cal_q = 0 if calibration_samples is None else len(calibration_samples)
-        total_cold = oracle_time_total + fit_time_total + cal_time
-        err_ratio = records[0].val_mae_fro_eV / max(records[-1].val_mae_fro_eV, 1e-15)
-
-        return ActiveLearningResult(
-            surrogate=surrogate,
-            decoder=decoder,
-            labeled_samples=labeled_samples,
-            learning_curve=tuple(records),
-            oracle_queries_total=len(labeled_samples) + n_cal_q,
-            oracle_label_time_s=oracle_time_total,
-            training_time_s=fit_time_total,
-            calibration_time_s=cal_time,
-            total_cold_investment_s=total_cold,
-            error_reduction_ratio=float(err_ratio),
-        )
-
-
-@dataclass(frozen=True)
-class LearnedBreakEvenAnalysis:
-    """Gate 0C total cold + amortized break-even and honest pruning analysis."""
-
-    cold_investment_s: float
-    deterministic_per_query_s: float
-    learned_marginal_per_query_s: float
-    per_query_savings_s: float
-    n_break_even_queries: Optional[int]
-    workload_queries: int
-    amortized_learned_total_s: float
-    deterministic_total_s: float
-    competition_action: Optional[str]
-    learned_stage_status: str
-
-    def to_dict(self) -> Dict[str, Any]:
-        return {
-            "cold_investment_s": self.cold_investment_s,
-            "deterministic_per_query_s": self.deterministic_per_query_s,
-            "learned_marginal_per_query_s": self.learned_marginal_per_query_s,
-            "per_query_savings_s": self.per_query_savings_s,
-            "n_break_even_queries": self.n_break_even_queries,
-            "workload_queries": self.workload_queries,
-            "amortized_learned_total_s": self.amortized_learned_total_s,
-            "deterministic_total_s": self.deterministic_total_s,
-            "competition_action": self.competition_action,
-            "learned_stage_status": self.learned_stage_status,
-        }
-
-
-def compute_learned_breakeven(
-    *,
-    cold_investment_s: float,
-    deterministic_per_query_s: float,
-    learned_marginal_per_query_s: float,
-    workload_queries: int = 1,
-    competition_action: Optional[str] = None,
-) -> LearnedBreakEvenAnalysis:
-    """Compute exact break-even query count ``N_break_even`` and enforce honest pruning."""
-    cold_s = max(0.0, float(cold_investment_s))
-    det_q = max(0.0, float(deterministic_per_query_s))
-    lrn_q = max(0.0, float(learned_marginal_per_query_s))
-    n_w = max(1, int(workload_queries))
-
-    savings = det_q - lrn_q
-    if savings > 1e-15:
-        n_be: Optional[int] = 0 if cold_s <= 0.0 else max(1, int(math.ceil(cold_s / savings)))
-    else:
-        n_be = None
-
-    det_tot = n_w * det_q
-    lrn_tot = cold_s + n_w * lrn_q
-
-    comp_passed = (competition_action is None) or (competition_action == "INDEPENDENT_REVIEW_ONLY")
-    beats_workload = (n_be is not None) and (n_w >= n_be) and (lrn_tot < det_tot) and comp_passed
-    status = LEARNED_STAGE_ACTIVE if beats_workload else LEARNED_STAGE_PRUNED
-
-    return LearnedBreakEvenAnalysis(
-        cold_investment_s=cold_s,
-        deterministic_per_query_s=det_q,
-        learned_marginal_per_query_s=lrn_q,
-        per_query_savings_s=savings,
-        n_break_even_queries=n_be,
-        workload_queries=n_w,
-        amortized_learned_total_s=lrn_tot,
-        deterministic_total_s=det_tot,
-        competition_action=competition_action,
-        learned_stage_status=status,
-    )
-
-
-@dataclass
-class PathP3RouteResult:
-    """Unified output from ``PathP3MultiscaleRouter.assemble``."""
-
-    H_csr: sp.csr_matrix
-    velocity_csr: Optional[Tuple[sp.csr_matrix, sp.csr_matrix, sp.csr_matrix]]
-    superlattice: WannierPatchSuperlattice
-    executed_route: str
-    learned_stage_status: str
-    card_sha256: str
-    wall_time_s: float
-    conformal_gate_stats: Optional[ConformalGateStats] = None
-
-
-_QUERY_CARD_OMITTED = object()
-
-
-class PathP3MultiscaleRouter:
-    """Production Path P3 Multiscale Router enforcing Gate 0C honest pruning.
-
-    Defaults to deterministic Multi-Pivot Bordered Wannier-Schur (with ``enable_learned_surrogate=False``
-    and ``learned_stage_status="PRUNED_FAILED_BREAKEVEN"``) whenever the learned LoRA stage
-    fails total cold+label+train+verify break-even, while exposing the T0-G1 Conformal
-    Speculative Decoder behind ``enable_learned_surrogate=True`` for opt-in research/testing.
-
-    Material-card provenance is strictly enforced:
-    - Explicitly passing ``query_card_sha256=None`` is never replaced by the default card hash;
-      it either triggers 100% missing-card rejection/fallback or raises ``ValueError`` if no
-      explicit missing-card evaluator is authorized.
-    - Passing a foreign ``query_card_sha256`` dispatches ONLY to the matching context registered
-      in ``foreign_oracle_contexts`` (never substituting the default card's Hamiltonian!).
-    """
-
-    def __init__(
-        self,
-        oracle_context: AtomisticWannierDimerContext,
-        *,
-        conformal_decoder: Optional[ConformalSpeculativeDecoder] = None,
-        enable_learned_surrogate: bool = False,
-        learned_stage_status: str = LEARNED_STAGE_PRUNED,
-        cache_oracle_monomers: bool = True,
-        foreign_oracle_contexts: Optional[Dict[str, AtomisticWannierDimerContext]] = None,
-    ) -> None:
-        def _ensure_mp(ctx: Any) -> Any:
-            if hasattr(ctx, "use_multi_pivot_schur") and not ctx.use_multi_pivot_schur:
-                import copy as _copy
-
-                ctx_c = _copy.copy(ctx)
-                object.__setattr__(ctx_c, "use_multi_pivot_schur", True)
-                return ctx_c
-            return ctx
-
-        oracle_context = _ensure_mp(oracle_context)
-        self.oracle_context = oracle_context
-        self.conformal_decoder = conformal_decoder
-        self.enable_learned_surrogate = bool(enable_learned_surrogate)
-        self.learned_stage_status = str(learned_stage_status)
-        self.exact_core_eval, self.exact_dimer_eval = make_atomistic_moe_evaluators(
-            context=oracle_context,
-            n_modes=int(oracle_context.n_modes),
-            include_velocity=oracle_context.include_velocity,
-            cache_monomers=cache_oracle_monomers,
-        )
-        base_sha = str(oracle_context.card_sha256).lower()
-        self._oracle_registry: Dict[str, Tuple[Any, Any, Any]] = {
-            base_sha: (self.exact_core_eval, self.exact_dimer_eval, oracle_context)
-        }
-        if foreign_oracle_contexts is not None:
-            for k_sha, f_ctx_raw in foreign_oracle_contexts.items():
-                f_ctx = _ensure_mp(f_ctx_raw)
-                norm_sha = str(f_ctx.card_sha256).lower()
-                if str(k_sha).lower() != norm_sha:
-                    raise ValueError(
-                        f"foreign_oracle_contexts key {k_sha} != context.card_sha256 {norm_sha}."
-                    )
-                f_core, f_dim = make_atomistic_moe_evaluators(
-                    context=f_ctx,
-                    n_modes=int(f_ctx.n_modes),
-                    include_velocity=f_ctx.include_velocity,
-                    cache_monomers=cache_oracle_monomers,
-                )
-                self._oracle_registry[norm_sha] = (f_core, f_dim, f_ctx)
-
-    def _resolve_query_oracle(
-        self,
-        query_card_sha256: Any,
-    ) -> Tuple[str, Any, Any, Any]:
-        if query_card_sha256 is _QUERY_CARD_OMITTED:
-            q_sha = str(self.oracle_context.card_sha256).lower()
-        elif query_card_sha256 is None:
-            raise ValueError(
-                "Missing material card provenance (query_card_sha256=None); "
-                "refusing to substitute default Oracle context or allow speculative decoding."
-            )
-        else:
-            q_sha = str(query_card_sha256).lower()
-        if q_sha not in self._oracle_registry:
-            raise ValueError(
-                f"Foreign material card_sha256={q_sha} has no registered Oracle context "
-                f"(registered: {sorted(self._oracle_registry.keys())}); refusing to substitute "
-                f"Hamiltonian evaluators from {self.oracle_context.card_sha256}."
-            )
-        c_ev, d_ev, act_ctx = self._oracle_registry[q_sha]
-        return q_sha, c_ev, d_ev, act_ctx
-
-    def assemble(
-        self,
-        dot_features: np.ndarray,
-        *,
-        query_card_sha256: Any = _QUERY_CARD_OMITTED,
-        grid_shape: Optional[Tuple[int, ...]] = None,
-        neck_features: Optional[np.ndarray] = None,
-        edges: Optional[Tuple[np.ndarray, np.ndarray, Optional[np.ndarray]]] = None,
-        periodic: Union[bool, Sequence[bool]] = False,
-        compute_velocity: bool = False,
-        enable_learned_override: Optional[bool] = None,
-    ) -> PathP3RouteResult:
-        """Assemble Path P3 superlattice CSR Hamiltonian via deterministic Schur or opt-in T0-G1."""
-        t0 = time.perf_counter()
-        use_learned = (
-            self.enable_learned_surrogate
-            if enable_learned_override is None
-            else bool(enable_learned_override)
-        )
-        q_sha, active_core_eval, active_dimer_eval, active_ctx = self._resolve_query_oracle(
-            query_card_sha256
-        )
-
-        if (
-            use_learned
-            and self.conformal_decoder is not None
-            and (
-                not hasattr(self.conformal_decoder, "surrogate")
-                or int(self.conformal_decoder.surrogate.n_modes) == int(active_ctx.n_modes)
-            )
-        ):
-            conf_res = self.conformal_decoder.assemble_superlattice_conformal(
-                dot_features,
-                query_card_sha256=q_sha,
-                exact_core_evaluator=active_core_eval,
-                exact_dimer_evaluator=active_dimer_eval,
-                grid_shape=grid_shape,
-                neck_features=neck_features,
-                edges=edges,
-                periodic=periodic,
-                compute_velocity=compute_velocity,
-                oracle_has_velocity=bool(active_ctx.include_velocity),
-            )
-            return PathP3RouteResult(
-                H_csr=conf_res.assembly.H_csr,
-                velocity_csr=conf_res.assembly.velocity_csr,
-                superlattice=conf_res.assembly.superlattice,
-                executed_route="conformal_speculative_t0_g1",
-                learned_stage_status=self.learned_stage_status,
-                card_sha256=q_sha,
-                wall_time_s=time.perf_counter() - t0,
-                conformal_gate_stats=conf_res.gate_stats,
-            )
-
-        # Default Production Route: 100% deterministic local Schur downfolding
-        df = np.asarray(dot_features, dtype=np.float64)
-        if df.ndim != 2 or not np.all(np.isfinite(df)):
-            raise ValueError("Query dot_features must be a finite 2D array (NaN/Inf rejected).")
-        n_qd = int(df.shape[0])
-        m = active_ctx.n_modes
-        shape, edge_src, edge_dst, edge_axes = _validate_grid_and_edges_strict(
-            n_qd, grid_shape, edges, periodic
-        )
-        _ = edge_axes
-
-        core_f, neck_f = EquivariantLoRADimerSurrogate._unpack_dot_and_neck_inputs(
-            df, edge_src, edge_dst, neck_features
-        )
-        if not (np.all(np.isfinite(core_f)) and np.all(np.isfinite(neck_f))):
-            raise ValueError("Query dot_features and neck_features must be finite (NaN/Inf rejected).")
-        want_vel = bool(compute_velocity and active_ctx.include_velocity)
-        H_core, V_core = active_core_eval(core_f)
-        onsite = project_quaternion_hermitian(H_core)
-        if want_vel and V_core is None:
-            raise RuntimeError(
-                "compute_velocity=True requested on deterministic PathP3MultiscaleRouter, "
-                "but active_core_eval returned None velocity blocks."
-            )
-        v_ons = V_core.copy() if (want_vel and V_core is not None) else None
-
-        n_edges = int(edge_src.size)
-        couplings = np.zeros((n_edges, m, m), dtype=np.complex128)
-        v_cpl: Optional[np.ndarray] = (
-            np.zeros((3, n_edges, m, m), dtype=np.complex128)
-            if (want_vel and v_ons is not None)
-            else None
-        )
-        if n_edges > 0:
-            dl_x, dr_x, t_x, dvl_x, dvr_x, v_x = active_dimer_eval(
-                core_f[edge_src], core_f[edge_dst], neck_f
-            )
-            couplings[:] = project_quaternion(t_x)
-            _scatter_add_edge_blocks(onsite, edge_src, project_quaternion_hermitian(dl_x))
-            _scatter_add_edge_blocks(onsite, edge_dst, project_quaternion_hermitian(dr_x))
-            if want_vel and v_ons is not None:
-                if dvl_x is None or dvr_x is None or v_x is None:
-                    raise RuntimeError(
-                        "compute_velocity=True requested on deterministic PathP3MultiscaleRouter, "
-                        "but active_dimer_eval returned None velocity blocks."
-                    )
-                for ax in range(3):
-                    _scatter_add_edge_blocks(v_ons[ax], edge_src, dvl_x[ax])
-                    _scatter_add_edge_blocks(v_ons[ax], edge_dst, dvr_x[ax])
-                assert v_cpl is not None
-                v_cpl[:] = v_x
-
-        sl = WannierPatchSuperlattice(
-            n_qd=n_qd,
-            n_modes=m,
-            onsite_blocks=onsite,
-            edge_src=edge_src,
-            edge_dst=edge_dst,
-            coupling_blocks=couplings,
-            grid_shape=shape,
-            velocity_onsite=v_ons,
-            velocity_couplings=v_cpl,
-            velocity_edge_axes=None,
-        )
-        H_csr = sl.to_csr()
-        V_csr = sl.velocity_csr() if (want_vel and v_ons is not None and v_cpl is not None) else None
-        return PathP3RouteResult(
-            H_csr=H_csr,
-            velocity_csr=V_csr,
-            superlattice=sl,
-            executed_route="deterministic_multipivot_schur_nsa",
-            learned_stage_status=self.learned_stage_status,
-            card_sha256=q_sha,
-            wall_time_s=time.perf_counter() - t0,
-            conformal_gate_stats=None,
-        )
 
 
 __all__ = [
@@ -4155,19 +2493,6 @@ __all__ = [
     "DimerTrainingSample",
     "SuperlatticeAssemblyResult",
     "EquivariantLoRADimerSurrogate",
-    "LEARNED_STAGE_PRUNED",
-    "LEARNED_STAGE_ACTIVE",
-    "ConformalSpeculativeGateConfig",
-    "ConformalGateStats",
-    "ConformalAssemblyResult",
-    "ConformalSpeculativeDecoder",
-    "ActiveLearningStepRecord",
-    "ActiveLearningResult",
-    "VerifiableOracleActiveLearner",
-    "LearnedBreakEvenAnalysis",
-    "compute_learned_breakeven",
-    "PathP3RouteResult",
-    "PathP3MultiscaleRouter",
     "estimate_atoms_per_dot",
     "compute_supercrystal_atom_equivalent",
     "AtomisticWannierDimerContext",

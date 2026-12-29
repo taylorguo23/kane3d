@@ -1,0 +1,488 @@
+\section{Two-Track Single-GPU Tight-Binding and Multiscale Architecture Beyond \texorpdfstring{$10^8$}{10\textasciicircum 8} Atoms}
+\label{sec:gpu_tb}
+
+Continuum $\mathbf{k}\cdot\mathbf{p}$ envelope theory captures mesoscopic band inversion and elastic strain, but atomistic zincblende and rocksalt symmetry breaking, alloy disorder, quantized bond strain, and facet-selective surface chemistry require full-Brillouin-zone empirical tight-binding \cite{SlaterKoster1954,Vogl1983,Jancu1998,HalaszBalents2012,Lent1986}.
+Standard atomistic packages such as NEMO~3-D \cite{Klimeck2007}, Kwant \cite{Groth2014}, \texttt{pybinding} \cite{Moldovan2020}, and \texttt{TBPLaS} \cite{Li2023TBPLaS} either assemble explicit sparse Hamiltonian matrices in Compressed Sparse Row (CSR) format or rely on distributed clusters above $10^7$ atoms.
+In \texttt{kane3d} v2.1.0, the atomistic and multiscale engines are organized into a \textbf{Two-Track LLM-Inspired Single-GPU Architecture} (summarized in Table~\ref{tab:tb_two_track}) that eliminates explicit sparse matrices and reciprocal-space inverse tables across the full workflow:
+\begin{itemize}
+    \item \textbf{Track~A (Zero-Matrix Single-GPU Atomistic Core):} Track~A1 (\texttt{kane3d.\allowbreak gpu\_\allowbreak tb}) combines 2-bit multi-material zincblende and rocksalt stencils, FlashAttention-inspired $B^3$ block-sparse void skipping \cite{Dao2022FlashAttention}, \texttt{int8} quantized Keating VFF bond strain \cite{Martin1970}, SRAM-tiled Chebyshev CUDA kernels with fused \texttt{float64} moment reductions, and zero-memory exact velocity stencils to scale past $1.34\times 10^8$ atoms ($1.34\times 10^9$ spin-orbitals) on a single $22.5\,\mathrm{GiB}$ GPU. Track~A2 delivers Lanczos-bounded zero-gap-honest KPM \cite{Weisse2006}, Pieper-style batched GPU \texttt{ChebFD} \cite{Pieper2016}, 4-vector linear-response TBPM Kubo--Greenwood optics \cite{Yuan2010,Fan2021}, linear-in-$M$ \texttt{Hutch++} Kubo--Bastin DC conductivity with optical $f$-sum rule certification \cite{Garcia2015,Meyer2021HutchPP}, and $\mathcal{O}(\sqrt{M})$ checkpointed Chebyshev reverse-mode adjoints \cite{Griewank2000} alongside the zero-\texttt{inv\_\allowbreak k} on-the-fly Schur \texttt{FFT-VCA} solver for moderate-contrast periodic supercells.
+    \item \textbf{Track~B (Amortized Multiscale Engine, $D \sim 10^9 \to D_{\mathrm{eff}} \sim 10^5$):} For device-scale colloidal quantum dot (CQD) supercrystals containing $N_{\mathrm{QD}} \ge 10^4$ disordered nanocrystals, \texttt{kane3d.\allowbreak multiscale}, \texttt{kane3d.\allowbreak electrostatics}, and \texttt{kane3d.\allowbreak io} combine overlapping periodic Wannier-patch L\"owdin/Schur downfolding \cite{Lowdin1951}, an $SU(2)\times\mathcal{T}$-equivariant quaternion \texttt{LoRA} dimer surrogate \cite{Hu2022LoRA} with quantized \texttt{KV-Cache} core reuse and \texttt{MoE} anomaly routing, self-consistent 3D FFT Poisson--Schr\"odinger electrostatics, hybrid \texttt{QTT} + sparse defect potential compression \cite{Khoromskij2011}, and tamper-evident \texttt{kane3d.\allowbreak bundle.\allowbreak v2} transport export.
+\end{itemize}
+
+\begin{table}[t]
+\centering
+\caption{Overview of the Two-Track single-GPU tight-binding and multiscale architecture in \texttt{kane3d} v2.1.0, mapping each subsystem to its core numerical primitive, memory/complexity scaling, and built-in Loop-2 physical guard.}
+\label{tab:tb_two_track}
+{\scriptsize
+\setlength{\tabcolsep}{3.0pt}
+\noindent\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}p{3.2cm} p{3.6cm} p{3.7cm} p{3.7cm}@{}}
+\toprule
+Track / Submodule & Core Primitive & Memory / Complexity & Built-in Loop-2 Guard \\
+\midrule
+Track~A1 (\texttt{stencil\_\allowbreak cuda}, \texttt{stencil\_\allowbreak rocksalt\_\allowbreak cuda}, \texttt{block\_\allowbreak sparse\_\allowbreak stencil}) &
+2-bit ZB/RS stencils, $B^3$ void skipping, \texttt{int8} analytic Eshelby strain, SRAM-tiled Cheb + velocity &
+$8$--$32\,\mathrm{MiB}$ mask at $n=256$; $4\,\mathrm{B/cell}$ strain; $50\%$--$80\%$ void skip; zero-RAM $v_\alpha$ &
+Exact Hermiticity ($<10^{-15}$), Kramers ($<10^{-14}$), fused \texttt{f64} DOS positivity \\
+Track~A2 (\texttt{kpm\_\allowbreak and\_\allowbreak chefsi}, \texttt{chebfd\_\allowbreak gpu}, \texttt{kubo\_\allowbreak *}, \texttt{cheb\_\allowbreak adjoint}) &
+Lanczos KPM, batched \texttt{ChebFD}, 4-vec TBPM optics, \texttt{Hutch++} DC, $\mathcal{O}(\sqrt{M})$ adjoint &
+$2$--$4$ GPU vectors; $\mathcal{O}(M)$ DC trace; $\le 2\lceil\sqrt{M}\rceil$ adjoint checkpoints &
+$10^{-3}\bar{\rho}$ zero-gap check; tail-ratio $>0.5$ fallback; lattice $f$-sum rule \\
+Mode~B (\texttt{fft\_\allowbreak vca\_\allowbreak gpu}, \texttt{vff\_\allowbreak and\_\allowbreak ligands}) &
+Zero-\texttt{inv\_\allowbreak k} Schur \texttt{FFT-VCA} GMRES/FEAST; Keating VFF + $sp^3$ passivation &
+$<64\,\mathrm{KiB}$ tables ($7.03\,\mathrm{KiB}$ in $sp^3s^*$); $\mathcal{O}(N_{\mathrm{prim}}\log N_{\mathrm{prim}})$ &
+Moderate-contrast domain; exact unpreconditioned residuals \\
+Track~B (\texttt{wannier\_\allowbreak patch}, \texttt{lora\_\allowbreak dimer\_\allowbreak tb}, \texttt{poisson\_\allowbreak 3d}, \texttt{qtt\_\allowbreak hybrid}, \texttt{transport\_\allowbreak export}) &
+Kramers Schur patches, $\mathbb{H}$-\texttt{LoRA} + \texttt{KV-Cache} + \texttt{MoE}, 3D FFT P--S, \texttt{QTT}+sparse &
+$D\sim 10^9 \to D_{\mathrm{eff}}\sim 10^5$; $10^4$-QD CSR in seconds; $40$--$100\times$ smooth \texttt{QTT} &
+$>5\%$ cut-bond reject; $\mathcal{T}$ parity $<10^{-13}$; SHA-256 \texttt{bundle.\allowbreak v2} \\
+\bottomrule
+\end{tabular}%
+}%
+}
+\end{table}
+
+\subsection{The single-GPU memory wall for atomistic tight-binding}
+\label{sec:tb_memory_wall}
+
+Consider a cubic zincblende supercell of $n \times n \times n$ conventional cells with $a_0 = 6.4615\,\text{\AA}$ (HgTe reference), containing $N_{\mathrm{atom}} = 8 n^3$ atoms ($N_{\mathrm{prim}} = 4 n^3$ two-atom primitive FCC cells). In the 10-spin-orbital $sp^3s^*+\mathrm{SOC}$ basis ($d_{\mathrm{loc}} = 10$), the total Hilbert-space dimension is $D = 10 N_{\mathrm{atom}} = 80 n^3$. Reaching $10^8$ atoms hits two independent memory walls on a single workstation GPU:
+\begin{enumerate}
+\item \textit{Explicit CSR matrix storage.} Even with nearest-neighbor pruning ($19.8$ nonzeros per row in $sp^3s^*+\mathrm{SOC}$), the total nonzero count crosses the 32-bit signed integer limit $2^{31}$ at $n = 111$, forcing 64-bit column and row indices above that size. At $n = 256$ ($134{,}217{,}728$ atoms, $D = 1.342 \times 10^9$), a single \texttt{complex128} CSR Hamiltonian requires $604.0\,\mathrm{GiB}$ ($648.5\,\mathrm{GB}$), pre-separated multi-block $H_{\mathbf{R}}$ storage requires $744.0\,\mathrm{GiB}$, and the 20-spin-orbital $sp^3d^5s^*+\mathrm{SOC}$ basis ($36.8$ nonzeros per row) reaches $2.18\,\mathrm{TiB}$ ($2.39\,\mathrm{TB}$) for a single matrix.
+\item \textit{Pre-stored FFT-VCA inverse tables (\texttt{inv\_\allowbreak k}).} Preconditioning an interior eigensolver with the translation-invariant Virtual Crystal Approximation (VCA) resolvent $(H_{\mathrm{VCA}}(\mathbf{k}) - z I)^{-1}$ on the primitive-FCC Fourier grid stores one $2 d_{\mathrm{loc}} \times 2 d_{\mathrm{loc}}$ dense inverse block per primitive cell. In $sp^3s^*+\mathrm{SOC}$ ($20 \times 20$ blocks), that \texttt{inv\_\allowbreak k} table consumes $200.0\,\mathrm{GiB}$ ($214.7\,\mathrm{GB}$) in \texttt{complex64} and $400.0\,\mathrm{GiB}$ ($429.5\,\mathrm{GB}$) in \texttt{complex128} at $n = 256$ (and $1.56\,\mathrm{TiB}$ in \texttt{complex128} for $sp^3d^5s^*+\mathrm{SOC}$).
+\end{enumerate}
+
+Table~\ref{tab:tb_memory_wall} contrasts these two walls against the zero-matrix data structures in \texttt{kane3d.\allowbreak gpu\_\allowbreak tb} from $n = 22$ ($85{,}184$ atoms) to $n = 256$ ($134{,}217{,}728$ atoms). By combining a 1-bit-per-cation geometry mask ($8.00\,\mathrm{MiB}$ at $n = 256$), or a 2-bit vacuum/core/shell/surface mask across both sublattices ($32.0\,\mathrm{MiB}$ at $n = 256$), with an on-the-fly Schur-complement FFT-VCA preconditioner ($7.03\,\mathrm{KiB}$, independent of $n$) and a strictly 2-vector in-place Chebyshev recurrence, \texttt{kane3d} fits the entire $134.2\text{M}$-atom Hamiltonian and two \texttt{complex64} state vectors in $20.01\,\mathrm{GiB}$ theoretical allocation ($\approx 20.2\,\mathrm{GiB}$ live peak VRAM on a $22.5\,\mathrm{GiB}$ NVIDIA L4 GPU). For open nanocrystals and porous colloidal QD films, Track~A1's $B^3$ block-sparse void skipping further compresses live state-vector VRAM by $62.2\%\text{--}62.6\%$ on isolated QDs, 2D slabs, and $\approx 15\%$-occupied dilute arrays (while close-packed $\ge 60\%$-occupied 3D QDSLs use the dense $20.6\,\mathrm{GiB}$ 2-bit stencil directly), enabling 4-vector linear-response optics above $10^8$ box-equivalent atoms inside the same $22.5\,\mathrm{GiB}$ memory envelope.
+
+\begin{table}[t]
+\centering
+\caption{Single-GPU memory scaling for $sp^3s^*+\mathrm{SOC}$ ($d_{\mathrm{loc}} = 10$ spin-orbitals/atom, $a_0 = 6.4615\,\text{\AA}$) across cubic zincblende supercells $n \times n \times n$. Explicit CSR counts a single pruned nearest-neighbor \texttt{complex128} matrix ($19.8$ nonzeros/row, using \texttt{int32} indices for $n \le 64$ and mandatory \texttt{int64} indices once $\mathrm{nnz} \ge 2^{31}$ for $n \ge 128$). Stored \texttt{inv\_\allowbreak k} reports $N_{\mathrm{prim}} \times 20^2$ complex entries in \texttt{c64}/\texttt{c128} ($200.0\,\mathrm{GiB} = 214.7\,\mathrm{GB}$ at $n = 256$). Schur VCA stores $7{,}200\,\mathrm{B}$ ($7.03\,\mathrm{KiB}$) regardless of $n$. Two-vector KPM sums two \texttt{complex64} state vectors plus the 1-bit periodic mask ($32.0\,\mathrm{MiB}$ for 2-bit open-boundary masks at $n = 256$).}
+\label{tab:tb_memory_wall}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\noindent\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}rrrrrrrrr@{}}
+\toprule
+$n$ & \shortstack[r]{$L$\\($\mathrm{nm}$)} & \shortstack[r]{Atoms\\($8n^3$)} & \shortstack[r]{Dim\\$D$} & \shortstack[r]{CSR\\(\texttt{c128})} & \shortstack[r]{Stored \texttt{inv\_\allowbreak k}\\(\texttt{c64}/\texttt{c128})} & \shortstack[r]{Bit\\mask} & \shortstack[r]{Schur\\VCA} & \shortstack[r]{2-vec KPM\\(\texttt{c64})} \\
+\midrule
+ 22 &  14.2 &      85,184 & $8.52 \times 10^5$ &  0.32 GiB &   0.13 / 0.25 GiB &  5.20 KiB & 7.03 KiB &  0.013 GiB \\
+ 64 &  41.4 &   2,097,152 & $2.10 \times 10^7$ &  7.81 GiB &   3.13 / 6.25 GiB &   128 KiB & 7.03 KiB &   0.31 GiB \\
+128 &  82.7 &  16,777,216 & $1.68 \times 10^8$ &  75.5 GiB &  25.0 / 50.0 GiB &  1.00 MiB & 7.03 KiB &   2.50 GiB \\
+233 & 150.6 & 101,194,696 & $1.01 \times 10^9$ & 455.4 GiB & 150.8 / 301.6 GiB &  6.03 MiB & 7.03 KiB &  15.09 GiB \\
+256 & 165.4 & 134,217,728 & $1.34 \times 10^9$ & 604.0 GiB & 200.0 / 400.0 GiB &  8.00 MiB & 7.03 KiB &  20.01 GiB \\
+\bottomrule
+\end{tabular}%
+}%
+\end{table}
+
+\subsection{Primitive-FCC lattice isomorphism and uniform Bloch phase gauge}
+\label{sec:tb_fcc_isomorphism}
+
+The core structural optimization unifying all zero-matrix solvers in \texttt{kane3d.\allowbreak gpu\_\allowbreak tb} is an exact isomorphism between the two-atom primitive FCC torus (shared by both tetrahedral zincblende and octahedral rocksalt lattices) and a dense 3D rectangular grid. Each conventional cubic cell $\mathbf{c} \in \mathbb{Z}_{n_x} \times \mathbb{Z}_{n_y} \times \mathbb{Z}_{n_z}$ holds 4 FCC sublattices $s \in \{0, 1, 2, 3\}$ with half-conventional integer shifts $\mathbf{t}_s \in \{(0,0,0), (0,1,1), (1,0,1), (1,1,0)\}$ and 2 basis atoms $\alpha \in \{0, 1\}$. In zincblende, the anion ($\alpha = 0$) sits at $\mathbf{u}/2$ and the cation ($\alpha = 1$) sits at $\mathbf{u}/2 + (\frac{1}{4}, \frac{1}{4}, \frac{1}{4})$ in conventional lattice units. Each primitive FCC lattice point $\mathbf{u}$ and the supercell translation group $\Lambda_{\mathrm{super}}$ satisfy
+\begin{align}
+\label{eq:fcc_half_int}
+\mathbf{u} &= 2\mathbf{c} + \mathbf{t}_s \in \Lambda_{\mathrm{FCC}}
+= \bigl\{ (u_x, u_y, u_z) \in \mathbb{Z}^3 \;\big|\; u_x + u_y + u_z \equiv 0 \pmod{2} \bigr\}, \nonumber\\
+\Lambda_{\mathrm{super}} &= 2 n_x \mathbb{Z} \times 2 n_y \mathbb{Z} \times 2 n_z \mathbb{Z} \subset \Lambda_{\mathrm{FCC}}.
+\end{align}
+
+Whenever $n_z$ divides both $n_x$ and $n_y$ (including every cubic supercell $n_x = n_y = n_z = n$), the map $\Phi : \Lambda_{\mathrm{FCC}} / \Lambda_{\mathrm{super}} \to \mathbb{Z}_{2n_x} \times \mathbb{Z}_{2n_y} \times \mathbb{Z}_{n_z}$ defined by
+\begin{equation}
+\label{eq:fcc_iso}
+\Phi(\mathbf{u}) = (p_1, p_2, p_0)
+= \left( u_x \bmod 2 n_x, \;\; u_y \bmod 2 n_y, \;\; \frac{u_x + u_y + u_z}{2} \bmod n_z \right)
+\end{equation}
+is an exact group isomorphism. Shifting $\mathbf{u}$ by $(2 n_x m_x, 2 n_y m_y, 2 n_z m_z)$ leaves $u_x \bmod 2 n_x$ and $u_y \bmod 2 n_y$ unchanged and shifts $(u_x + u_y + u_z)/2$ by $n_x m_x + n_y m_y + n_z m_z \equiv 0 \pmod{n_z}$, so $\Phi$ is well-defined; both groups have order $4 n_x n_y n_z$, and the inverse recovers $u_z \equiv 2 p_0 - p_1 - p_2 \pmod{2 n_z}$ uniquely. State vectors therefore reside natively on a contiguous 5D tensor of shape $(2 n_x, 2 n_y, n_z, 2, d_{\mathrm{loc}})$ with no atom permutation table.
+
+Because $\Phi$ is a group homomorphism, the four tetrahedral zincblende anion-to-cation nearest-neighbor displacements $\Delta\mathbf{u}_b$ and unit bond directions $\hat{\mathbf{d}}_b$ map to four constant grid stencil offsets $\Delta\mathbf{p}_b = \Phi(\Delta\mathbf{u}_b)$ across the entire 3D torus:
+\begin{align}
+\label{eq:bond_offsets}
+\Delta\mathbf{u}_b &\in \bigl\{ (0,0,0),\; (0,-1,-1),\; (-1,0,-1),\; (-1,-1,0) \bigr\}, \nonumber\\
+\hat{\mathbf{d}}_b &\in \tfrac{1}{\sqrt{3}}\bigl\{ (+1,+1,+1),\; (+1,-1,-1),\; (-1,+1,-1),\; (-1,-1,+1) \bigr\}, \nonumber\\
+\Delta\mathbf{p}_b &\in \bigl\{ (0,0,0),\; (0,-1,-1),\; (-1,0,-1),\; (-1,-1,-1) \bigr\}, \qquad b \in \{0, 1, 2, 3\}.
+\end{align}
+Every anion ($\alpha = 0$) at cell $\mathbf{p}$ couples to the four cations ($\alpha = 1$) at $\mathbf{p} + \Delta\mathbf{p}_b$ wrapped modulo $(2 n_x, 2 n_y, n_z)$, and every cation at $\mathbf{p}$ couples to the four anions at $\mathbf{p} - \Delta\mathbf{p}_b$.
+
+In \texttt{kane3d} v2.1.0, the exact same primitive-FCC torus isomorphism Eq.~\eqref{eq:fcc_iso} powers ionic rocksalt (NaCl) IV--VI semiconductors (\texttt{PbS}, \texttt{PbSe}, \texttt{PbTe}, and \texttt{PbS/\allowbreak CdS} heterostructures) \cite{Lent1986,AllanDelerue2004,Poddubny2012PbS,Bukala2012PbTe} in \texttt{MatrixFree\allowbreak Rocksalt\allowbreak Stencil} (\texttt{kane3d.\allowbreak gpu\_\allowbreak tb.\allowbreak stencil\_\allowbreak rocksalt\_\allowbreak cuda}).
+Placing the cation at $\mathbf{r}_c(\mathbf{u}) = (a_0/2)\mathbf{u}$ and the anion at $\mathbf{r}_a(\mathbf{u}) = (a_0/2)(\mathbf{u} + (1,0,0))$, the six octahedral first-nearest-neighbor (1st-NN, bond length $a_0/2$, along $\pm\hat{\mathbf{x}}, \pm\hat{\mathbf{y}}, \pm\hat{\mathbf{z}}$) anion-to-cation steps map under $\Phi$ to six constant grid offsets:
+\begin{align}
+\label{eq:rs_bond_offsets}
+\Delta\mathbf{u}_b^{\mathrm{RS}} &\in \bigl\{(0,0,0),\; (2,0,0),\; (1,1,0),\; (1,-1,0),\; (1,0,1),\; (1,0,-1)\bigr\}, \nonumber\\
+\Delta\mathbf{p}_b^{\mathrm{RS}} &\in \bigl\{(0,0,0),\; (2,0,1),\; (1,1,1),\; (1,-1,0),\; (1,0,1),\; (1,0,0)\bigr\}.
+\end{align}
+For parameterizations requiring second-nearest-neighbor hopping (such as $sp^3+\mathrm{SOC}$ \texttt{PbTe} \cite{Bukala2012PbTe} and Lent-type models \cite{Lent1986}), the twelve same-sublattice FCC 2nd-NN steps (bond length $a_0/\sqrt{2}$) along the permutations of $(\pm 1, \pm 1, 0)$ map to twelve constant offsets $\Delta\mathbf{p}_m^{\mathrm{NNN}} = \Phi(\Delta\mathbf{u}_m^{\mathrm{NNN}})$ paired in opposite directions with symmetric homonuclear hopping ($T(-\hat{\mathbf{d}}) = T(\hat{\mathbf{d}})^T$), preserving exact Hermiticity.
+
+To support arbitrary non-$\Gamma$ supercell Bloch wavevectors $\mathbf{k} = (k_x, k_y, k_z)$ without storing per-atom phase arrays or branching on supercell boundaries, \texttt{kane3d} applies the diagonal unitary gauge transformation
+\begin{equation}
+\label{eq:bloch_gauge}
+U_{\mathbf{k}}(\mathbf{u}) = \exp\!\left[-2\pi i \left( \frac{k_x u_x}{2 n_x} + \frac{k_y u_y}{2 n_y} + \frac{k_z u_z}{2 n_z} \right)\right].
+\end{equation}
+In this uniform primitive gauge, every boundary-crossing phase cancels and each bond $b$ (zincblende 1st-NN, rocksalt 1st-NN, or rocksalt 2nd-NN) carries a single position-independent Bloch phase
+\begin{equation}
+\label{eq:bond_phases}
+\phi_b(\mathbf{k}) = \exp\!\left[2\pi i \left( \frac{k_x \Delta u_{b,x}}{2 n_x} + \frac{k_y \Delta u_{b,y}}{2 n_y} + \frac{k_z \Delta u_{b,z}}{2 n_z} \right)\right]
+\end{equation}
+on the forward hop and $\phi_b^*(\mathbf{k})$ on its Hermitian-conjugate reverse hop. The primitive-gauge operator $H_{\mathrm{prim}}(\mathbf{k})$ is unitarily equivalent to the cell-gauge CSR Hamiltonian $H_{\mathrm{CSR}}(\mathbf{k})$ of \texttt{Atomistic\allowbreak SKModel} and \texttt{Rocksalt\allowbreak SKModel} to machine precision ($< 10^{-15}$ relative error in \texttt{complex128} at both $\Gamma$ and arbitrary non-$\Gamma$ $\mathbf{k}$).
+
+\subsection{Track A1: multi-material 2-bit stencils, \texorpdfstring{$B^3$}{B\textasciicircum 3} block-sparse void skipping, \texorpdfstring{\texttt{int8}}{int8} analytic Eshelby radial strain, and SRAM-tiled CUDA kernels}
+\label{sec:tb_cuda_stencil}
+
+As illustrated visually in Figure~\ref{fig:qdsl_structure}(a)--(c), v2.1.0 extends the Track~A1 matrix-free substrate with three physical capabilities verified to machine precision against explicit \texttt{complex128} CSR assembly: (i)~a full $3\times 3$ \texttt{(anion\_\allowbreak code, cation\_\allowbreak code)} hopping table plus distinct shell-anion onsite blocks enabling true two-anion zincblende core/shell nanocrystals (\texttt{CdSe/\allowbreak ZnS}, $1.98\times 10^{-16}$ GPU CSR parity at zero extra VRAM bytes); (ii)~a 4-active-site $\mathrm{PbX_3}$ cubic $Pm\bar{3}m$ halide perovskite GPU stencil (\texttt{MatrixFreePerovskiteStencil}, coupling one $\mathrm{Pb}$ site to six nearest-neighbor halides and eight second-nearest-neighbor $\mathrm{X\text{--}X}$ bonds per halide \cite{Nestoklon2023} with native $B=4$ block-sparse void skipping and $8.61\times 10^{-17}$ CSR parity); and (iii)~exact continuum Lam\'e--Eshelby radial core/shell bond strain $\epsilon_b = \epsilon_{rr}\cos^2\theta_b + \epsilon_{\theta\theta}\sin^2\theta_b$ quantized to $4\,\mathrm{B/cell}$ (\texttt{build\_\allowbreak analytic\_\allowbreak radial\_\allowbreak strain\_\allowbreak q}), which vanishes identically on bare dots ($t_{\mathrm{shell}}=0$) and satisfies interfacial radial stress continuity $\sigma_{rr}(R_c^+)/\sigma_{rr}(R_c^-) = +1.000000$ (distinct from full non-affine CPU Keating VFF relaxation \cite{Martin1970}).
+In addition, stoichiometric electron-count bracketing ($N_{\mathrm{occ}} = 8N_{\mathrm{anion}}$ for zincblende/rocksalt and $2N_B+8N_X$ for $\mathrm{BX_3}$ perovskites) with TRIM Kramers certification in \texttt{solve\_\allowbreak chebfd}, core-projected KPM LDOS (\texttt{estimate\_\allowbreak core\_\allowbreak ldos\_\allowbreak gap}), Brus exciton post-processing \cite{Brus1984}, dynamic $T=300\,\mathrm{K}$ Kubo window sizing ($W(t_{\max})\le 10^{-3}$), and real-atomistic Wannier-patch \texttt{LoRA} training with live exact-Schur \texttt{MoE} fallbacks and strictly blind \texttt{HybridQTTSparsePotential.\allowbreak from\_\allowbreak total\_\allowbreak potential} complete the v2.1.0 Two-Track stack.
+
+
+In periodic binary heterostructures (such as HgTe/CdTe), \texttt{MatrixFree\allowbreak Zincblende\allowbreak Stencil} (\texttt{kane3d.\allowbreak gpu\_\allowbreak tb.\allowbreak stencil\_\allowbreak cuda}) encodes the full 3D atomic geometry in a little-endian 1-bit-per-cation byte array \texttt{cation\_\allowbreak bits} of length $\lceil N_{\mathrm{prim}} / 8 \rceil$ bytes ($8.00\,\mathrm{MiB}$ at $n = 256$, a $72{,}960\times$ compression in $sp^3s^*+\mathrm{SOC}$ and $243{,}158\times$ in $sp^3d^5s^*+\mathrm{SOC}$ over pre-separated CSR storage), constructed slice-by-slice along $p_1$ with host peak memory below $64\,\mathrm{MiB}$.
+Nearest-neighbor Slater--Koster hopping matrices $T_b^{(\text{core/wall})} \in \mathbb{R}^{n_{\mathrm{orb}} \times n_{\mathrm{orb}}}$ \cite{SlaterKoster1954,Vogl1983,Jancu1998,HalaszBalents2012} are purely real and spin-diagonal ($T_b \otimes I_{n_{\mathrm{spin}}}$), whereas spin-orbit coupling ($\lambda_p \mathbf{L}_p \cdot \mathbf{S}$ plus $\lambda_d \mathbf{L}_d \cdot \mathbf{S}$ in $sp^3d^5s^*+\mathrm{SOC}$) acts strictly onsite inside complex $d_{\mathrm{loc}} \times d_{\mathrm{loc}}$ blocks. All Hamiltonian lookup tables fit in $3.2\text{--}6.5\,\mathrm{KiB}$ ($sp^3s^*+\mathrm{SOC}$) or $12.8\text{--}25.7\,\mathrm{KiB}$ ($sp^3d^5s^*+\mathrm{SOC}$), remaining resident in GPU L1 cache.
+
+Because $D = 1.342 \times 10^9$ at $n = 256$ in $sp^3s^*+\mathrm{SOC}$ (and $2.684 \times 10^9 > 2^{31}$ in $sp^3d^5s^*+\mathrm{SOC}$), \texttt{build\_\allowbreak cuda\_\allowbreak kernel\_\allowbreak source} emits 64-bit (\texttt{long long}) indexed CUDA C++ kernels for both \texttt{complex64} and \texttt{complex128}. A compile-time template \texttt{zb\_\allowbreak stencil\_\allowbreak body<\allowbreak bool DO\_\allowbreak CHEB>} instantiates both \texttt{zb\_\allowbreak stencil\_\allowbreak matvec} ($\mathbf{y} \leftarrow H(\mathbf{k})\mathbf{x}$) and the zero-temporary in-place Chebyshev recurrence \texttt{zb\_\allowbreak stencil\_\allowbreak cheb\_\allowbreak step},
+\begin{equation}
+\label{eq:fused_cheb}
+\mathbf{v}_{\mathrm{old}} \leftarrow \frac{2}{a}\bigl(H(\mathbf{k})\,\mathbf{v}_{\mathrm{cur}} - b\,\mathbf{v}_{\mathrm{cur}}\bigr) - \mathbf{v}_{\mathrm{old}},
+\end{equation}
+overwriting $\mathbf{v}_{\mathrm{old}}$ in a single streaming pass. Building on this foundation, \texttt{kane3d} v2.1.0 introduces five Track~A1 architectural advances for open-boundary nanocrystals, porous colloidal QD films, and strained heterostructures.
+
+\paragraph{2-bit site/passivation encoding and covalent vs.\ ionic surface chemistry.}
+To represent vacuum-carved nanocrystals, core-shell QDs, necked superlattices, and disordered supercrystals without CSR tables, \texttt{kane3d.\allowbreak gpu\_\allowbreak tb.\allowbreak qd\_\allowbreak geometries} packs independent little-endian 2-bit site codes (\texttt{anion\_\allowbreak codes}, \texttt{cation\_\allowbreak codes}, 4 sites/byte, totaling $32.0\,\mathrm{MiB}$ at $n = 256$) slice-by-slice in $O(1)$ host RAM:
+\begin{center}
+\texttt{00}: vacuum (zero onsite/hopping), \quad
+\texttt{01}: core, \quad
+\texttt{10}: shell/barrier, \quad
+\texttt{11}: surface-passivated.
+\end{center}
+Every bond incident on a \texttt{00} vacuum site is zeroed identically inside the stencil kernel (guaranteeing zero bond leakage into vacuum, with active-only masking of stochastic probes).
+Critically, \texttt{kane3d} enforces the physical chemistry distinction between covalent and ionic nanocrystal surfaces verified across its primary-source material library:
+\begin{itemize}
+    \item \textit{Covalent tetrahedral zincblende surfaces} (\texttt{HgTe}, \texttt{CdTe}, \texttt{CdSe}, \texttt{InAs}, etc.): cleaving directional $sp^3$ bonds leaves partially occupied anion and cation dangling hybrids inside the fundamental gap. Applying Lee--Oyafuso--Klimeck \cite{LeeOyafuso2004} rank-1 missing-bond $sp^3$ projectors (Eq.~\eqref{eq:ligand_passivation}) with \emph{bipolar} energy shifts (\texttt{passivation\_\allowbreak anion\_\allowbreak shift\_\allowbreak eV} $\Delta E_a = -15\,\mathrm{eV}$ and \texttt{passivation\_\allowbreak cation\_\allowbreak shift\_\allowbreak eV} $\Delta E_c = +15\,\mathrm{eV}$) drives anion dangling states deep below the valence edge and cation dangling states high above the conduction edge, yielding a clean mid-gap-state-free infrared spectrum.
+    \item \textit{Ionic octahedral rocksalt IV--VI surfaces} (\texttt{PbS}, \texttt{PbSe}, \texttt{PbTe} \cite{AllanDelerue2004,Poddubny2012PbS,Bukala2012PbTe}): because the narrow direct gap at the four $L$ valleys opens between strongly ionic chalcogen $p$-like valence states and Pb $p$-like conduction states with large Madelung/onsite splitting, stoichiometric $\{100\}$ and Wulff-faceted rocksalt nanocrystals are naturally \emph{self-passivating} ($\Delta E_a = \Delta E_c = 0\,\mathrm{eV}$), requiring no artificial dangling-bond energy shift (while optionally supporting octahedral $sp$ projectors $|h_{\pm\alpha}\rangle = (|s\rangle \pm |p_\alpha\rangle)/\sqrt{2}$ for explicit ligand-dipole studies).
+\end{itemize}
+
+\paragraph{FlashAttention-inspired $B^3$ block-sparse void skipping (\texttt{block\_\allowbreak sparse\_\allowbreak stencil.\allowbreak py}).}
+Isolated nanocrystals and porous colloidal QD films leave $62.2\%\text{--}62.6\%$ on isolated QDs, 2D slabs, and $\approx 15\%$-occupied dilute arrays (while close-packed $\ge 60\%$-occupied 3D QDSLs use the dense $20.6\,\mathrm{GiB}$ 2-bit stencil directly) of their bounding supercell occupied by vacuum or insulating ligand pores.
+Inspired by tile-level sparsity in FlashAttention \cite{Dao2022FlashAttention}, \texttt{BlockSparse\allowbreak Zincblende\allowbreak Stencil} partitions the primitive-FCC grid $(N_1, N_2, N_0) = (2n_x, 2n_y, n_z)$ into $B \times B \times B$ macro-blocks with $B \in \{4, 8\}$ (auto-resolved via $B = \gcd(8, N_1, N_2, N_0)$, yielding $B = 8$ or $512$ primitive cells $= 1{,}024$ atoms per block on power-of-two boxes).
+A compact \texttt{int32} lookup table \texttt{block\_\allowbreak table} of shape $(N_1/B, N_2/B, N_0/B)$ assigns dense indices $0, \dots, N_{\mathrm{occ}} - 1$ to occupied tiles (containing at least one non-vacuum crystal atom) and $-1$ to empty vacuum tiles, paired with coordinate table \texttt{block\_\allowbreak coords} of shape $(N_{\mathrm{occ}}, 3)$ and compacted per-occupied-block 2-bit masks (\texttt{anion\_\allowbreak codes\_\allowbreak blk}, \texttt{cation\_\allowbreak codes\_\allowbreak blk}).
+State vectors allocate strictly $D_{\mathrm{occ}} = 2 d_{\mathrm{loc}} B^3 N_{\mathrm{occ}}$ entries: empty vacuum tiles consume zero GPU VRAM and launch zero CUDA warps, cutting memory and matvec wall time by $2\times\text{--}5\times$ on open QDs and porous CQD supercrystals.
+
+\paragraph{\texttt{int8} quantized Keating VFF bond strain ($4\,\mathrm{B/cell}$).}
+Storing full double-precision hopping matrices per strained bond would destroy the zero-matrix memory budget.
+Instead, \texttt{BlockSparse\allowbreak Zincblende\allowbreak Stencil} compresses Harrison radial bond-length hopping shifts $\delta_{\mathbf{p},b} = (d_{\mathbf{p},b} / d_0)^{-\eta} - 1$ (computed either from exact atomistic Keating VFF relaxation \cite{Martin1970} via \texttt{quantize\_\allowbreak vff\_\allowbreak bond\_\allowbreak strains} or from streaming $O(B^3)$-RAM continuum Eshelby core-shell/neck fields via \texttt{build\_\allowbreak analytic\_\allowbreak radial\_\allowbreak strain\_\allowbreak q}) into four signed \texttt{int8} bytes per occupied primitive cell in \texttt{bond\_\allowbreak strain\_\allowbreak q} of shape $(N_{\mathrm{occ}}, B^3, 4)$:
+\begin{equation}
+\label{eq:bond_strain_q}
+q_{\mathbf{p},b} = \operatorname{round}\!\left(127\,\operatorname{clip}\!\left(\frac{\delta_{\mathbf{p},b}}{s_{\max}},\, -1,\, 1\right)\right) \in [-127, 127],
+\qquad
+\tilde{T}_{\mathbf{p},b} = \left(1 + \frac{q_{\mathbf{p},b}}{127}\,s_{\max}\right) T_b,
+\end{equation}
+where $s_{\max}$ (\texttt{strain\_\allowbreak scale\_\allowbreak max}, default $0.25$ or adaptive $1.02\max|\delta_b|$) sets the quantization half-range.
+Every tetrahedral bond is owned uniquely by its anion cell $\mathbf{p}$ and index $b \in \{0,1,2,3\}$; both the anion row at $\mathbf{p}$ and the neighbor cation row at $\mathbf{p} + \Delta\mathbf{p}_b$ decode the exact same \texttt{int8} byte. This structural pairing guarantees machine-precision Hermiticity ($< 10^{-15}$) and Kramers degeneracy ($< 10^{-14}$) for arbitrary strain fields while maintaining $< 0.5\%$ radial accuracy against unquantized Keating VFF at a cost of just $4\,\mathrm{B}$ per occupied primitive cell.
+
+\paragraph{SRAM-tiled Chebyshev CUDA kernel and fused \texttt{float64} moment reduction.}
+Because standard stencil matvecs are DRAM-bandwidth bound, the FlashAttention-style kernel \texttt{zb\_\allowbreak bs\_\allowbreak cheb\_\allowbreak step\_\allowbreak sram} stages each occupied $B^3$ tile's active sublattice spin-orbitals into on-chip \texttt{\_\allowbreak \_\allowbreak shared\_\allowbreak \_\allowbreak } memory (a full single-sublattice $8^3$ tile fits in $40\,\mathrm{KiB} \le 44\,\mathrm{KiB}$ for $sp^3s^*+\mathrm{SOC}$ in \texttt{complex64}, with an automatic 2-plane sliding-slab SRAM tile $\le 40\,\mathrm{KiB}$ for \texttt{complex128} or $sp^3d^5s^*+\mathrm{SOC}$). Roughly $80\%$ of tetrahedral neighbor gathers hit on-chip SRAM directly, while 1-cell halo boundaries resolve through a 64-byte cached octant \texttt{block\_\allowbreak table} lookup that immediately skips $-1$ void blocks.
+Furthermore, the fused Chebyshev kernels (\texttt{zb\_\allowbreak stencil\_\allowbreak cheb\_\allowbreak step\_\allowbreak fused}, \texttt{zb\_\allowbreak stencil\_\allowbreak 2bit\_\allowbreak cheb\_\allowbreak step\_\allowbreak fused}, and their block-sparse SRAM counterparts) accumulate both KPM double-moment inner products ($\langle \mathbf{v}_m | \mathbf{v}_m \rangle$ and $\operatorname{Re}\langle \mathbf{v}_{m+1} | \mathbf{v}_m \rangle$) in \texttt{float64} via warp-shuffle (\texttt{\_\allowbreak \_\allowbreak shfl\_\allowbreak down\_\allowbreak sync}) and block-level reductions during the Chebyshev write-back. This single-pass fusion eliminates the $3\times$ DRAM traffic overhead of unfused KPM (one stencil pass plus two separate norm/dot sweeps) and removes \texttt{float32} catastrophic-cancellation artifacts that otherwise induce spurious negative DOS oscillations in narrow gaps.
+
+\paragraph{Zero-memory exact velocity stencil.}
+Optical conductivity, dipole transition strengths, and Kubo transport require the exact Hermitian Peierls velocity operator $v_\alpha = \frac{i}{\hbar}[H, r_\alpha]$ (implemented in energy-length units as $M_\alpha = \hbar v_\alpha = i[H, r_\alpha] = \partial H / \partial k_\alpha$, in $\mathrm{eV\cdot\text{\AA}}$).
+Because onsite, SOC, and dangling-bond passivation terms commute identically with the position operator $r_\alpha$, all three stencils evaluate $M_\alpha \mathbf{x}$ on the fly (\texttt{velocity\_\allowbreak matvec\_\allowbreak gpu} / \texttt{velocity\_\allowbreak matvec\_\allowbreak cpu}) with zero extra matrix storage by weighting each hop by its exact Cartesian bond displacement projection $\Delta r_{b,\alpha} = (\mathbf{r}_{\mathrm{dst}} - \mathbf{r}_{\mathrm{src}})_\alpha$:
+\begin{align}
+\label{eq:velocity_stencil}
+(M_\alpha \mathbf{x})_{\mathbf{p}, a}
+&= \sum_{b} \bigl(i\,\Delta r_{b,\alpha}\bigr)\,\phi_b(\mathbf{k})\,\tilde{T}_{\mathbf{p},b}\,\mathbf{x}_{\mathbf{p}+\Delta\mathbf{p}_b, c}, \nonumber\\
+(M_\alpha \mathbf{x})_{\mathbf{p}, c}
+&= \sum_{b} \bigl(-i\,\Delta r_{b,\alpha}\bigr)\,\phi_b^*(\mathbf{k})\,\tilde{T}_{\mathbf{p}-\Delta\mathbf{p}_b,b}^\dagger\,\mathbf{x}_{\mathbf{p}-\Delta\mathbf{p}_b, a},
+\end{align}
+extended identically to include the 12 homonuclear 2nd-NN bond projections on rocksalt lattices. By construction, $M_\alpha^\dagger = M_\alpha$ and $\mathcal{T} M_\alpha \mathcal{T}^{-1} = -M_\alpha$ hold to machine precision.
+
+\subsection{Track A2: Lanczos-bounded KPM, batched GPU ChebFD, 4-vector Kubo optics, Hutch++ transport, and \texorpdfstring{$\mathcal{O}(\sqrt{M})$}{O(sqrt(M))} adjoints}
+\label{sec:tb_mode_a}
+
+Track~A2 unifies linear-scaling spectral density estimation, exact interior eigenstate extraction, linear-response optics and DC transport, and differentiable inverse design on top of any Track~A1 matrix-free stencil.
+
+\paragraph{Lanczos spectral bounds and zero-gap-honest KPM (\texttt{kpm\_\allowbreak and\_\allowbreak chefsi.\allowbreak py}).}
+Before polynomial evaluation, the Hamiltonian must be rescaled to $\tilde{H} = (H - b I)/a$ with spectrum strictly inside $(-1, 1)$. Analytic Gershgorin and Hermitian block-Gershgorin (Feingold--Varga) bounds are $O(1)$ to compute but overestimate the true spectral width by roughly $2\times$ in multi-orbital $sp^3s^*$ and $sp^3d^5s^*$ tight-binding models.
+In \texttt{kane3d} v2.1.0, \texttt{estimate\_\allowbreak spectral\_\allowbreak bounds\_\allowbreak lanczos} runs $30\text{--}40$ Lanczos steps (default $36$, using three state vectors with an automatic two-vector VRAM fallback and \texttt{float64}/\texttt{complex128} inner products) and pads the extreme Ritz values by their residual bounds plus a $1.5\%$ safety margin. Tightening $a$ by $\sim 1.8\times\text{--}2.1\times$ immediately doubles KPM energy resolution and halves the required polynomial degree of \texttt{ChebFD} and Kubo filters at identical accuracy.
+
+Following Wei\ss{}e et~al.\ \cite{Weisse2006} (complementary to the CPU/GPU KITE framework \cite{Joao2020}), \texttt{compute\_\allowbreak kpm\_\allowbreak dos} allocates strictly two GPU vectors (\texttt{v\_\allowbreak old}, \texttt{v\_\allowbreak cur}), draws active-site-masked Hutchinson random phases $e^{i\theta_j}/\sqrt{D_{\mathrm{act}}}$ in $64\,\mathrm{MiB}$ slabs (optionally restricted by a region \texttt{site\_\allowbreak mask} for core, interface, neck, shell, surface, or trap LDOS), and advances the fused recurrence Eq.~\eqref{eq:fused_cheb} to harvest two moments per matvec via the Chebyshev double-moment identities \cite{Weisse2006}:
+\begin{equation}
+\label{eq:kpm_double_moment}
+\mu_{2m} = 2\langle \mathbf{v}_m | \mathbf{v}_m \rangle - \mu_0,
+\qquad
+\mu_{2m+1} = 2\,\operatorname{Re}\langle \mathbf{v}_{m+1} | \mathbf{v}_m \rangle - \mu_1.
+\end{equation}
+Clenshaw reconstruction with the exact Jackson damping kernel \cite{Weisse2006},
+\begin{align}
+\label{eq:jackson_dos}
+g_n &= \frac{(N - n + 1)\cos\!\left(\frac{\pi n}{N + 1}\right) + \sin\!\left(\frac{\pi n}{N + 1}\right)\cot\!\left(\frac{\pi}{N + 1}\right)}{N + 1}, \nonumber\\
+\rho(E) &= \frac{1}{\pi a \sqrt{1 - x^2}}\left[ g_0 \mu_0 + 2 \sum_{n=1}^{N-1} g_n \mu_n T_n(x) \right],
+\end{align}
+where $x = (E - b)/a$ and $N = N_{\mathrm{mom}}$, yields a strictly nonnegative DOS with resolution $\Delta E_{\mathrm{KPM}} = \pi a / N$ (reaching $134.2\text{M}$ atoms in $20.2\,\mathrm{GiB}$ VRAM on a $22.5\,\mathrm{GiB}$ GPU).
+
+Automatic gap extraction from KPM spectra requires a subtle physical safeguard for 3D narrow-gap semimetals. In pure bulk HgTe, the light conduction-band effective mass $m_e^* \ll m_{\mathrm{hh}}^*$ produces a very small near-gap density of states $\rho(E) \propto (m_e^*)^{3/2}\sqrt{E}$ compared to the heavy-hole valence continuum. A naive $1\%$ ($10^{-2}\bar{\rho}$, where $\bar{\rho} = 1/(2a)$) DOS threshold cuts across this sparse light-electron shoulder and hallucinates a spurious finite bandgap in a zero-gap semimetal.
+Accordingly, \texttt{estimate\_\allowbreak dos\_\allowbreak gap} sets \texttt{zero\_\allowbreak threshold\_\allowbreak frac = 1e-3} ($\rho < 10^{-3}\bar{\rho}$), requires the bounded zero-DOS valley width to exceed $1.5\,\Delta E_{\mathrm{KPM}}$ and contain (or lie within $1.0\,\Delta E_{\mathrm{KPM}}$ of) \texttt{gap\_\allowbreak center\_\allowbreak eV}, and pairs every gap verification suite with a pure bulk HgTe zero-gap negative control.
+
+\paragraph{Pieper-style batched GPU \texttt{ChebFD} (\texttt{chebfd\_\allowbreak gpu.\allowbreak py}).}
+To resolve exact interior band-edge eigenstates of vacuum-passivated QDs and multi-million-atom trap supercrystals where v1.0.0 column-streamed CheFSI \cite{ZhouSaad2006} struggled to converge tightly clustered interior levels, \texttt{kane3d} v2.1.0 replaces it as the primary matrix-free interior eigensolver with Pieper-style batched GPU Chebyshev Filter Diagonalization (\texttt{solve\_\allowbreak chebfd}) \cite{Pieper2016} (retaining \texttt{solve\_\allowbreak chefsi\_\allowbreak streamed} as a legacy minimal-VRAM fallback).
+Given a target window $[E_{\mathrm{lo}}, E_{\mathrm{hi}}]$ mapped to $[x_{\mathrm{lo}}, x_{\mathrm{hi}}] \subset [-1, 1]$ with $\theta_1 = \arccos(x_{\mathrm{hi}})$ and $\theta_2 = \arccos(x_{\mathrm{lo}})$, \texttt{chebfd\_\allowbreak bandpass\_\allowbreak coeffs} constructs the exact Jackson-damped Chebyshev indicator polynomial $P_{N_p}(\tilde{H}) = \sum_{k=0}^{N_p} c_k T_k(\tilde{H})$ with
+\begin{equation}
+\label{eq:chebfd_bandpass}
+c_0 = \frac{\theta_2 - \theta_1}{\pi},
+\qquad
+c_k = g_k^{(N_p)}\,\frac{4}{\pi k}\cos\!\left(k\,\frac{\theta_1 + \theta_2}{2}\right)\sin\!\left(k\,\frac{\theta_2 - \theta_1}{2}\right)
+\quad (k \ge 1),
+\end{equation}
+using automatic polynomial degree $N_p = \operatorname{clip}\!\bigl(\lceil 6\pi a / \max(E_{\mathrm{hi}} - E_{\mathrm{lo}},\, 0.02\,\mathrm{eV})\rceil,\, 120,\, 4000\bigr)$ and midpoint gain normalization to prevent \texttt{complex64} underflow.
+The filter acts on a block subspace $V \in \mathbb{C}^{D \times N_S}$ via batched multi-vector \texttt{spMMVM} (\texttt{matvec\_\allowbreak batch\_\allowbreak gpu} / \texttt{chebyshev\_\allowbreak step\_\allowbreak batch\_\allowbreak gpu}, strictly three chunk buffers \texttt{T\_\allowbreak old}, \texttt{T\_\allowbreak cur}, \texttt{Acc}, with automatic host-pinned streaming whenever $V$ exceeds \texttt{vram\_\allowbreak budget\_\allowbreak gib}).
+Each outer cycle orthonormalizes the filtered subspace in \texttt{float64}/\texttt{complex128} via GPU two-pass Modified Gram--Schmidt (\texttt{MGS2}) or CholeskyQR, solves the projected Rayleigh--Ritz problem in \texttt{complex128}, triggers an automatic \texttt{complex128} Chebyshev polish once residuals approach the \texttt{float32} noise floor, locks converged Kramers pairs, and certifies spectral completeness inside $[E_{\mathrm{lo}}, E_{\mathrm{hi}}]$ via $N_{\mathrm{in}} < N_S$.
+Post-solve diagnostics report exact original-$H$ residuals $r_i = \|H\psi_i - E_i\psi_i\|_2$, Kramers doublet splittings, interband optical dipole strengths $|\langle\psi_c|v_\alpha|\psi_v\rangle|^2$ via Eq.~\eqref{eq:velocity_stencil}, and atom-resolved inverse participation ratio $\mathrm{IPR}_i = \sum_I p_{i,I}^2$ and localization radius $\xi_i$.
+
+\paragraph{4-vector linear-response TBPM Kubo--Greenwood optical absorption (\texttt{kubo\_\allowbreak optical\_\allowbreak gpu.\allowbreak py}).}
+Following the tight-binding propagation method (TBPM) \cite{Yuan2010,Fan2021}, \texttt{compute\_\allowbreak kubo\_\allowbreak optical\_\allowbreak conductivity} computes full-spectrum real optical conductivity $\operatorname{Re}\sigma_{\alpha\alpha}(\omega)$ and absorption $\alpha(\omega) = \operatorname{Re}\sigma_{\alpha\alpha}(\omega)/(n_r \varepsilon_0 c)$ using strictly \emph{four} GPU state vectors (\texttt{v\_\allowbreak a}, \texttt{v\_\allowbreak b}, \texttt{v\_\allowbreak work1}, \texttt{v\_\allowbreak work2}), fitting $>10^8$ box-equivalent atoms inside one $22.5\,\mathrm{GiB}$ GPU when paired with Track~A1 $B^3$ void skipping.
+Using Gauss--Chebyshev DCT-II expansions of $\sqrt{f(H)}$ and $I - f(H)$ (with smooth width $\sigma_f = \max(k_B T, 3.5 a / N_f)$ to suppress Gibbs ringing), each stochastic random-phase probe $|r\rangle$ initializes $|a_0\rangle = \sqrt{f(H)}|r\rangle$ and $|b_0\rangle = (I - f(H)) M_\alpha \sqrt{f(H)}|r\rangle$.
+Using $\sqrt{f(H)}$ guarantees that the correlation function
+\begin{equation}
+\label{eq:kubo_kg_4vec}
+C(\tilde{t}) = \mathbb{E}_r\!\bigl[\langle b(\tilde{t}) | M_\alpha | a(\tilde{t}) \rangle\bigr]
+= \operatorname{Tr}\!\Bigl[f(H)\, M_\alpha\, \bigl(I - f(H)\bigr)\, e^{+i H \tilde{t}}\, M_\alpha\, e^{-i H \tilde{t}}\Bigr],
+\qquad \tilde{t} = \frac{t}{\hbar},
+\end{equation}
+is exact at every finite temperature $T \ge 0$ (avoiding the $f(H)^2 \neq f(H)$ error of zero-temperature projectors).
+Both vectors propagate in place via the exact Chebyshev--Bessel time-evolution expansion (with global phase $e^{\pm i b\tilde{t}}$ canceling identically in $\langle b(\tilde{t})|M_\alpha|a(\tilde{t})\rangle$ and time step chosen strictly below the full-bandwidth Nyquist aliasing floor),
+\begin{equation}
+\label{eq:cheb_bessel_prop}
+e^{-i\tilde{H}\tau} = \sum_{k=0}^{K_{\max}} (-i)^k (2 - \delta_{k0})\, J_k(\tau)\, T_k(\tilde{H}),
+\end{equation}
+and an antisymmetrized sine transform recovers
+\begin{equation}
+\label{eq:kubo_sine_transform}
+\operatorname{Re}\sigma_{\alpha\alpha}(\omega)
+= \frac{2 e^2}{\hbar\,\Omega}\int_0^\infty d\tilde{t}\,\frac{\sin(E_\omega \tilde{t})}{E_\omega}\, W(\tilde{t})\,\operatorname{Im} C(\tilde{t}),
+\qquad E_\omega = \hbar\omega,
+\end{equation}
+which remains smoothly finite as $E_\omega \to 0$ and matches exact dense diagonalization at all $T \ge 0$ and broadening widths $\eta > 0$.
+
+\paragraph{Linear-in-$M$ \texttt{Hutch++} Kubo--Bastin DC conductivity and exact lattice $f$-sum rule (\texttt{kubo\_\allowbreak hutchpp.\allowbreak py}).}
+Standard double-Chebyshev KPM Kubo--Bastin evaluations \cite{Garcia2015} scale quadratically as $\mathcal{O}(M^2)$ in polynomial order $M$.
+In \texttt{compute\_\allowbreak kubo\_\allowbreak bastin\_\allowbreak dc}, \texttt{kane3d} reduces DC conductivity trace estimation to strictly $\mathcal{O}(M)$ Hamiltonian matvecs via the exact Gaussian square-root Hermitian positive semi-definite (PSD) factorization:
+\begin{align}
+\label{eq:kubo_bastin_psd}
+\delta_\eta(E - H) &= \frac{1}{\sqrt{2\pi}\eta}\,e^{-(E-H)^2/(2\eta^2)} = g_\eta(E - H)^2,
+\qquad
+g_\eta(x) = (2\pi\eta^2)^{-1/4}\,e^{-x^2/(4\eta^2)}, \nonumber\\
+B(E) &= g_\eta(E - H)\, M_\alpha\, g_\eta(E - H),
+\qquad
+A_{\mathrm{PSD}}(E) = B(E)^\dagger B(E),
+\end{align}
+for which trace cyclicity gives
+\begin{equation}
+\label{eq:kubo_bastin_trace}
+\operatorname{Tr}\!\bigl[A_{\mathrm{PSD}}(E)\bigr]
+= \operatorname{Tr}\!\bigl[M_\alpha\,\delta_\eta(E - H)\,M_\alpha\,\delta_\eta(E - H)\bigr],
+\end{equation}
+identically, while $A_{\mathrm{PSD}}(E) \succeq 0$ has numerical rank bounded by the eigenstates within $\pm 3\eta$ of $E$.
+Estimating $\operatorname{Tr}[A_{\mathrm{PSD}}(E)]$ with \texttt{hutchpp\_\allowbreak trace} \cite{Meyer2021HutchPP} (combining a \texttt{complex128} \texttt{MGS2} low-rank sketch $Q$ with deflated Hutchinson probes on $I - Q Q^\dagger$) achieves $\mathcal{O}(1/N_r^2)$ variance reduction near low-rank band edges and localized trap states.
+Because low-rank sketching can inflate variance on flat full-rank broadband spectra, \texttt{hutchpp\_\allowbreak trace} enforces a zero-selection-bias \textbf{Loop-2 flat-spectrum tail-ratio guard}: from a small pilot sketch (or residual Frobenius/trace ratio), whenever the tail fraction exceeds \texttt{tail\_\allowbreak fallback\_\allowbreak thresh = 0.5}, the driver redirects the remaining matvec budget automatically to plain Hutchinson probing.
+
+For optical spectra, \texttt{verify\_\allowbreak optical\_\allowbreak f\_\allowbreak sum\_\allowbreak rule} certifies spectral-weight conservation against the exact lattice optical $f$-sum rule:
+\begin{equation}
+\label{eq:f_sum_rule}
+\int_0^\infty \operatorname{Re}\sigma_{\alpha\alpha}(\omega)\,d\omega
+= \frac{\pi e^2}{2\hbar^2\,\Omega}\,\operatorname{Tr}\!\bigl[f(H)\,D_{\alpha\alpha}\bigr]
+= -\frac{\pi e^2}{2\hbar^2\,\Omega}\,\operatorname{Tr}\!\bigl[f(H)\,\bigl[r_\alpha, [r_\alpha, H]\bigr]\bigr],
+\end{equation}
+where $D_{\alpha\alpha} \equiv -\bigl[r_\alpha, [r_\alpha, H]\bigr] = \partial^2 H / \partial k_\alpha^2$ is the Hermitian diamagnetic kinetic operator (with $\langle D_{\alpha\alpha}\rangle > 0$ for occupied bands, equivalently $-\frac{\pi e^2}{2\Omega}\langle K_{\alpha\alpha}\rangle$ in terms of the lattice kinetic-energy tensor $K_{\alpha\alpha} = -D_{\alpha\alpha}/\hbar^2$), evaluated matrix-free via \texttt{hutchpp\_\allowbreak trace} on $\sqrt{f(H)}\,D_{\alpha\alpha}\,\sqrt{f(H)}$.
+
+\paragraph{$\mathcal{O}(\sqrt{M})$ checkpointed Chebyshev reverse-mode adjoints (\texttt{cheb\_\allowbreak adjoint.\allowbreak py}).}
+Inverse design of atomistic CQD parameters $\boldsymbol{\theta}$ (band offsets, neck couplings, surface passivation shifts) against a scalar objective $\mathcal{L}(\mu_0, \dots, \mu_{M-1})$ of KPM moments $\mu_k = \operatorname{Re}\langle \mathbf{v}_0 | T_k(\tilde{H}) | \mathbf{v}_0 \rangle$ would naively require storing an $\mathcal{O}(M)$-vector forward tape.
+Applying stride-$\sqrt{M}$ checkpointing \cite{Griewank2000}, \texttt{checkpointed\_\allowbreak kpm\_\allowbreak moments\_\allowbreak and\_\allowbreak grad} stores forward state pairs $(\mathbf{v}_{s-1}, \mathbf{v}_s)$ only every $S = \lceil\sqrt{M}\rceil$ steps, strictly $\le 2\lceil\sqrt{M}\rceil$ checkpoint vectors (a $>11\times$ memory reduction at $M = 512$ and $>23\times$ at $M = 2048$).
+The reverse pass traverses segments backwards, rematerializing forward vectors from each checkpoint and propagating the exact Clenshaw backward adjoint recurrence for upstream cotangents $w_k = \partial\mathcal{L}/\partial\mu_k$:
+\begin{align}
+\label{eq:cheb_adjoint}
+\bar{\mathbf{v}}_{M-1} &= w_{M-1}\mathbf{v}_0,
+\qquad
+\bar{\mathbf{v}}_k = w_k\mathbf{v}_0 + 2\tilde{H}\bar{\mathbf{v}}_{k+1} - \bar{\mathbf{v}}_{k+2}
+\quad (k = M-2, \dots, 1), \nonumber\\
+\frac{\partial\mathcal{L}}{\partial\theta_p}
+&= \frac{1}{a}\operatorname{Re}\!\left\langle \bar{\mathbf{v}}_1 \middle| \frac{\partial H}{\partial\theta_p} \middle| \mathbf{v}_0 \right\rangle
++ \sum_{k=1}^{M-2} \frac{2}{a}\operatorname{Re}\!\left\langle \bar{\mathbf{v}}_{k+1} \middle| \frac{\partial H}{\partial\theta_p} \middle| \mathbf{v}_k \right\rangle.
+\end{align}
+The companion driver \texttt{adamw\_\allowbreak inverse\_\allowbreak design\_\allowbreak kpm} couples these exact gradients directly to decoupled-weight-decay \texttt{AdamW} optimization.
+
+\subsection{Mode B: zero-\texorpdfstring{\texttt{inv\_\allowbreak k}}{inv\_k} on-the-fly Schur-complement FFT-VCA and nanocrystal mechanics}
+\label{sec:tb_mode_b}
+
+Mode~B (in \texttt{kane3d.\allowbreak gpu\_\allowbreak tb.\allowbreak fft\_\allowbreak vca\_\allowbreak gpu}) provides fast, high-accuracy Shift-Invert and complex-contour FEAST eigensolvers for periodic heterostructures from $10^5$ to $> 10^7$ atoms on a single GPU without storing either a CSR matrix or a reciprocal-space inverse table. Unlike folded-spectrum methods \cite{WangZunger1994}, whose condition number scales quadratically with inverse level spacing, \texttt{FFT-VCA} preconditions moderate-contrast supercells efficiently in $\mathcal{O}(N_{\mathrm{prim}} \log N_{\mathrm{prim}})$ time using $< 64\,\mathrm{KiB}$ of persistent device tables ($7.03\,\mathrm{KiB}$ in $sp^3s^*+\mathrm{SOC}$ and $28.12\,\mathrm{KiB}$ in $sp^3d^5s^*+\mathrm{SOC}$). Conversely, high-contrast vacuum-passivated quantum dots and multi-million-atom trap supercrystals, where abrupt vacuum boundaries break translational VCA proximity, are solved without linear-system preconditioners via batched GPU \texttt{ChebFD} \cite{Pieper2016} (Section~\ref{sec:tb_mode_a}).
+
+Under the 3D discrete Fourier transform over $\mathbf{p} \in \mathbb{Z}_{2n_x} \times \mathbb{Z}_{2n_y} \times \mathbb{Z}_{n_z}$ with dual grid indices $(g_1, g_2, g_0)$, the VCA bulk Hamiltonian $H_{\mathrm{VCA}}(\mathbf{k})$ block-diagonalizes into $N_{\mathrm{prim}}$ independent $2 d_{\mathrm{loc}} \times 2 d_{\mathrm{loc}}$ anion-cation blocks at reciprocal coordinates
+\begin{equation}
+\label{eq:fcc_dual_q}
+q_x = \frac{g_1 + k_x}{n_x} + \frac{g_0}{n_z},
+\qquad
+q_y = \frac{g_2 + k_y}{n_y} + \frac{g_0}{n_z},
+\qquad
+q_z = \frac{g_0 + k_z}{n_z},
+\end{equation}
+taking the exact $2 \times 2$ block form
+\begin{equation}
+\label{eq:hvca_block}
+H_{\mathrm{VCA}}(\mathbf{q}) =
+\begin{pmatrix}
+D_a & V(\mathbf{q})^\dagger \\
+V(\mathbf{q}) & D_c
+\end{pmatrix},
+\qquad
+V(\mathbf{q}) = V_0(\mathbf{q}) \otimes I_{n_{\mathrm{spin}}},
+\end{equation}
+where $D_a$ and $D_c$ ($d_{\mathrm{loc}} \times d_{\mathrm{loc}}$ complex blocks) are the constant VCA onsite + SOC matrices and $V_0(\mathbf{q})$ ($n_{\mathrm{orb}} \times n_{\mathrm{orb}}$) is the four-bond cation-to-anion Fourier sum
+\begin{equation}
+\label{eq:v0_q}
+V_0(\mathbf{q}) = T_{\mathrm{VCA}}^{(0)}
++ e^{i\pi(q_y + q_z)} T_{\mathrm{VCA}}^{(1)}
++ e^{i\pi(q_x + q_z)} T_{\mathrm{VCA}}^{(2)}
++ e^{i\pi(q_x + q_y)} T_{\mathrm{VCA}}^{(3)}.
+\end{equation}
+
+Because $D_a - \sigma I$ does not depend on $\mathbf{q}$, \texttt{OnTheFly\allowbreak FFTVca\allowbreak Preconditioner} pre-inverts it once per complex shift $\sigma \in \mathbb{C}$,
+\begin{equation}
+\label{eq:anion_inv}
+A_a(\sigma) = (D_a - \sigma I)^{-1},
+\end{equation}
+and solves $(H_{\mathrm{VCA}}(\mathbf{q}) - \sigma I) \binom{\mathbf{x}_a}{\mathbf{x}_c} = \binom{\mathbf{b}_a}{\mathbf{b}_c}$ on the fly in Fourier space via the analytic $d_{\mathrm{loc}} \times d_{\mathrm{loc}}$ ($10 \times 10$ in $sp^3s^*+\mathrm{SOC}$, $20 \times 20$ in $sp^3d^5s^*+\mathrm{SOC}$) Schur complement:
+\begin{align}
+\label{eq:schur_vca}
+S(\mathbf{q}; \sigma) &= (D_c - \sigma I) - V(\mathbf{q})\, A_a(\sigma)\, V(\mathbf{q})^\dagger, \nonumber\\
+S(\mathbf{q}; \sigma)\,\mathbf{x}_c &= \mathbf{b}_c - V(\mathbf{q})\, A_a(\sigma)\,\mathbf{b}_a, \nonumber\\
+\mathbf{x}_a &= A_a(\sigma)\bigl(\mathbf{b}_a - V(\mathbf{q})^\dagger \mathbf{x}_c\bigr).
+\end{align}
+Because $V(\mathbf{q})$ is spin-diagonal, forming $S(\mathbf{q}; \sigma)$ exploits the Kronecker structure directly without expanding $V_0(\mathbf{q})$ to full spin-orbital dimension. If a pivot during partial-pivoted Gaussian elimination falls below tolerance, the kernel rebuilds only that mode with imaginary shift $-i \eta_{\mathrm{reg}} I$ ($\eta_{\mathrm{reg}} = 10^{-8}\,\mathrm{eV}$, sign flipped for adjoint views).
+
+Eliminating the \texttt{inv\_\allowbreak k} table shrinks persistent preconditioner storage from $214.7\,\mathrm{GB}$ (\texttt{c64}) or $429.5\,\mathrm{GB}$ (\texttt{c128}) at $n = 256$ to exactly $7{,}200\,\mathrm{B}$ ($7.03\,\mathrm{KiB}$) for $sp^3s^*+\mathrm{SOC}$ and $28{,}800\,\mathrm{B}$ ($28.12\,\mathrm{KiB}$) for $sp^3d^5s^*+\mathrm{SOC}$, storing only $(D_a, D_c, A_a, D_c - \sigma I, T_{\mathrm{VCA}}[4])$. Three GPU implementation choices maximize throughput within $22.5\,\mathrm{GiB}$ VRAM:
+\begin{enumerate}
+\item \textit{Channel-wise in-place 3D \texttt{cuFFT}.} Setting \texttt{fft\_\allowbreak mode="channel"} transforms each of the $2 d_{\mathrm{loc}}$ spin-orbital channels sequentially through one cached single-channel \texttt{cuFFT} plan and one $(2 n_x, 2 n_y, n_z)$ scratch buffer, cutting FFT workspace by $20\times$ ($sp^3s^*+\mathrm{SOC}$) to $40\times$ ($sp^3d^5s^*+\mathrm{SOC}$) compared with batched transforms.
+\item \textit{Competing register-local vs.\ CTA shared-memory CUDA kernels.} Between the forward and inverse 3D FFTs, \texttt{get\_\allowbreak schur\_\allowbreak cuda\_\allowbreak source} compiles two 64-bit CUDA C++ variants. Variant \texttt{"register"} assigns one thread per $\mathbf{q}$-point with thread-local $V_0$ and $S(\mathbf{q})$ ($128$ threads/block for $d_{\mathrm{loc}} \le 10$, $64$ for $d_{\mathrm{loc}} = 20$). Variant \texttt{"shared"} assigns a cooperative $d_{\mathrm{loc}}$-thread team per $\mathbf{q}$-point tiled inside $< 44\,\mathrm{KiB}$ static \texttt{\_\allowbreak \_\allowbreak shared\_\allowbreak \_\allowbreak } memory per CTA to prevent local-memory spilling at $d_{\mathrm{loc}} = 20$.
+\item \textit{Host-pinned outer Arnoldi and $< 0.02\,\mathrm{ms}$ FEAST refactoring.} In \texttt{solve\_\allowbreak matrixfree\_\allowbreak fft\_\allowbreak vca}, ARPACK \texttt{eigsh} keeps its outer Arnoldi subspace in host RAM and streams one vector at a time through a page-locked staging buffer (\texttt{host\_\allowbreak pinned\_\allowbreak arnoldi=True}) into GPU right-preconditioned restarted $\mathrm{GMRES}(m)$ \cite{SaadSchultz1986} (using twice-is-enough MGS reorthogonalization and exact unpreconditioned residuals), followed by column-streamed Rayleigh--Ritz polishing. For the FEAST solver \texttt{solve\_\allowbreak matrixfree\_\allowbreak fft\_\allowbreak vca\_\allowbreak feast} \cite{Polizzi2009}, calling \texttt{refactor(z)} updates the single $d_{\mathrm{loc}} \times d_{\mathrm{loc}}$ inverse $A_a(z)$ in $< 0.02\,\mathrm{ms}$ (median $0.019\,\mathrm{ms}$). Its companion \texttt{adjoint\_\allowbreak view()} supplies $(H_{\mathrm{VCA}} - z^* I)^{-1}$ in zero extra memory by loading $A_a^\dagger$ and $(D_c - z I)^\dagger$ inside the kernel.
+\end{enumerate}
+
+\paragraph{Keating VFF relaxation and facet-selective $sp^3$ ligand passivation.}
+For lattice-mismatched nanostructures and finite colloidal quantum dots, \texttt{kane3d.\allowbreak mechanics.\allowbreak vff\_\allowbreak and\_\allowbreak ligands} couples atomistic tight-binding to valence-force-field mechanics and surface chemistry. The routine \texttt{keating\_\allowbreak vff\_\allowbreak relax} minimizes the periodic zincblende Keating elastic energy \cite{Martin1970},
+\begin{equation}
+\label{eq:keating_vff}
+E_{\mathrm{VFF}}
+= \sum_{(i,j)} \frac{3 \alpha_{ij}}{16 d_{0,ij}^2}\left(|\mathbf{r}_{ij}|^2 - d_{0,ij}^2\right)^2
++ \sum_{(j\text{-}i\text{-}k)} \frac{3 \beta_{ijk}}{8 d_{0,ij} d_{0,ik}}\left(\mathbf{r}_{ij}\cdot\mathbf{r}_{ik} + \frac{1}{3} d_{0,ij} d_{0,ik}\right)^2,
+\end{equation}
+via vectorized analytic gradients and L-BFGS-B using Martin's HgTe and CdTe force constants \cite{Martin1970}, returning relaxed bond lengths for Harrison $(d_0/d)^\eta$ hopping scaling (and Track~A1 \texttt{int8} quantization via Eq.~\eqref{eq:bond_strain_q}) together with per-atom least-squares deformation-gradient strain tensors. For finite nanocrystals carved with open boundaries, \texttt{apply\_\allowbreak facet\_\allowbreak ligand\_\allowbreak passivation} locates all under-coordinated surface sites ($z_i < 4$), identifies their missing tetrahedral dangling-bond unit vectors $\hat{\mathbf{d}}_m$, classifies each atom into polar $\{111\}\text{A/B}$ faces, non-polar $\{110\}$ zig-zag dimers ($\hat{\mathbf{d}}_i \cdot \hat{\mathbf{d}}_j = +1/3$), or $\{100\}$ di-dangling sites, and adds the Lee--Oyafuso--Klimeck $sp^3$ hybrid dangling-bond passivation operator \cite{LeeOyafuso2004},
+\begin{equation}
+\label{eq:ligand_passivation}
+\Delta H_i = \sum_{m=1}^{4 - z_i} \Delta E_{\mathrm{facet}}(i)\, |h_{\hat{\mathbf{d}}_m}\rangle\langle h_{\hat{\mathbf{d}}_m}| \otimes I_{\mathrm{spin}},
+\qquad
+|h_{\hat{\mathbf{d}}}\rangle = \frac{1}{2}|s\rangle + \frac{\sqrt{3}}{2}\bigl(d_x|p_x\rangle + d_y|p_y\rangle + d_z|p_z\rangle\bigr),
+\end{equation}
+with facet- and ligand-selective energy shifts (thiol, CPT, EtSH, ideal hydrogen, and the Track~A1 bipolar $\Delta E_a = -15\,\mathrm{eV}$, $\Delta E_c = +15\,\mathrm{eV}$ shifts) that push surface dangling-bond states cleanly out of the infrared bandgap.
+
+\subsection{Track B: amortized multiscale engine (\texorpdfstring{$D \sim 10^9 \to D_{\mathrm{eff}} \sim 10^5$}{D \textasciitilde 10\textasciicircum 9 -> D\_eff \textasciitilde 10\textasciicircum 5})}
+\label{sec:tb_track_b}
+
+Simulating carrier transport and band-edge electrostatics across macroscopic 3D CQD supercrystals with $N_{\mathrm{QD}} \ge 10^4$ disordered nanocrystals corresponds to $D \sim 10^9$ atomistic spin-orbitals, yet low-energy transport is governed by only $m \in [4, 16]$ Kramers-paired frontier states per dot ($D_{\mathrm{eff}} = m N_{\mathrm{QD}} \sim 10^5$).
+Track~B systematically compresses the atomistic operator by $\sim 10^4\times$ while rigorously enforcing Hermiticity and spin-$\frac{1}{2}$ time-reversal symmetry $\mathcal{T} = (I \otimes (-i\sigma_y))\mathcal{K}$ ($\mathcal{T}^2 = -I$).
+
+\paragraph{Overlapping periodic Wannier-patch L\"owdin/Schur downfolding (\texttt{multiscale.\allowbreak wannier\_\allowbreak patch}).}
+Naive disjoint partitioning of epitaxially necked QDs severs covalent inter-dot bonds and introduces uncontrolled boundary errors.
+Instead, \texttt{kane3d} constructs \emph{overlapping} dot+neck patches and extracts $m$ (even) strictly Kramers-paired orthonormal local modes $\Phi_p = [\phi_1, \mathcal{T}\phi_1, \dots, \phi_{m/2}, \mathcal{T}\phi_{m/2}]$ ($\Phi_p^\dagger \Phi_p = I_m$, $\mathcal{T}\Phi_p = \Phi_p J_m$ to $< 10^{-14}$) via symplectic SVD (\texttt{kramers\_\allowbreak paired\_\allowbreak svd}).
+Before any downfolding proceeds, an automated \textbf{Loop-2 cut-bond leakage guard} (\texttt{check\_\allowbreak cut\_\allowbreak bond\_\allowbreak boundary\_\allowbreak weight}) inspects every nonzero off-diagonal coupling $H_{ij}$ not jointly contained in at least one patch $\Omega_p$ and computes both the active wavefunction weight on cut-bond/uncovered degrees of freedom and the hopping leakage $\|H_{\mathrm{cut}}\Psi\|_F / \|H_{\mathrm{off}}\Psi\|_F$; any partition whose cut-bond leakage exceeds $5\%$ ($0.05$) is rejected automatically.
+
+On each local monomer or dimer cluster with orthonormal Kramers-paired active basis $P \in \mathbb{C}^{D_c \times m}$ and orthogonal complement $Q$, \texttt{schur\_\allowbreak downfold\_\allowbreak cluster} performs exact L\"owdin/Schur-complement downfolding \cite{Lowdin1951} at reference energy $E_0$:
+\begin{align}
+\label{eq:schur_downfold}
+X &= Q(E_0 I - H_{QQ})^{-1} H_{QP}, \quad \Sigma(E_0) = H_{PQ}(E_0 I - H_{QQ})^{-1} H_{QP}, \quad Z = (I + X^\dagger X)^{-1}, \nonumber\\
+H_{\mathrm{eff}} &= E_0 I + Z^{1/2}\bigl(H_{PP} + \Sigma(E_0) - E_0 I\bigr)Z^{1/2}, \nonumber\\
+v_{\mathrm{eff}} & = Z^{1/2}\bigl(P + X\bigr)^\dagger v \bigl(P + X\bigr) Z^{1/2},
+\end{align}
+evaluating $X$ via dense QR below \texttt{dense\_\allowbreak threshold} or via a sparse Green's-function / nonsingular bordered saddle-point LU factorization above it, and supporting both bare ($Z^{1/2} P^\dagger v P Z^{1/2}$) and full dressed ($Z^{1/2}(P + X)^\dagger v (P + X) Z^{1/2}$) velocity renormalization.
+Crucially, the routine asserts that the raw downfolded TRS deviation $\|H_{\mathrm{eff}} - \mathcal{T} H_{\mathrm{eff}} \mathcal{T}^{-1}\|_{\max}$ (and $\|v_{\mathrm{eff}} + \mathcal{T} v_{\mathrm{eff}} \mathcal{T}^{-1}\|_{\max}$) lies below $10^{-12}$ \emph{prior} to exact symmetry projection, guaranteeing zero Kramers breaking.
+
+\paragraph{$SU(2)\times\mathcal{T}$-equivariant quaternion \texttt{LoRA} dimer surrogate, \texttt{KV-Cache}, and \texttt{MoE} routing (\texttt{multiscale.\allowbreak lora\_\allowbreak dimer\_\allowbreak tb}).}
+To amortize cluster downfolding across $10^4+$ disordered QDs, \texttt{Equivariant\allowbreak LoRADimer\allowbreak Surrogate} adapts low-rank adaptation (\texttt{LoRA}) \cite{Hu2022LoRA} directly to the real quaternion algebra $\mathbb{H}$.
+Every $2\times 2$ Kramers spinor block is parameterized as $M_{ab} = c_0 I_2 + i(c_1\sigma_x + c_2\sigma_y + c_3\sigma_z)$ with $c_\mu \in \mathbb{R}$, ensuring that onsite blocks lie in $\operatorname{Herm}(m/2, \mathbb{H})$ (Hermitian and TRS-even), inter-dot couplings lie in $\mathbb{H}^{(m/2)\times(m/2)}$ dressed by the exact $SU(2)$ Wigner $D^{(1/2)}$ spinor rotation $R(\boldsymbol{\theta}_{\mathrm{tilt}}) = I_{m/2} \otimes \exp(-i\boldsymbol{\theta}_{\mathrm{tilt}}\cdot\boldsymbol{\sigma}/2)$, and onsite velocity blocks lie in $i\,\operatorname{SkewHerm}(m/2, \mathbb{H})$ (Hermitian and TRS-odd):
+\begin{align}
+\label{eq:lora_dimer}
+H_{\mathrm{on}}^{(q)}(\boldsymbol{\xi}_q) &= H_0 + U_q(\boldsymbol{\xi}_q)\,\Lambda_q(\boldsymbol{\xi}_q)\,U_q(\boldsymbol{\xi}_q)^\dagger, \nonumber\\
+T_{pq}(\boldsymbol{\xi}_{pq}) &= \bigl(T_0 + A_{pq}(\boldsymbol{\xi}_{pq})\,B_{pq}(\boldsymbol{\xi}_{pq})^\dagger\bigr)\,R(\boldsymbol{\theta}_{\mathrm{tilt}}),
+\end{align}
+where $\boldsymbol{\xi}_q$ encodes dot radius, electrostatic potential, and surface dipole, and $\boldsymbol{\xi}_{pq}$ encodes dimer detuning, neck width, and 3D relative tilt $\boldsymbol{\theta}_{\mathrm{tilt}}$.
+Because every low-rank factor resides strictly in $\mathbb{H}$ and $R(\boldsymbol{\theta}_{\mathrm{tilt}})$ commutes with $\mathcal{T}$, Hermiticity, $\mathcal{T} H \mathcal{T}^{-1} = H$, and $\mathcal{T} v \mathcal{T}^{-1} = -v$ hold to machine precision ($< 10^{-13}\,\mathrm{eV}$) for arbitrary disorder and arbitrary 3D lattice tilt.
+
+During superlattice assembly (\texttt{assemble\_\allowbreak superlattice\_\allowbreak csr}), two LLM-inspired systems primitives accelerate inference without sacrificing fidelity on rare defects:
+\begin{enumerate}
+    \item \textit{Quantized \texttt{KV-Cache} core bank (\texttt{CachedSchurCoreBank}):} Interior dot feature tokens are quantized onto discrete bins to cache and reuse pre-evaluated core blocks $(H_{\mathrm{core}}, v_{\mathrm{core}})$, applying exact linear electrostatic residual compensation $\Delta\varepsilon_q I_m$ on cache hits.
+    \item \textit{Mixture-of-Experts (\texttt{MoE}) anomaly routing:} Standardized feature $z$-scores (default threshold $3.5\sigma$, plus optional explicit defect masks) route smooth in-distribution cores to the \texttt{KV-Cache}, smooth necks to batched quaternion \texttt{LoRA} inference, and out-of-distribution anomaly or trap dots/necks directly to exact atomistic Schur fallback (\texttt{exact\_\allowbreak core\_\allowbreak evaluator} / \texttt{exact\_\allowbreak dimer\_\allowbreak evaluator}), assembling $10^4$-QD ($D_{\mathrm{eff}} = 1.6\times 10^5$ at $m=16$) CSR Hamiltonians and velocities in seconds.
+\end{enumerate}
+
+\paragraph{Self-consistent 3D FFT Poisson--Schr\"odinger electrostatics (\texttt{electrostatics.\allowbreak poisson\_\allowbreak 3d}).}
+Charge transfer, doping, and gating in CQD solids are solved self-consistently by coupling the compressed superlattice Hamiltonian $H_{\mathrm{eff}} - e\,\operatorname{diag}(\phi_q)$ (plus single-dot Coulomb charging energies $U_c = e^2 / (4\pi\varepsilon_0 \kappa_{\mathrm{eff}} R_q)$) to the 3D Poisson equation $-\nabla\cdot(\varepsilon_0 \kappa(\mathbf{r})\nabla\phi) = \rho$.
+For uniform dielectric $\kappa$, \texttt{solve\_\allowbreak poisson\_\allowbreak 3d\_\allowbreak fft} solves periodic boxes via exact spectral 3D \texttt{rfftn} and gated 2D-periodic slabs via 2D \texttt{rfft2} plus exact cell-centered \texttt{DST-II} along $z$; for high-contrast spatially varying $\kappa(\mathbf{r})$ (high-$\kappa$ dots embedded in low-$\kappa$ ligand/shell matrices), \texttt{solve\_\allowbreak poisson\_\allowbreak 3d\_\allowbreak variable\_\allowbreak eps} applies FFT-preconditioned Conjugate Gradient (PCG) over conservative harmonic-face finite volumes.
+The driver \texttt{solve\_\allowbreak self\_\allowbreak consistent\_\allowbreak poisson\_\allowbreak schrodinger} evaluates carrier densities via deterministic distance-colored Chebyshev Fermi--Dirac probing (or exact/KPM options) with Kerker/Helmholtz-preconditioned Anderson/Pulay mixing.
+
+\paragraph{Hybrid \texttt{QTT} + sparse defect potential compression (\texttt{multiscale.\allowbreak qtt\_\allowbreak hybrid}).}
+To compress multi-scale electrostatic, strain, and superlattice envelope potentials on $N = 2^L$ grids without sacrificing point-defect fidelity, \texttt{HybridQTT\allowbreak SparsePotential} decomposes any potential field as
+\begin{equation}
+\label{eq:qtt_hybrid}
+V(x) = V_{\mathrm{QTT}}(x) + \Delta V_{\mathrm{sparse}}(x),
+\end{equation}
+compressing the structured multi-scale background into a Quantics Tensor Train (\texttt{QTT}) across the $L = \log_2 N$ binary length scales via TT-SVD \cite{Khoromskij2011} (with guaranteed global Frobenius error bound $\delta = \mathrm{tol}\,\|V\|_2 / \sqrt{L - 1}$) and isolating discrete point or neck defects via robust MAD outlier detection plus iterative low-rank QTT inpainting (\texttt{from\_\allowbreak total\_\allowbreak potential}).
+We highlight an essential mathematical boundary documented and tested in \texttt{kane3d}: whereas smooth periodic envelopes, electrostatic gate profiles, and continuum strain gradients compress to small bond dimensions ($r_{\max} \le 14$, yielding $40\times\text{--}100\times$ compression), uncorrelated white-noise disorder exhibits maximal entanglement across binary length scales and triggers exponential TT rank blowup ($r \to \mathcal{O}(\sqrt{N})$). Separating sparse defects into $\Delta V_{\mathrm{sparse}}$ preserves low-rank QTT compression on structured backgrounds, while genuinely dense white-noise fields must bypass QTT and reside in direct bit-packed or sparse storage.
+
+\paragraph{Tamper-evident \texttt{kane3d.\allowbreak bundle.\allowbreak v2} transport export (\texttt{io.\allowbreak transport\_\allowbreak export}).}
+Finally, \texttt{export\_\allowbreak cqd\_\allowbreak transport\_\allowbreak bundle} packages downfolded Wannier-patch Hamiltonians (\texttt{H\_\allowbreak onsite}, \texttt{edge\_\allowbreak src}, \texttt{edge\_\allowbreak dst}, optional \texttt{edge\_\allowbreak shift}, \texttt{T\_\allowbreak coupling}, \texttt{v\_\allowbreak eff}), per-dot charging energies \texttt{U\_\allowbreak charging\_\allowbreak eV}, converged 3D potentials \texttt{phi\_\allowbreak electrostatic\_\allowbreak V}, and the spinful time-reversal unitary \texttt{time\_\allowbreak reversal\_\allowbreak U} into a self-contained \texttt{transport\_\allowbreak arrays.\allowbreak npz} archive paired with provenance-tracked \texttt{metadata.\allowbreak json} and a self-verifying \texttt{manifest\_\allowbreak sha256.\allowbreak json} under schema \texttt{"kane3d.\allowbreak bundle.\allowbreak v2"}.
+Calling \texttt{verify\_\allowbreak cqd\_\allowbreak transport\_\allowbreak bundle} certifies cryptographic SHA-256 integrity across every file and manifest payload alongside automated onsite Hermiticity, coupling adjoint ($T_{qp} = T_{pq}^\dagger$), velocity Hermiticity, and Kramers/TRS ($U_{\mathrm{TR}} H^* U_{\mathrm{TR}}^\dagger = H$, $U_{\mathrm{TR}} U_{\mathrm{TR}}^* = -I$) gates before handoff to downstream Kubo--Greenwood, NEGF, or kinetic Monte Carlo transport solvers.
+
+\subsection{Device, thermal-transport, and collective-optical validation formulations (\texttt{physics\_\allowbreak cases})}
+\label{sec:physics_cases_formulation}
+
+To verify end-to-end physical accuracy across zincblende, rocksalt, and cubic $Pm\bar{3}m$ halide-perovskite quantum-dot superlattices without modifying core matrix-free stencil signatures, the \texttt{kane3d.\allowbreak physics\_\allowbreak cases} subpackage couples Track~A and Track~B operators to three device- and collective-level solvers:
+
+\paragraph{1. Nyquist-safe Kubo--Bastin gating, spanning-backbone projection, and discrete self-energy-subtracted 3D FET electrostatics.}
+Evaluating thermally broadened DC transport across 12+ decades of mid-gap suppression requires resolving the squared Gaussian filter kernel $[G_\eta(E - E_n)]^2$ of effective width $\sigma_{\mathrm{eff}} = \eta/\sqrt{2}$.
+We sample the $T=0$ PSD trace kernel $\Sigma_{\alpha\alpha}(E;\eta)$ on a Nyquist-safe grid $\Delta E \le \min(0.5\,\eta/\sqrt{2},\,5\,\mathrm{meV})$, interpolate $\ln\Sigma_{\alpha\alpha}(E;\eta)$ via shape-preserving monotone piecewise cubic Hermite polynomials (PCHIP), and integrate $(-\partial f/\partial E)\Sigma_{\alpha\alpha}(E;\eta)$ across the full padded spectrum without premature $7k_B T$ window truncation.
+Each HgTe nanocrystal is represented in a cubic-complete $10$-mode spinor basis $1S_h(2)\oplus 1S_e(2)\oplus 1P_{e,x,y,z}(6)$ transforming under 3D orientational disorder $\boldsymbol{\theta}_q$ via $U_{\mathrm{rot}}(\boldsymbol{\theta}_q) =\allowbreak (I_2 \oplus R_{\mathrm{orb}}^{(1)}(\boldsymbol{\theta}_q)) \otimes\allowbreak D^{(1/2)}(\boldsymbol{\theta}_q)$, which commutes identically with spin-$1/2$ time reversal $\mathcal{T} = (I_5 \otimes (-i\sigma_y))\mathcal{K}$.
+For bond-percolated networks ($p_{\mathrm{neck}} < 1$), restricting both $H$ and $M_x = i[H, x]$ to the unwrapped two-terminal spanning backbone $\mathcal{B}$ separates true DC percolation ($\sigma_{\mathrm{DC}}^{\mathrm{bb}} \equiv 0$ below $p_c$) from finite-$\eta$ intra-cluster AC polarization.
+In 3D top-gated FET sweeps across bias $V_G$, double-counting between the discrete Poisson grid Green's function $G_{00}^{\mathrm{grid}}$ and the continuum dot charging energy $U_c = e^2/(4\pi\varepsilon_0\kappa R)$ is eliminated by applying only the sub-grid residual
+\begin{equation}
+\label{eq:subgrid_hubbard}
+\Delta U_c^{\mathrm{sub}} = \max\!\bigl(0,\; U_c - e^2 G_{00}^{\mathrm{grid}}\bigr), \qquad
+J_{\mathrm{TF}}(\boldsymbol{\phi}) = -\nabla\cdot(\varepsilon_0\kappa\nabla) + \frac{e^2}{V_{\mathrm{cell}}}\operatorname{diag}\!\left(\frac{\chi_q}{1 + \Delta U_c^{\mathrm{sub}}\chi_q}\right),
+\end{equation}
+solved via local Thomas--Fermi Newton--Armijo iterations with two-point $(\boldsymbol{\phi}, \Delta\mathbf{N})$ secant continuation \cite{Lan2020,Zhang2024,Yang2022,Chen2019,Greboval2019}.
+
+\paragraph{2. Rocksalt IV--VI Debye--Gr\"uneisen Wills--Harrison dilation, Jacobian-normalized Fan--Debye--Waller shifts, and envelope polaron narrowing.}
+For rocksalt PbS superlattices \cite{Poddubny2012PbS}, integrating the Debye--Gr\"uneisen thermal expansion $a_0(T) =\allowbreak a_0(0)\exp\!\bigl(\int_0^T \alpha_\infty\allowbreak C_{\mathrm{Debye}}(T'/\Theta_D)\,dT'\bigr)$ and rescaling nearest-neighbor Slater--Koster channels with orbital-shell Wills--Harrison exponents ($\eta_{sp}=2.0$, $\eta_{pd}=3.5$, $\eta_{dd}=5.0$) natively reproduces the anomalous positive IV--VI $L$-point thermal gap slope $(\partial E_g/\partial T)_{\mathrm{TE}} > 0$ and its parameter-free confinement reduction at small diameter $D$ \cite{Dalven1969,Olkhovets1998,Dey2013}.
+Because the Poddubny $sp^3d^5s^*+\mathrm{SOC}$ $L$-point band edges hybridize $\mathrm{Pb}(6s)$ ($41.1\%$ VBM weight) and $\mathrm{S}(3d)$ ($17.0\%$ CBM weight), symmetric $\mathrm{Pb}(6p)$/$\mathrm{S}(3p)$ Fan--Debye--Waller onsite shifts are normalized by the live Hellmann--Feynman Jacobian $J_p(L) =\allowbreak \tfrac{1}{2}(w_{\mathrm{S},3p}^{\mathrm{VBM}} +\allowbreak w_{\mathrm{Pb},6p}^{\mathrm{CBM}}) \approx 0.570$ so $100\%$ of $\Delta\Sigma_{\mathrm{ep}}(T, D)$ transfers to $E_g(L)$ \cite{Krauss1997}.
+Crucially, Holstein/Fr\"ohlich polaron bandwidth narrowing $\zeta_{\mathrm{pol}}(T) =\allowbreak \exp[-S_{\mathrm{HR}}(\coth(\hbar\omega_{\mathrm{LO}}/2k_B T)-\allowbreak 1)]$ is applied strictly to downfolded inter-dot envelope couplings $T_{pq}^{\mathrm{pol}}(T) =\allowbreak \zeta_{\mathrm{pol}}(T)\,T_{pq}^{(0)}(a_0(T))$ (never to intra-neck atomic Slater--Koster bonds, which would falsely shift local $s$-$p$-$d$ band centers), while $O_h\times\mathcal{T}$ ($20$-point) and $D_{2h}\times\mathcal{T}$ ($64$-point) irreducible $\mathbf{k}$-stars accelerate carrier-conserving $\mu(T)$ sweeps \cite{Whitham2016,Liu2019,Yazdani2020,Septianto2023,Abelson2022}.
+
+\paragraph{3. Gauge-invariant $J=1$ bright-triplet SVD, sesquilinear radiative Green's tensors, and 4-level single-exciton-blockaded superfluorescence.}
+From the $3\times 4$ complex interband spinor velocity matrix $\mathcal{M}_{\alpha,(c,v)} = \langle\psi_c|\hbar\hat{v}_\alpha|\psi_v\rangle$ of a cubic $Pm\bar{3}m$ $\mathrm{CsPbBr_3}$ nanocube \cite{Nestoklon2023,Becker2018}, singular value decomposition $\mathcal{M} = U\Sigma V^\dagger$ isolates the zero-dipole $J=0$ dark singlet ($\|\mathcal{M}\mathbf{v}_4\|_2 < 10^{-14}\,\mathrm{eV\,\AA}$) and three orthogonal $J=1$ bright-triplet dipoles $\boldsymbol{\mu}_{q,\alpha}$ dressed by dielectric local-field screening and Kayanuma giant oscillator strength.
+Assembling the $3N_{\mathrm{QD}}\times 3N_{\mathrm{QD}}$ retarded dyadic Green's interaction in cancellation-free spherical Bessel/Hankel form with sesquilinear bra conjugation,
+\begin{equation}
+\label{eq:perovskite_greens}
+\hbar\Gamma_{\mathrm{rad},(p\alpha,q\beta)} = \frac{2 k_0^3}{4\pi\varepsilon_0\varepsilon_{\mathrm{m}}}\,\boldsymbol{\mu}_{p\alpha}^\dagger \operatorname{Im}\tilde{\mathbf{G}}(\mathbf{R}_{pq})\,\boldsymbol{\mu}_{q\beta}, \;
+V_{\mathrm{dd},(p\alpha,q\beta)} = -\frac{k_0^3}{4\pi\varepsilon_0\varepsilon_{\mathrm{m}}}\,\boldsymbol{\mu}_{p\alpha}^\dagger \operatorname{Re}\tilde{\mathbf{G}}(\mathbf{R}_{pq})\,\boldsymbol{\mu}_{q\beta},
+\end{equation}
+guarantees $\Gamma_{\mathrm{rad}} = \Gamma_{\mathrm{rad}}^\dagger \succeq 0$ for both linear and chiral polarizations \cite{Mattiotti2020,Mattiotti2023}.
+Time-domain Dicke superfluorescence evolves each nanocube as a single-exciton-blockaded 4-level emitter $\{|G\rangle,|X\rangle,|Y\rangle,|Z\rangle\}$ with initial trace $\operatorname{Tr}C(0) = N_{\mathrm{active}}$ ($1.0$ exciton/nanocube), exact 4-level inversion weight $W_p(t) = n_{p,G}(t) I_3 - C_{pp}(t)$ where $n_{p,G}(t) = 1 - \sum_{\gamma=1}^3 C_{p\gamma,p\gamma}(t)$, exact two-site operator commutators, and $\mathcal{O}(N_{\mathrm{traj}}N_{\mathrm{QD}}\log N_{\mathrm{QD}})$ zero-padded $2\times$ 3D-FFT discrete Truncated Wigner (dTWA) trajectories for $N_{\mathrm{QD}}$ up to $10^4$, paired with cooperative Dicke-ladder superabsorption metrics \cite{Raino2018,Cherniukh2021,Blach2022,Higgins2014,Yang2021,Quach2022}.
+
+\subsection{Zero-fit quantum-vs-classical mesoscopic anomaly discovery, bare-primitive MDL distillation, and Path-B minimax falsification (\texttt{discovery})}
+\label{sec:discovery_formulation}
+
+Beyond forward validation of known superlattice regimes, \texttt{kane3d.\allowbreak discovery} implements a self-falsifying two-path discovery engine designed to isolate mesoscopic CQD regimes where quantum coherence diverges by $>10\times$ from classical hopping/mean-field baselines without free fitting parameters:
+
+\paragraph{1. Path-A matched quantum-vs-classical comparator and 16-level Crank--Nicolson AMS (\texttt{discovery.\allowbreak oracle}).}
+For every candidate disordered $N_x \times N_y \times L_z$ CQD column or 3D slab (\texttt{Column\allowbreak Disorder\allowbreak Config}, locked to SHA-256 material cards across \texttt{HgTe}, \texttt{PbSe}, \texttt{PbS}, and \texttt{CsPbBr3}), \texttt{evaluate\_\allowbreak oracle\_\allowbreak comparison} constructs two matched solvers on the identical microscopic disorder realization:
+(i)~\emph{Oracle~Q} solves open-system quantum transport via block-tridiagonal non-Hermitian Schur-complement Green's functions coupled to current-conserving thermal B\"uttiker dephasing probes \cite{Buttiker1988} (separating intrinsic acoustic/LO-phonon dephasing $\Gamma_{\mathrm{ph}}(T)$ from elastic defect scattering so clean $300\,\mathrm{K}$ PbS films recover bulk-like Ohmic series scaling, while Zone~A4 optical stacks solve the matrix-direct non-Hermitian bright-triplet collective resolvent certified by the Matrix Determinant Lemma and Cauchy contour winding); and
+(ii)~\emph{Oracle~C} solves the 3D Poisson--Kirchhoff resistor network with broken-neck local electric-field concentration ($3\times$ voltage pile-up across severed necks) and independent-emitter Beer--Lambert absorption.
+Every evaluation enforces $<10^{-10}$ scattering-matrix unitarity, B\"uttiker probe-current conservation, and Kirchhoff node-current conservation, applies a single-precision-safe physical zero-current floor $G_{\mathrm{floor}} = 10^{-10}\,G_0$ (preventing sub-\texttt{float32} classical underflows from inflating ratios), and anchors \texttt{complex64}/\texttt{float64}-accumulated GPU sweeps against exact \texttt{complex128} solves.
+To resolve rare mesoscopic column configurations ($p_{\mathrm{tail}} \sim 10^{-4}\text{--}10^{-3}$) alongside $10^6$-column batched GPU Monte Carlo, \texttt{run\_\allowbreak ams\_\allowbreak rare\_\allowbreak event\_\allowbreak splitting} implements 16-level Adaptive Multilevel Splitting (AMS) \cite{CerouGuyader2007} with preconditioned Crank--Nicolson Gaussian proposals $\mathbf{z}' = \sqrt{1-\beta^2}\,\mathbf{z} + \beta\boldsymbol{\xi}$ that preserve the exact $\mathcal{N}(\mathbf{0}, I)$ disorder measure to machine precision, reporting macroscopic parallel-mesa conductance $\sum_i G_{Q,i} / \sum_i G_{C,i}$ separately from single-nanopillar tail quantiles.
+
+\paragraph{2. Macro-free bare-primitive dimensional MDL distillation (\texttt{discovery.\allowbreak hunter}, \texttt{discovery.\allowbreak audit}).}
+Discovered $>10\times$ anomalies are compressed into symbolic scaling laws by minimizing a two-part Rissanen Minimum Description Length (MDL) objective $L_{\mathrm{MDL}} = L_{\mathrm{AST}} + L_{\mathrm{err}}$ \cite{Rissanen1978,Machta2013} over dimensionally typed $[E, L, T]$ expression trees (\texttt{BarePrimitive\allowbreak MDL\allowbreak Distiller}).
+To prevent confirmation bias, \texttt{parse\_\allowbreak and\_\allowbreak verify\_\allowbreak bare\_\allowbreak expression} restricts the grammar strictly to bare mathematical primitives (\texttt{add}, \texttt{sub}, \texttt{mul}, \texttt{div}, \texttt{exp}, \texttt{log}, \texttt{sqrt}, \texttt{max}, \texttt{min}, vector quantiles/means, and small structural integers) with zero continuous float fitting and an automated AST veto against pre-baked Weibull, stretched-exponential, or percolation macros.
+Candidate laws must satisfy asymptotic physical boundary limits and pass blind out-of-distribution (OOD) holdouts at extrapolative column thicknesses ($L_z = 20$ trained only on $L_z \le 16$) and unseen transverse 3D slab widths ($1\times 1\times 16 \to 4\times 4\times 16$).
+
+\paragraph{3. Path-B Duhem--Quine dirty-film adversary, minimax protocols, and dynamical CQD probes (\texttt{discovery.\allowbreak minimax}, \texttt{discovery.\allowbreak dynamics}).}
+Because single-pad DC anomalies in real CQD films can be mimicked by correlated drying cracks $\xi_{\mathrm{def}}$, Schottky pinholes, contact series resistance, polydispersity, or surface traps, \texttt{challenge\_\allowbreak oracle\_\allowbreak anomaly} adversarially optimizes nuisance parameters $\mathbf{a} \in \mathcal{A}_{\mathrm{phys}}$ (with zero post-hoc fitting and a strict $0.00\sigma$ null-input gate) to minimize the standardized experimental distance $\Delta_{\mathrm{sep}}(E)/\sigma_{\mathrm{meas}}$ between the quantum hypothesis and its best classical impostor.
+While naive single-mesa DC $I$--$V$ measurements fail below $3\sigma_{\mathrm{meas}}$, \texttt{kane3d.\allowbreak discovery} certifies two dirt-canceling protocols: \emph{Protocol~B1+B2} combines Multi-Mesa Weibull lower-envelope scaling across pad areas with Same-Pixel conjugate observables (Arrhenius dark-current slope, sub-Poissonian shot-noise Fano factor, and van Roosbroeck electroluminescent reciprocity \cite{Rau2007}), and \emph{Protocol~B3} measures dual-fluence cooperative optical saturation slopes.
+Complementing static transport/optics, \texttt{discovery.\allowbreak dynamics} provides deterministic GPU/CPU solvers for seven time-dependent mesoscopic mechanisms: 3D-BZ 4-body Auger phase-space blockade (\texttt{Q1}), continuous-time Markov SWIR HgTe QD-solid multiple exciton generation versus coherent inter-dot dissociation (\texttt{Q2}), 6-branch folded GHz--THz superlattice acoustic/librational phonons and BHZ spinor hot-carrier cooling bottlenecks (\texttt{Q3+Q6}), $10{,}000$-nanocrystal 3D-FFT dyadic polaronic superabsorption (\texttt{Q4}), 9-harmonic \texttt{complex128} Shirley--Floquet $\mathbb{Z}_2$ topological switching \cite{Shirley1965} (\texttt{Q5}), multi-decade neck-ligand residence telegraph $1/f^\alpha$ noise (\texttt{Q7}), and 2D symplectic split-step Fourier ferroelectric domain-wall exciton conveyors (\texttt{Q10}).

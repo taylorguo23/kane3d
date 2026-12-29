@@ -30,6 +30,9 @@ __all__ = [
     "MatrixFreePerovskiteStencil",
     "recommended_rocksalt_passivation",
     "BlockSparseZincblendeStencil",
+    "BlockSparseRocksaltStencil",
+    "build_block_sparse_rocksalt_cuda_source",
+    "resolve_rocksalt_block_size",
     "quantize_vff_bond_strains",
     "eshelby_spherical_core_shell_strain",
     "analytic_eshelby_core_shell_strain",
@@ -46,15 +49,8 @@ __all__ = [
     "estimate_spectral_bounds_lanczos",
     "estimate_dos_gap",
     "estimate_core_ldos_gap",
-    "pos_kb2_kernel",
-    "pos_kb2_effective_sigma_eV",
     "compute_kpm_dos",
     "compute_kpm_multiregion_ldos",
-    "CSRMatrixFreeStencilAdapter",
-    "RegionProjectedLDOSResult",
-    "compute_region_projected_ldos",
-    "reconstruct_exact_eigenpair_region_ldos",
-    "extract_locked_ldos_onset_gap",
     "solve_chefsi_streamed",
     "solve_chebfd",
     "find_qd_band_edges_stoichiometric",
@@ -104,6 +100,13 @@ def __getattr__(name: str):
         from kane3d.gpu_tb import block_sparse_stencil
         return getattr(block_sparse_stencil, name)
     if name in (
+        "BlockSparseRocksaltStencil",
+        "build_block_sparse_rocksalt_cuda_source",
+        "resolve_rocksalt_block_size",
+    ):
+        from kane3d.gpu_tb import block_sparse_rocksalt_stencil
+        return getattr(block_sparse_rocksalt_stencil, name)
+    if name in (
         "QDMaskResult",
         "PerovskiteMaskResult",
         "build_single_qd_mask",
@@ -119,15 +122,8 @@ def __getattr__(name: str):
         "estimate_spectral_bounds_lanczos",
         "estimate_dos_gap",
         "estimate_core_ldos_gap",
-        "pos_kb2_kernel",
-        "pos_kb2_effective_sigma_eV",
         "compute_kpm_dos",
         "compute_kpm_multiregion_ldos",
-        "CSRMatrixFreeStencilAdapter",
-        "RegionProjectedLDOSResult",
-        "compute_region_projected_ldos",
-        "reconstruct_exact_eigenpair_region_ldos",
-        "extract_locked_ldos_onset_gap",
         "solve_chefsi_streamed",
     ):
         from kane3d.gpu_tb import kpm_and_chefsi

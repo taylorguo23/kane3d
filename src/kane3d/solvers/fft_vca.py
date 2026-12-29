@@ -33,7 +33,7 @@ from dataclasses import dataclass, field
 import math
 import multiprocessing as mp
 import os
-import resource
+import sys
 import time
 from typing import Any, Dict, Iterator, List, Optional, Sequence, Tuple
 
@@ -54,7 +54,12 @@ from kane3d.hamiltonians.atomistic_sk import (
 # ---------------------------------------------------------------------------
 
 def _process_rss_mb() -> float:
-    """Return current process RSS in MiB (Linux /proc fallback to rusage)."""
+    """Current working set in MiB, or peak RSS on Unix without procfs."""
+    if sys.platform == "win32":
+        import psutil
+
+        return psutil.Process().memory_info().rss / (1024.0 ** 2)
+
     try:
         with open("/proc/self/status", "r", encoding="utf-8") as fh:
             for line in fh:
@@ -62,7 +67,11 @@ def _process_rss_mb() -> float:
                     return int(line.split()[1]) / 1024.0
     except OSError:
         pass
-    return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024.0
+    import resource
+
+    # macOS reports bytes, Linux and the BSDs report KiB.
+    units_per_mib = 1024.0 ** 2 if sys.platform == "darwin" else 1024.0
+    return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / units_per_mib
 
 
 @contextmanager

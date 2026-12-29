@@ -1,0 +1,162 @@
+{
+  "track": "A2_hutchpp_kubo_bastin_and_adjoints_v21",
+  "gpu": {
+    "backend": "gpu",
+    "name": "Tesla T4",
+    "total_vram_gib": 14.563,
+    "free_vram_gib": 14.461,
+    "compute_capability": "7.5",
+    "cupy_version": "14.0.1"
+  },
+  "hutchpp_variance_comparison": {
+    "device": "cpu",
+    "model_kind": "synthetic_exponential_spectrum_unit_test",
+    "dim": 256,
+    "budget_m": 24,
+    "n_trials": 25,
+    "bandedge_mse_naive": 0.05562579628876461,
+    "bandedge_mse_hutchpp": 0.0007280898467835012,
+    "mse_variance_reduction_x": 76.4,
+    "bandedge_median_rel_err_hutchpp_pct": 0.62062,
+    "bandedge_median_rel_err_naive_pct": 6.6441,
+    "flat_spectrum_fallback_triggered": true,
+    "flat_spectrum_tail_ratio": 0.9922
+  },
+  "kubo_bastin_dc_sweep": [
+    {
+      "device": "gpu",
+      "n": 8,
+      "n_atoms": 4096,
+      "dim": 40960,
+      "fermi_eV": -0.6,
+      "sigma_dc_S_m": 53101.313923256304,
+      "sigma_dc_S_cm": 531.013139232563,
+      "wall_s": 10.03,
+      "any_fallback_triggered": true,
+      "mean_sketch_tail_ratio": 0.5347
+    },
+    {
+      "device": "gpu",
+      "n": 8,
+      "n_atoms": 4096,
+      "dim": 40960,
+      "fermi_eV": -0.35,
+      "sigma_dc_S_m": 6642.216036380375,
+      "sigma_dc_S_cm": 66.42216036380375,
+      "wall_s": 10.56,
+      "any_fallback_triggered": true,
+      "mean_sketch_tail_ratio": 0.3039
+    },
+    {
+      "device": "gpu",
+      "n": 8,
+      "n_atoms": 4096,
+      "dim": 40960,
+      "fermi_eV": -0.1,
+      "sigma_dc_S_m": 50.534218318764985,
+      "sigma_dc_S_cm": 0.5053421831876499,
+      "wall_s": 10.22,
+      "any_fallback_triggered": false,
+      "mean_sketch_tail_ratio": 0.0033
+    },
+    {
+      "device": "gpu",
+      "n": 8,
+      "n_atoms": 4096,
+      "dim": 40960,
+      "fermi_eV": 0.05,
+      "sigma_dc_S_m": 6.684225490903481e-08,
+      "sigma_dc_S_cm": 6.684225490903482e-10,
+      "wall_s": 10.11,
+      "any_fallback_triggered": true,
+      "mean_sketch_tail_ratio": 0.4461
+    },
+    {
+      "device": "gpu",
+      "n": 8,
+      "n_atoms": 4096,
+      "dim": 40960,
+      "fermi_eV": 0.2,
+      "sigma_dc_S_m": 1.0308576513443105e-05,
+      "sigma_dc_S_cm": 1.0308576513443105e-07,
+      "wall_s": 9.22,
+      "any_fallback_triggered": true,
+      "mean_sketch_tail_ratio": 0.3206
+    },
+    {
+      "device": "gpu",
+      "n": 8,
+      "n_atoms": 4096,
+      "dim": 40960,
+      "fermi_eV": 0.45,
+      "sigma_dc_S_m": 51135.36572097098,
+      "sigma_dc_S_cm": 511.3536572097098,
+      "wall_s": 10.18,
+      "any_fallback_triggered": false,
+      "mean_sketch_tail_ratio": 0.0006
+    },
+    {
+      "device": "gpu",
+      "n": 8,
+      "n_atoms": 4096,
+      "dim": 40960,
+      "fermi_eV": 0.7,
+      "sigma_dc_S_m": 381.3680560608307,
+      "sigma_dc_S_cm": 3.8136805606083075,
+      "wall_s": 9.92,
+      "any_fallback_triggered": false,
+      "mean_sketch_tail_ratio": 0.1314
+    },
+    {
+      "device": "gpu",
+      "n": 8,
+      "n_atoms": 4096,
+      "dim": 40960,
+      "fermi_eV": 1.0,
+      "sigma_dc_S_m": 55523.134474828505,
+      "sigma_dc_S_cm": 555.2313447482851,
+      "wall_s": 10.13,
+      "any_fallback_triggered": true,
+      "mean_sketch_tail_ratio": 0.5248
+    }
+  ],
+  "hutchpp_optical_and_fsum": {
+    "device": "gpu",
+    "n_atoms": 64,
+    "dim": 640,
+    "n_hutchpp_probes": 30,
+    "hutchpp_peak_alpha_cm1": 1505949.1,
+    "exact_dense_peak_alpha_cm1": 1498925.0,
+    "optical_rel_err_vs_dense": 0.00492,
+    "optical_peak_rel_err_vs_dense": 0.00469,
+    "hutchpp_wall_s": 11.96,
+    "f_sum_rule_n_atoms": 8,
+    "f_sum_rule_lhs": 1317966.3521677083,
+    "f_sum_rule_rhs": 1316916.2054996109,
+    "f_sum_rule_rel_err": 0.0007974286167274143,
+    "f_sum_rule_passed": true
+  },
+  "checkpointed_adjoint_inverse_design": {
+    "device": "cpu",
+    "model_kind": "3d_atomistic_sp3s_star_soc_HgTe_CdTe",
+    "n_atoms": 64,
+    "dim": 640,
+    "M_checkpoint_demo": 512,
+    "n_checkpoints_stored": 45,
+    "memory_saving_vs_full_tape_x": 11.38,
+    "adjoint_vs_fd_rel_err": 7.367448718311964e-10,
+    "adamw_steps": 52,
+    "adamw_initial_loss": 4.1800212991662135e-05,
+    "adamw_final_loss": 8.199688861298725e-11,
+    "adamw_loss_reduction_x": 509778.0,
+    "theta_target": [
+      0.35,
+      0.08
+    ],
+    "theta_recovered": [
+      0.350904,
+      0.08005
+    ],
+    "max_param_rel_err": 0.002584
+  }
+}

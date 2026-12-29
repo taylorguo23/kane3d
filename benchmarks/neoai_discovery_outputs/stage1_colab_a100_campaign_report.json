@@ -1,0 +1,5397 @@
+{
+  "c128_anchor_certification": {
+    "anchor_execution_mode": "gpu_ampere_c128",
+    "anchors": [
+      {
+        "card_sha256": "3a1beaa429cb27415da96d5396a376e62fa9dd922be721044b9e588e0558ec67",
+        "energy_or_obs_drift_meV": 0.0,
+        "execution_mode": "gpu_ampere_c128",
+        "hermiticity_residual": 0.0,
+        "j_anomaly_c128": 696515611.899061,
+        "j_anomaly_c64": 696515611.899061,
+        "kirchhoff_current_residual": 2.5053210293046716e-16,
+        "material": "PbSe",
+        "max_raw_observable_rel_drift": 0.0,
+        "monomer_limit_residual": 0.0,
+        "rank": 1,
+        "raw_classical_g_rel_drift": 0.0,
+        "raw_quantum_abs_rel_drift": 0.0,
+        "raw_quantum_g_rel_drift": 0.0,
+        "raw_quantum_j_dark_rel_drift": 0.0,
+        "rel_j_anomaly_drift": 0.0,
+        "unitarity_residual": 7.105427357601002e-15
+      },
+      {
+        "card_sha256": "dad88888f8bf815f2f3604856c739db00ba2d67b031a3280700015a3b64b7af2",
+        "energy_or_obs_drift_meV": 0.0,
+        "execution_mode": "gpu_ampere_c128",
+        "hermiticity_residual": 0.0,
+        "j_anomaly_c128": 328071542.2738589,
+        "j_anomaly_c64": 328071542.2738589,
+        "kirchhoff_current_residual": 1.8160623493381742e-16,
+        "material": "HgTe",
+        "max_raw_observable_rel_drift": 0.0,
+        "monomer_limit_residual": 0.0,
+        "rank": 2,
+        "raw_classical_g_rel_drift": 0.0,
+        "raw_quantum_abs_rel_drift": 0.0,
+        "raw_quantum_g_rel_drift": 0.0,
+        "raw_quantum_j_dark_rel_drift": 0.0,
+        "rel_j_anomaly_drift": 0.0,
+        "unitarity_residual": 7.105427357601002e-15
+      },
+      {
+        "card_sha256": "dad88888f8bf815f2f3604856c739db00ba2d67b031a3280700015a3b64b7af2",
+        "energy_or_obs_drift_meV": 0.0,
+        "execution_mode": "gpu_ampere_c128",
+        "hermiticity_residual": 0.0,
+        "j_anomaly_c128": 146481389.72421622,
+        "j_anomaly_c64": 146481389.72421622,
+        "kirchhoff_current_residual": 0.0,
+        "material": "HgTe",
+        "max_raw_observable_rel_drift": 0.0,
+        "monomer_limit_residual": 0.0,
+        "rank": 3,
+        "raw_classical_g_rel_drift": 0.0,
+        "raw_quantum_abs_rel_drift": 0.0,
+        "raw_quantum_g_rel_drift": 0.0,
+        "raw_quantum_j_dark_rel_drift": 0.0,
+        "rel_j_anomaly_drift": 0.0,
+        "unitarity_residual": 2.220446049250313e-15
+      },
+      {
+        "card_sha256": "cd6d8b31bc98f47b326c2526895e859ad82b57b0ef012e676151d3d6cee5051e",
+        "energy_or_obs_drift_meV": 0.0,
+        "execution_mode": "gpu_ampere_c128",
+        "hermiticity_residual": 0.0,
+        "j_anomaly_c128": 598.7769439585828,
+        "j_anomaly_c64": 598.7769439585828,
+        "kirchhoff_current_residual": 3.2711105115531136e-16,
+        "material": "CsPbBr3",
+        "max_raw_observable_rel_drift": 0.0,
+        "monomer_limit_residual": 0.0,
+        "rank": 4,
+        "raw_classical_g_rel_drift": 0.0,
+        "raw_quantum_abs_rel_drift": 0.0,
+        "raw_quantum_g_rel_drift": 0.0,
+        "raw_quantum_j_dark_rel_drift": 0.0,
+        "rel_j_anomaly_drift": 0.0,
+        "unitarity_residual": 3.552713678800501e-15
+      },
+      {
+        "card_sha256": "3a1beaa429cb27415da96d5396a376e62fa9dd922be721044b9e588e0558ec67",
+        "energy_or_obs_drift_meV": 0.0,
+        "execution_mode": "gpu_ampere_c128",
+        "hermiticity_residual": 0.0,
+        "j_anomaly_c128": 605274922.2615832,
+        "j_anomaly_c64": 605274922.2615832,
+        "kirchhoff_current_residual": 1.1383262709032004e-15,
+        "material": "PbSe",
+        "max_raw_observable_rel_drift": 0.0,
+        "monomer_limit_residual": 0.0,
+        "rank": 5,
+        "raw_classical_g_rel_drift": 0.0,
+        "raw_quantum_abs_rel_drift": 0.0,
+        "raw_quantum_g_rel_drift": 0.0,
+        "raw_quantum_j_dark_rel_drift": 0.0,
+        "rel_j_anomaly_drift": 0.0,
+        "unitarity_residual": 7.105427357601002e-15
+      },
+      {
+        "card_sha256": "dad88888f8bf815f2f3604856c739db00ba2d67b031a3280700015a3b64b7af2",
+        "energy_or_obs_drift_meV": 0.0,
+        "execution_mode": "gpu_ampere_c128",
+        "hermiticity_residual": 0.0,
+        "j_anomaly_c128": 230446536.89609742,
+        "j_anomaly_c64": 230446536.89609742,
+        "kirchhoff_current_residual": 1.4568183038858936e-16,
+        "material": "HgTe",
+        "max_raw_observable_rel_drift": 0.0,
+        "monomer_limit_residual": 0.0,
+        "rank": 6,
+        "raw_classical_g_rel_drift": 0.0,
+        "raw_quantum_abs_rel_drift": 0.0,
+        "raw_quantum_g_rel_drift": 0.0,
+        "raw_quantum_j_dark_rel_drift": 0.0,
+        "rel_j_anomaly_drift": 0.0,
+        "unitarity_residual": 5.329070518200751e-15
+      },
+      {
+        "card_sha256": "dad88888f8bf815f2f3604856c739db00ba2d67b031a3280700015a3b64b7af2",
+        "energy_or_obs_drift_meV": 0.0,
+        "execution_mode": "gpu_ampere_c128",
+        "hermiticity_residual": 0.0,
+        "j_anomaly_c128": 140899888.67457113,
+        "j_anomaly_c64": 140899888.67457113,
+        "kirchhoff_current_residual": 0.0,
+        "material": "HgTe",
+        "max_raw_observable_rel_drift": 0.0,
+        "monomer_limit_residual": 0.0,
+        "rank": 7,
+        "raw_classical_g_rel_drift": 0.0,
+        "raw_quantum_abs_rel_drift": 0.0,
+        "raw_quantum_g_rel_drift": 0.0,
+        "raw_quantum_j_dark_rel_drift": 0.0,
+        "rel_j_anomaly_drift": 0.0,
+        "unitarity_residual": 3.9968028886505635e-15
+      },
+      {
+        "card_sha256": "cd6d8b31bc98f47b326c2526895e859ad82b57b0ef012e676151d3d6cee5051e",
+        "energy_or_obs_drift_meV": 0.0,
+        "execution_mode": "gpu_ampere_c128",
+        "hermiticity_residual": 0.0,
+        "j_anomaly_c128": 559.7584146583665,
+        "j_anomaly_c64": 559.7584146583665,
+        "kirchhoff_current_residual": 0.0,
+        "material": "CsPbBr3",
+        "max_raw_observable_rel_drift": 0.0,
+        "monomer_limit_residual": 0.0,
+        "rank": 8,
+        "raw_classical_g_rel_drift": 0.0,
+        "raw_quantum_abs_rel_drift": 0.0,
+        "raw_quantum_g_rel_drift": 0.0,
+        "raw_quantum_j_dark_rel_drift": 0.0,
+        "rel_j_anomaly_drift": 0.0,
+        "unitarity_residual": 1.3322676295501878e-15
+      },
+      {
+        "card_sha256": "3a1beaa429cb27415da96d5396a376e62fa9dd922be721044b9e588e0558ec67",
+        "energy_or_obs_drift_meV": 0.0,
+        "execution_mode": "gpu_ampere_c128",
+        "hermiticity_residual": 0.0,
+        "j_anomaly_c128": 586554916.2230169,
+        "j_anomaly_c64": 586554916.2230169,
+        "kirchhoff_current_residual": 7.12990789443506e-16,
+        "material": "PbSe",
+        "max_raw_observable_rel_drift": 0.0,
+        "monomer_limit_residual": 0.0,
+        "rank": 9,
+        "raw_classical_g_rel_drift": 0.0,
+        "raw_quantum_abs_rel_drift": 0.0,
+        "raw_quantum_g_rel_drift": 0.0,
+        "raw_quantum_j_dark_rel_drift": 0.0,
+        "rel_j_anomaly_drift": 0.0,
+        "unitarity_residual": 2.6310621087236327e-14
+      },
+      {
+        "card_sha256": "dad88888f8bf815f2f3604856c739db00ba2d67b031a3280700015a3b64b7af2",
+        "energy_or_obs_drift_meV": 0.0,
+        "execution_mode": "gpu_ampere_c128",
+        "hermiticity_residual": 0.0,
+        "j_anomaly_c128": 228990251.86839598,
+        "j_anomaly_c64": 228990251.86839598,
+        "kirchhoff_current_residual": 5.312922445197611e-16,
+        "material": "HgTe",
+        "max_raw_observable_rel_drift": 0.0,
+        "monomer_limit_residual": 0.0,
+        "rank": 10,
+        "raw_classical_g_rel_drift": 0.0,
+        "raw_quantum_abs_rel_drift": 0.0,
+        "raw_quantum_g_rel_drift": 0.0,
+        "raw_quantum_j_dark_rel_drift": 0.0,
+        "rel_j_anomaly_drift": 0.0,
+        "unitarity_residual": 3.552713678800501e-15
+      }
+    ],
+    "max_energy_drift_meV": 0.0,
+    "max_raw_observable_rel_drift": 0.0,
+    "max_rel_j_anomaly_drift": 0.0,
+    "passed": true
+  },
+  "campaign_spec_sha256": "ecc5f1b05a17ae39d0467ac6561b6d11c24cf08fb8f77542a84d818e4e436b83",
+  "checkpoint_state": {
+    "complete": true,
+    "generations_per_zone": 25,
+    "population_size": 40,
+    "total_oracle_evaluations": 4000,
+    "zones_completed": [
+      "A1",
+      "A2",
+      "A3",
+      "A4"
+    ]
+  },
+  "hardware_profile": {
+    "backend": "gpu",
+    "compute_capability": "8.0",
+    "cuda_runtime_version": 13000,
+    "cupy_available": true,
+    "cupy_nvrtc_operational": true,
+    "cupy_version": "14.0.1",
+    "device_id": "cuda:0",
+    "device_index": 0,
+    "diagnostic_note": "OK",
+    "driver_version": "580.82.07",
+    "free_vram_gib": 38.6588134765625,
+    "gpu_name": "NVIDIA A100-SXM4-40GB",
+    "gpu_uuid": "GPU-6c67908e-9c6b-36a2-7d7d-50725a59972e",
+    "total_vram_gib": 39.4935302734375
+  },
+  "is_smoke_tier": false,
+  "lit_audit": {
+    "available": true,
+    "campaign_verdict": {
+      "details": {
+        "n_anomalies_audited": 10,
+        "n_mdl_laws_audited": 4,
+        "n_minimax_certs_audited": 4
+      },
+      "passed": true,
+      "status": "PASS",
+      "target": "CampaignReport(tier=colab-a100)",
+      "violations": [],
+      "warnings": []
+    },
+    "mdl_verdicts": [
+      {
+        "details": {
+          "inferred_dimension": "[1]",
+          "parsed_primitive_count": 2,
+          "parsed_primitives": [
+            "mul",
+            "sqrt"
+          ]
+        },
+        "passed": true,
+        "status": "PASS",
+        "target": "BarePrimitiveMDLLaw(MDL_A1_conductance_ratio_q_over_c, zone=A1)",
+        "violations": [],
+        "warnings": []
+      },
+      {
+        "details": {
+          "inferred_dimension": "[1]",
+          "parsed_primitive_count": 10,
+          "parsed_primitives": [
+            "add",
+            "add",
+            "add",
+            "add",
+            "add",
+            "add",
+            "add",
+            "add",
+            "add",
+            "mul"
+          ]
+        },
+        "passed": true,
+        "status": "PASS",
+        "target": "BarePrimitiveMDLLaw(MDL_A2_conductance_suppression_c_over_q, zone=A2)",
+        "violations": [],
+        "warnings": []
+      },
+      {
+        "details": {
+          "inferred_dimension": "[1]",
+          "parsed_primitive_count": 9,
+          "parsed_primitives": [
+            "div",
+            "exp",
+            "add",
+            "exp",
+            "sub",
+            "add",
+            "add",
+            "div",
+            "add"
+          ]
+        },
+        "passed": true,
+        "status": "PASS",
+        "target": "BarePrimitiveMDLLaw(MDL_A3_auger_suppression_ratio_c_over_q, zone=A3)",
+        "violations": [],
+        "warnings": []
+      },
+      {
+        "details": {
+          "inferred_dimension": "[1]",
+          "parsed_primitive_count": 2,
+          "parsed_primitives": [
+            "add",
+            "add"
+          ]
+        },
+        "passed": true,
+        "status": "PASS",
+        "target": "BarePrimitiveMDLLaw(MDL_A4_absorption_ratio_q_over_c, zone=A4)",
+        "violations": [],
+        "warnings": []
+      }
+    ],
+    "minimax_verdicts": [
+      {
+        "details": {
+          "passed_3sigma_gate": true,
+          "sep_over_sigma": 42.85277503667699
+        },
+        "passed": true,
+        "status": "PASS",
+        "target": "MinimaxProtocolCertificate(B1_B2_combined, anomaly=stage1_A1_HgTe)",
+        "violations": [],
+        "warnings": []
+      },
+      {
+        "details": {
+          "passed_3sigma_gate": true,
+          "sep_over_sigma": 107.85950998703083
+        },
+        "passed": true,
+        "status": "PASS",
+        "target": "MinimaxProtocolCertificate(B1_B2_combined, anomaly=stage1_A2_PbSe)",
+        "violations": [],
+        "warnings": []
+      },
+      {
+        "details": {
+          "passed_3sigma_gate": true,
+          "sep_over_sigma": 75.37855932336794
+        },
+        "passed": true,
+        "status": "PASS",
+        "target": "MinimaxProtocolCertificate(B1_B2_combined, anomaly=stage1_A3_HgTe)",
+        "violations": [],
+        "warnings": []
+      },
+      {
+        "details": {
+          "passed_3sigma_gate": true,
+          "sep_over_sigma": 15.859847585185829
+        },
+        "passed": true,
+        "status": "PASS",
+        "target": "MinimaxProtocolCertificate(B3_fluence, anomaly=stage1_A4_CsPbBr3)",
+        "violations": [],
+        "warnings": []
+      }
+    ],
+    "oracle_verdicts": [
+      {
+        "details": {
+          "j_anomaly_score": 696515611.899061,
+          "tier": "colab-a100"
+        },
+        "passed": true,
+        "status": "PASS",
+        "target": "OracleComparisonResult(PbSe, tier=colab-a100)",
+        "violations": [],
+        "warnings": []
+      },
+      {
+        "details": {
+          "j_anomaly_score": 328071542.2738589,
+          "tier": "colab-a100"
+        },
+        "passed": true,
+        "status": "PASS",
+        "target": "OracleComparisonResult(HgTe, tier=colab-a100)",
+        "violations": [],
+        "warnings": []
+      },
+      {
+        "details": {
+          "j_anomaly_score": 146481389.72421622,
+          "tier": "colab-a100"
+        },
+        "passed": true,
+        "status": "PASS",
+        "target": "OracleComparisonResult(HgTe, tier=colab-a100)",
+        "violations": [],
+        "warnings": []
+      },
+      {
+        "details": {
+          "j_anomaly_score": 598.7769439585828,
+          "tier": "colab-a100"
+        },
+        "passed": true,
+        "status": "PASS",
+        "target": "OracleComparisonResult(CsPbBr3, tier=colab-a100)",
+        "violations": [],
+        "warnings": []
+      },
+      {
+        "details": {
+          "j_anomaly_score": 605274922.2615832,
+          "tier": "colab-a100"
+        },
+        "passed": true,
+        "status": "PASS",
+        "target": "OracleComparisonResult(PbSe, tier=colab-a100)",
+        "violations": [],
+        "warnings": []
+      },
+      {
+        "details": {
+          "j_anomaly_score": 230446536.89609742,
+          "tier": "colab-a100"
+        },
+        "passed": true,
+        "status": "PASS",
+        "target": "OracleComparisonResult(HgTe, tier=colab-a100)",
+        "violations": [],
+        "warnings": []
+      },
+      {
+        "details": {
+          "j_anomaly_score": 140899888.67457113,
+          "tier": "colab-a100"
+        },
+        "passed": true,
+        "status": "PASS",
+        "target": "OracleComparisonResult(HgTe, tier=colab-a100)",
+        "violations": [],
+        "warnings": []
+      },
+      {
+        "details": {
+          "j_anomaly_score": 559.7584146583665,
+          "tier": "colab-a100"
+        },
+        "passed": true,
+        "status": "PASS",
+        "target": "OracleComparisonResult(CsPbBr3, tier=colab-a100)",
+        "violations": [],
+        "warnings": []
+      },
+      {
+        "details": {
+          "j_anomaly_score": 586554916.2230169,
+          "tier": "colab-a100"
+        },
+        "passed": true,
+        "status": "PASS",
+        "target": "OracleComparisonResult(PbSe, tier=colab-a100)",
+        "violations": [],
+        "warnings": []
+      },
+      {
+        "details": {
+          "j_anomaly_score": 228990251.86839598,
+          "tier": "colab-a100"
+        },
+        "passed": true,
+        "status": "PASS",
+        "target": "OracleComparisonResult(HgTe, tier=colab-a100)",
+        "violations": [],
+        "warnings": []
+      }
+    ],
+    "overall_status": "PASS"
+  },
+  "path_a": {
+    "max_j_anomaly_score": 696515611.899061,
+    "mdl_laws": [
+      {
+        "ast_bits": 24.99171,
+        "ast_primitives_used": [
+          "sqrt",
+          "mul"
+        ],
+        "breakdown_boundaries": [
+          "p_intact < p_c (sub-percolation disconnected cluster limit outside continuum RG manifold)",
+          "k_B*T >> W (classical high-temperature thermal dephasing limit where l_phi < d_dot)",
+          "Pi_pol >= 1.5 (non-perturbative Holstein polaron self-trapping breakdown boundary)"
+        ],
+        "error_bits": 318.859227,
+        "expression_str": "sqrt(mul(coherence_length_dots, neck_ratio))",
+        "law_id": "MDL_A1_conductance_ratio_q_over_c",
+        "macro_free_verified": true,
+        "multiscale_closure_residual": 0.0,
+        "ood_holdout_r2_log": 0.688721,
+        "ood_median_rel_err": 0.187834,
+        "output_dimension": "[1]",
+        "primitive_count": 2,
+        "target_observable": "conductance_ratio_q_over_c",
+        "total_mdl_bits": 343.850937,
+        "train_r2_log": 0.704793,
+        "zone": "A1"
+      },
+      {
+        "ast_bits": 126.932277,
+        "ast_primitives_used": [
+          "mul",
+          "add"
+        ],
+        "breakdown_boundaries": [
+          "p_intact < p_c (sub-percolation disconnected cluster limit outside continuum RG manifold)",
+          "k_B*T >> W (classical high-temperature thermal dephasing limit where l_phi < d_dot)",
+          "Pi_pol >= 1.5 (non-perturbative Holstein polaron self-trapping breakdown boundary)"
+        ],
+        "error_bits": 332.409467,
+        "expression_str": "mul(add(add(add(add(biplane_step_parity, neck_ratio), biplane_step_parity), biplane_step_parity), add(biplane_step_parity, l_phi_over_lz)), add(add(biplane_step_parity, add(add(biplane_step_parity, neck_ratio), biplane_step_parity)), biplane_step_parity))",
+        "law_id": "MDL_A2_conductance_suppression_c_over_q",
+        "macro_free_verified": true,
+        "multiscale_closure_residual": 5.329070518200729e-15,
+        "ood_holdout_r2_log": 0.960708,
+        "ood_median_rel_err": 0.276983,
+        "output_dimension": "[1]",
+        "primitive_count": 10,
+        "target_observable": "conductance_suppression_c_over_q",
+        "total_mdl_bits": 459.341744,
+        "train_r2_log": 0.959745,
+        "zone": "A2"
+      },
+      {
+        "ast_bits": 101.221337,
+        "ast_primitives_used": [
+          "add",
+          "div",
+          "sub",
+          "exp"
+        ],
+        "breakdown_boundaries": [
+          "p_intact < p_c (sub-percolation disconnected cluster limit outside continuum RG manifold)",
+          "k_B*T >> W (classical high-temperature thermal dephasing limit where l_phi < d_dot)",
+          "Pi_pol >= 1.5 (non-perturbative Holstein polaron self-trapping breakdown boundary)"
+        ],
+        "error_bits": 363.366207,
+        "expression_str": "add(div(add(1, sub(exp(div(4, Pi_C)), exp(add(4, Pi_dis)))), add(1, neck_ratio)), Pi_dis)",
+        "law_id": "MDL_A3_auger_suppression_ratio_c_over_q",
+        "macro_free_verified": true,
+        "multiscale_closure_residual": 0.0,
+        "ood_holdout_r2_log": 0.936063,
+        "ood_median_rel_err": 0.281737,
+        "output_dimension": "[1]",
+        "primitive_count": 9,
+        "target_observable": "auger_suppression_ratio_c_over_q",
+        "total_mdl_bits": 464.587544,
+        "train_r2_log": 0.936063,
+        "zone": "A3"
+      },
+      {
+        "ast_bits": 30.437314,
+        "ast_primitives_used": [
+          "add"
+        ],
+        "breakdown_boundaries": [
+          "p_intact < p_c (sub-percolation disconnected cluster limit outside continuum RG manifold)",
+          "k_B*T >> W (classical high-temperature thermal dephasing limit where l_phi < d_dot)",
+          "Pi_pol >= 1.5 (non-perturbative Holstein polaron self-trapping breakdown boundary)"
+        ],
+        "error_bits": 380.946732,
+        "expression_str": "add(add(1, Pi_coop), Pi_coop)",
+        "law_id": "MDL_A4_absorption_ratio_q_over_c",
+        "macro_free_verified": true,
+        "multiscale_closure_residual": 0.0,
+        "ood_holdout_r2_log": 0.706804,
+        "ood_median_rel_err": 0.247841,
+        "output_dimension": "[1]",
+        "primitive_count": 2,
+        "target_observable": "absorption_ratio_q_over_c",
+        "total_mdl_bits": 411.384046,
+        "train_r2_log": 0.417237,
+        "zone": "A4"
+      }
+    ],
+    "n_anomalies_above_10x": 2525,
+    "top_anomalies": [
+      {
+        "classical_absorption_int": 1.8024014098455734,
+        "classical_conductance_G0": 0.07180945321024834,
+        "classical_fano_factor": 0.054476361507480635,
+        "classical_j_dark_A_cm2": 159993.75573635002,
+        "conductance_ratio_q_over_c": 1.4357179960945295e-09,
+        "config": {
+          "bias_V": 0.11878,
+          "biplane_step_parity": 1,
+          "card_sha256": "3a1beaa429cb27415da96d5396a376e62fa9dd922be721044b9e588e0558ec67",
+          "collective_boson_rank_m": 0,
+          "dot_diameter_nm": 6.5564,
+          "fermi_energy_eV": 0.35338,
+          "fluence_uJ_cm2": 11.5524,
+          "lz": 18,
+          "magnetic_field_T": 0.6981,
+          "material": "PbSe",
+          "neck_ratio": 0.46791,
+          "nx": 2,
+          "ny": 2,
+          "p_intact": 0.85392,
+          "polaron_reorg_eV": 0.008634,
+          "seed": 327933993,
+          "sigma_e_eV": 0.008148,
+          "temperature_K": 68.767,
+          "throat_trap_energy_eV": 0.002233,
+          "throat_trap_fraction": 0.0764,
+          "unpassivated_surface_fraction": 0.00911
+        },
+        "extra_observables": {
+          "arrhenius_activation_c_eV": 0.0015255321267993649,
+          "arrhenius_activation_q_eV": -8.268733786262502e-06,
+          "auger_is_blockaded": false,
+          "auger_phase_space_classical": 7.501103512041046,
+          "auger_phase_space_quantum": 21.16167974222458,
+          "auger_suppression_ratio_c_over_q": 0.3544694067991703,
+          "buttiker_probe_current_residual": 8.881784197001252e-16,
+          "candidate_index": 25,
+          "coherence_length_dots": 6.860513588016629,
+          "coherence_length_nm": 46.62295609224372,
+          "delay_tau_d_ps": 57316.016367695134,
+          "delta_auger_fold": 0.0,
+          "eta_superradiant": 1.0,
+          "extrinsic_gamma_defect_eV": 0.005763520000000001,
+          "fluence_cooperative_slope_c": 0.8727250042486153,
+          "fluence_cooperative_slope_q": 0.872725004248614,
+          "g_floor_G0": 1e-10,
+          "generation": 24,
+          "grid_storage_dtype": "complex128",
+          "intrinsic_gamma_ph_eV": 0.004587237632334156,
+          "intrinsic_tau_ph_fs": 143.4876519828305,
+          "j_floor_A_cm2": 0.0004981862406915561,
+          "kramers_degeneracy_residual": 0.0,
+          "l_phi_over_lz": 0.38113964377870163,
+          "ldos_ef_per_eV": 22.906432990203555,
+          "m_sl_over_m0": 0.08245396928002545,
+          "max_local_field_concentration": 4.8030747526343465,
+          "min_resonant_trap_detuning_over_hyb": 1.259842124383898,
+          "minigap_1se_1pe_eV": 0.4829917338041232,
+          "mobility_phonon_cm2_Vs": 3060.725345401967,
+          "n_coh": 1.0,
+          "n_dots": 72,
+          "n_open_channels": 32,
+          "n_orbitals_per_dot": 8,
+          "peak_intensity_c": 20.822062047100005,
+          "peak_intensity_q": 20.725060582910316,
+          "phi_3d_dots_V": [
+            0.05522801395280351,
+            0.05628749139880841,
+            0.05597647500803987,
+            0.05578499540828962,
+            0.051103527776107695,
+            0.05233018891803219,
+            0.05065740311623163,
+            0.05195507594999341,
+            0.04729189343112769,
+            0.04902004545092561,
+            0.04627839339066692,
+            0.04691328416769846,
+            0.04255154054438112,
+            0.04696763402109401,
+            0.04173636073019594,
+            0.04235793926438648,
+            0.0364188051088034,
+            0.0353765242839687,
+            0.03755080495237525,
+            0.035042873008307746,
+            0.03219212393087114,
+            0.02099401710452154,
+            0.0328549225955651,
+            0.02927789042780188,
+            0.029170161484832865,
+            0.01796138656527607,
+            0.03003406104680124,
+            0.021178235198819353,
+            0.003133812803316968,
+            0.010897917430121171,
+            0.0021831886207516874,
+            0.013216698124392707,
+            0.0006081260719500548,
+            0.005965309966675353,
+            -3.282474037160012e-05,
+            0.007740860579863509,
+            -0.0030605665237650507,
+            0.000999967510465858,
+            -0.004204048539179127,
+            0.004320183811750706,
+            -0.007894179465288415,
+            -0.0030308079664714375,
+            -0.008961098120790142,
+            0.00046355393929077695,
+            -0.013382179660098322,
+            -0.005765566090777154,
+            -0.015279066855777018,
+            -0.0035197540926478954,
+            -0.020872119413276945,
+            -0.03253490753640244,
+            -0.022141140159463134,
+            -0.0348036341656676,
+            -0.024299352756953118,
+            -0.035073753039117646,
+            -0.030175989133349335,
+            -0.03669563424780249,
+            -0.043136483038075484,
+            -0.038826811845273965,
+            -0.03838850133479923,
+            -0.04000519810679228,
+            -0.04700122151011717,
+            -0.042395192601723926,
+            -0.044612939620363196,
+            -0.04426245043630686,
+            -0.05042661777750565,
+            -0.045389642784626455,
+            -0.05019415718530089,
+            -0.04973522420821889,
+            -0.055299065005474046,
+            -0.058461890676637436,
+            -0.054825059929859386,
+            -0.054690960155970435
+          ],
+          "phi_film_3d_V": [
+            [
+              [
+                0.05939,
+                0.05939
+              ],
+              [
+                0.05939,
+                0.05939
+              ]
+            ],
+            [
+              [
+                0.054744334418266885,
+                0.05537237709647197
+              ],
+              [
+                0.05386889027054014,
+                0.055231552749668934
+              ]
+            ],
+            [
+              [
+                0.050525389536877074,
+                0.051947048401970335
+              ],
+              [
+                0.049215090608507164,
+                0.04982613044868503
+              ]
+            ],
+            [
+              [
+                0.04532452834671725,
+                0.04981216835469738
+              ],
+              [
+                0.04435233945329355,
+                0.04495499392514738
+              ]
+            ],
+            [
+              [
+                0.0387137016220505,
+                0.03753147200494555
+              ],
+              [
+                0.039860860078820275,
+                0.037146102576059575
+              ]
+            ],
+            [
+              [
+                0.03416546551807921,
+                0.022123421065112354
+              ],
+              [
+                0.03482754403662272,
+                0.030978148668112552
+              ]
+            ],
+            [
+              [
+                0.03091272675143523,
+                0.01886988529439711
+              ],
+              [
+                0.031807368562931704,
+                0.02230304285916936
+              ]
+            ],
+            [
+              [
+                0.0029638308268808387,
+                0.011291028456192
+              ],
+              [
+                0.001939215752505365,
+                0.013768888820302975
+              ]
+            ],
+            [
+              [
+                0.0002541203430114808,
+                0.005999816838869917
+              ],
+              [
+                -0.00043695722776417153,
+                0.007897914708063341
+              ]
+            ],
+            [
+              [
+                -0.0036807774398315415,
+                0.0006746217560142425
+              ],
+              [
+                -0.004910248976790149,
+                0.004229346799959234
+              ]
+            ],
+            [
+              [
+                -0.008864484076697864,
+                -0.0036480895637386558
+              ],
+              [
+                -0.010012444022037943,
+                9.316375215955044e-05
+              ]
+            ],
+            [
+              [
+                -0.01474937858740233,
+                -0.006580678867323928
+              ],
+              [
+                -0.01678973245483288,
+                -0.004178954486392544
+              ]
+            ],
+            [
+              [
+                -0.022780011159481885,
+                -0.035277904001428606
+              ],
+              [
+                -0.0241510565268111,
+                -0.0377383203168577
+              ]
+            ],
+            [
+              [
+                -0.02645375582643963,
+                -0.03799395174353121
+              ],
+              [
+                -0.032772917197770375,
+                -0.03977411007392938
+              ]
+            ],
+            [
+              [
+                -0.04659012621128016,
+                -0.04200203513201141
+              ],
+              [
+                -0.04158692850263349,
+                -0.043340626038963645
+              ]
+            ],
+            [
+              [
+                -0.050687723061181175,
+                -0.04579031308099864
+              ],
+              [
+                -0.04829359197154493,
+                -0.047952722860315836
+              ]
+            ],
+            [
+              [
+                -0.05430183373256158,
+                -0.04892916605441938
+              ],
+              [
+                -0.05433270705752432,
+                -0.053919371805218094
+              ]
+            ],
+            [
+              [
+                -0.05939,
+                -0.05939
+              ],
+              [
+                -0.05939,
+                -0.05939
+              ]
+            ]
+          ],
+          "phi_z_V": [
+            0.05939,
+            0.054804288633736986,
+            0.050378414749009906,
+            0.046111007519963894,
+            0.038313034070468974,
+            0.030523644821981707,
+            0.02597325586698335,
+            0.007490740963970295,
+            0.003428723665545142,
+            -0.000921764465162053,
+            -0.005607963477578727,
+            -0.010574686098987922,
+            -0.02998682300114482,
+            -0.03424868371041765,
+            -0.04337992897122217,
+            -0.04818108774351015,
+            -0.052870769662430844,
+            -0.05939
+          ],
+          "provenance_tier": "colab-a100",
+          "slice_voltage_drops_V": [
+            0.004585711366263012,
+            0.00442587388472708,
+            0.004267407229046012,
+            0.00779797344949492,
+            0.007789389248487266,
+            0.004550388954998357,
+            0.018482514903013055,
+            0.004062017298425154,
+            0.004350488130707195,
+            0.004686199012416674,
+            0.004966722621409195,
+            0.019412136902156898,
+            0.004261860709272831,
+            0.00913124526080452,
+            0.0048011587722879764,
+            0.004689681918920698,
+            0.006519230337569154
+          ],
+          "splr_cauchy_winding_count": 216,
+          "splr_mdl_det_residual": 0.0,
+          "transmission_ef": 8.211865308247197e-12,
+          "trk_sum_rule_residual": 4.14587340630257e-16,
+          "vrs_el_reciprocity_residual": 0.0,
+          "zone": "A2"
+        },
+        "fano_divergence": 0.2551064268502077,
+        "hermiticity_residual": 0.0,
+        "j_anomaly_score": 696515611.899061,
+        "kirchhoff_current_residual": 2.5053210293046716e-16,
+        "monomer_limit_residual": 0.0,
+        "precision_policy": "c128_exact_anchor",
+        "quantum_absorption_int": 1.7940047594361619,
+        "quantum_conductance_G0": 3.098124407233408e-12,
+        "quantum_fano_factor": 0.3095827883576883,
+        "quantum_j_dark_A_cm2": 3.2603757394117024e-06,
+        "stiff_pi": {
+          "Pi_C": 0.4556414124187409,
+          "Pi_coop": 2.05240003085427e-07,
+          "Pi_dis": 0.1274949426615038,
+          "Pi_loss": 504335.20302720513,
+          "Pi_perc": 3.092854461167806,
+          "Pi_pol": 0.27019914946966705,
+          "Pi_shunt": 2.9386753094913582
+        },
+        "tier": "colab-a100",
+        "unitarity_residual": 7.105427357601002e-15,
+        "zone": "A2"
+      },
+      {
+        "classical_absorption_int": 10.437910735631732,
+        "classical_conductance_G0": 9.278461389127612e-13,
+        "classical_fano_factor": 0.7332969890646014,
+        "classical_j_dark_A_cm2": 1.1982931472972572e-05,
+        "conductance_ratio_q_over_c": 307032096.6947428,
+        "config": {
+          "bias_V": 0.05732,
+          "biplane_step_parity": 0,
+          "card_sha256": "dad88888f8bf815f2f3604856c739db00ba2d67b031a3280700015a3b64b7af2",
+          "collective_boson_rank_m": 0,
+          "dot_diameter_nm": 6.34517,
+          "fermi_energy_eV": 0.280631,
+          "fluence_uJ_cm2": 8.4222,
+          "lz": 14,
+          "magnetic_field_T": 1.6675,
+          "material": "HgTe",
+          "neck_ratio": 0.67094,
+          "nx": 2,
+          "ny": 2,
+          "p_intact": 0.83179,
+          "polaron_reorg_eV": 0.008596,
+          "seed": 1235321702,
+          "sigma_e_eV": 0.018648,
+          "temperature_K": 92.932,
+          "throat_trap_energy_eV": 0.017678,
+          "throat_trap_fraction": 0.12963,
+          "unpassivated_surface_fraction": 0.22967
+        },
+        "extra_observables": {
+          "arrhenius_activation_c_eV": 0.20372530326114055,
+          "arrhenius_activation_q_eV": -0.0012864819146540653,
+          "auger_is_blockaded": true,
+          "auger_phase_space_classical": 4.512494175953207,
+          "auger_phase_space_quantum": 0.00018481816894917573,
+          "auger_suppression_ratio_c_over_q": 15843.772160330316,
+          "buttiker_probe_current_residual": 4.160661240272239e-16,
+          "candidate_index": 21,
+          "coherence_length_dots": 8.945964191795577,
+          "coherence_length_nm": 58.088355150484055,
+          "delay_tau_d_ps": 12115.197266541792,
+          "delta_auger_fold": 15842.772160330316,
+          "eta_superradiant": 1.0,
+          "extrinsic_gamma_defect_eV": 0.012843029999999998,
+          "fluence_cooperative_slope_c": 0.903892392874201,
+          "fluence_cooperative_slope_q": 0.903892392874201,
+          "g_floor_G0": 1e-10,
+          "generation": 24,
+          "grid_storage_dtype": "complex128",
+          "intrinsic_gamma_ph_eV": 0.005280594667714305,
+          "intrinsic_tau_ph_fs": 124.64731689694571,
+          "j_floor_A_cm2": 0.0002633401611644813,
+          "kramers_degeneracy_residual": 0.0,
+          "l_phi_over_lz": 0.6389974422711127,
+          "ldos_ef_per_eV": 31.543169215922784,
+          "m_sl_over_m0": 0.03515956196693747,
+          "max_local_field_concentration": 4.603645775269038,
+          "min_resonant_trap_detuning_over_hyb": 0.0445917710032995,
+          "minigap_1se_1pe_eV": 0.2981267937617769,
+          "mobility_phonon_cm2_Vs": 6235.350584061532,
+          "n_coh": 1.0,
+          "n_dots": 56,
+          "n_open_channels": 18,
+          "n_orbitals_per_dot": 6,
+          "peak_intensity_c": 87.91017179763757,
+          "peak_intensity_q": 87.21550408701012,
+          "phi_3d_dots_V": [
+            0.026598302727812623,
+            0.02619548274380574,
+            0.02812404000171707,
+            0.025985079997246256,
+            0.024278767839631656,
+            0.02341423154223658,
+            0.02350391054914616,
+            0.023416239143335366,
+            0.02273572624908473,
+            0.02097163437155833,
+            0.0161920378928363,
+            0.020144234094622356,
+            0.020953647240457212,
+            0.01771912642838151,
+            0.014568135461257854,
+            0.017414692174276877,
+            0.01332389852581633,
+            0.014754261667480869,
+            0.011962854010939073,
+            0.015411796327723428,
+            0.003534010348634611,
+            0.01082038028531795,
+            0.007861050596173686,
+            0.01408098975738675,
+            0.0009488950003256641,
+            0.009088451529256622,
+            0.005179192237288484,
+            -0.003801603050913205,
+            -0.005722786931855729,
+            -0.00965776662185304,
+            -0.00715836479420369,
+            -0.005941871100382428,
+            -0.010553149689973782,
+            -0.011734909562204921,
+            -0.007855521420274339,
+            -0.007272446194393766,
+            -0.01416201889628312,
+            -0.015609898709488947,
+            -0.019115027164875478,
+            -0.016664264155138088,
+            -0.017645838603651213,
+            -0.0190961664296841,
+            -0.02075918717554176,
+            -0.02181739906842479,
+            -0.021116852254371477,
+            -0.021179703661933787,
+            -0.022553435023491587,
+            -0.023469644004620177,
+            -0.023431650740077636,
+            -0.023847066121625744,
+            -0.02473938223640297,
+            -0.025000505422354644,
+            -0.026678371209148736,
+            -0.02657445516100735,
+            -0.026874985906874916,
+            -0.026775093193550665
+          ],
+          "phi_film_3d_V": [
+            [
+              [
+                0.02866,
+                0.02866
+              ],
+              [
+                0.02866,
+                0.02866
+              ]
+            ],
+            [
+              [
+                0.026284506120882352,
+                0.025614403955118364
+              ],
+              [
+                0.025502826448547684,
+                0.025757988719323995
+              ]
+            ],
+            [
+              [
+                0.024662716822518135,
+                0.022972170398555477
+              ],
+              [
+                0.017795336958269563,
+                0.022148443732512676
+              ]
+            ],
+            [
+              [
+                0.02278851455063434,
+                0.019437320926738947
+              ],
+              [
+                0.0160268446028859,
+                0.01915529778069214
+              ]
+            ],
+            [
+              [
+                0.014672660408470118,
+                0.01623318111372563
+              ],
+              [
+                0.013210826503889666,
+                0.01697201446846877
+              ]
+            ],
+            [
+              [
+                0.004087799607323195,
+                0.011977974774160115
+              ],
+              [
+                0.00877115094932788,
+                0.015526652997435005
+              ]
+            ],
+            [
+              [
+                0.0012894356598513476,
+                0.010102684302591182
+              ],
+              [
+                0.00586821893358943,
+                -0.003853285513575942
+              ]
+            ],
+            [
+              [
+                -0.005933033334206704,
+                -0.010195852300364298
+              ],
+              [
+                -0.007485938447258159,
+                -0.006170835655792661
+              ]
+            ],
+            [
+              [
+                -0.011161901904564848,
+                -0.012445632498737898
+              ],
+              [
+                -0.00824034059711344,
+                -0.007611291140149679
+              ]
+            ],
+            [
+              [
+                -0.01506799260524444,
+                -0.016643738955677854
+              ],
+              [
+                -0.020403261794803954,
+                -0.017770965423628497
+              ]
+            ],
+            [
+              [
+                -0.018842317089308405,
+                -0.020426922686042032
+              ],
+              [
+                -0.022174105149559156,
+                -0.023333371761088677
+              ]
+            ],
+            [
+              [
+                -0.02260055817468183,
+                -0.022696293890967938
+              ],
+              [
+                -0.02410043693218026,
+                -0.02511337955627997
+              ]
+            ],
+            [
+              [
+                -0.02511549403374233,
+                -0.025624208618727818
+              ],
+              [
+                -0.026423653990004643,
+                -0.0267591635417582
+              ]
+            ],
+            [
+              [
+                -0.02866,
+                -0.02866
+              ],
+              [
+                -0.02866,
+                -0.02866
+              ]
+            ]
+          ],
+          "phi_z_V": [
+            0.02866,
+            0.0257899313109681,
+            0.021894666977963963,
+            0.01935199446523783,
+            0.015272170623638545,
+            0.01009089458206155,
+            0.003351763345614005,
+            -0.007446414934405455,
+            -0.009864791535141465,
+            -0.017471489694838683,
+            -0.021194179171499565,
+            -0.0236276671385275,
+            -0.025980630046058245,
+            -0.02866
+          ],
+          "provenance_tier": "colab-a100",
+          "slice_voltage_drops_V": [
+            0.002870068689031901,
+            0.003895264333004137,
+            0.0025426725127261317,
+            0.004079823841599287,
+            0.005181276041576996,
+            0.0067391312364475445,
+            0.010798178280019461,
+            0.0024183766007360103,
+            0.0076066981596972175,
+            0.003722689476660882,
+            0.002433487967027935,
+            0.002352962907530745,
+            0.0026793699539417563
+          ],
+          "splr_cauchy_winding_count": 168,
+          "splr_mdl_det_residual": 0.0,
+          "transmission_ef": 0.02487053886629563,
+          "trk_sum_rule_residual": 1.5997421685033004e-15,
+          "vrs_el_reciprocity_residual": 0.0,
+          "zone": "A1"
+        },
+        "fano_divergence": 0.2565999359116266,
+        "hermiticity_residual": 0.0,
+        "j_anomaly_score": 328071542.2738589,
+        "kirchhoff_current_residual": 1.8160623493381742e-16,
+        "monomer_limit_residual": 0.0,
+        "precision_policy": "c128_exact_anchor",
+        "quantum_absorption_int": 10.355430182970021,
+        "quantum_conductance_G0": 0.030988088114914786,
+        "quantum_fano_factor": 0.4766970531529748,
+        "quantum_j_dark_A_cm2": 90325.6716371616,
+        "stiff_pi": {
+          "Pi_C": 0.28305629973859076,
+          "Pi_coop": 7.992893467746577e-07,
+          "Pi_dis": 0.11644202780853458,
+          "Pi_loss": 62843.19920928346,
+          "Pi_perc": 2.4013713185202947,
+          "Pi_pol": 0.10735045806973006,
+          "Pi_shunt": 2.2540885129914385
+        },
+        "tier": "colab-a100",
+        "unitarity_residual": 7.105427357601002e-15,
+        "zone": "A1"
+      },
+      {
+        "classical_absorption_int": 3.584537558974318,
+        "classical_conductance_G0": 2.182934355499788e-15,
+        "classical_fano_factor": 0.7003009603255239,
+        "classical_j_dark_A_cm2": 1.9133553965375203e-08,
+        "conductance_ratio_q_over_c": 146481390.72421652,
+        "config": {
+          "bias_V": 0.07923,
+          "biplane_step_parity": 0,
+          "card_sha256": "dad88888f8bf815f2f3604856c739db00ba2d67b031a3280700015a3b64b7af2",
+          "collective_boson_rank_m": 0,
+          "dot_diameter_nm": 8.21119,
+          "fermi_energy_eV": 0.196769,
+          "fluence_uJ_cm2": 10.3585,
+          "lz": 12,
+          "magnetic_field_T": 0.0,
+          "material": "HgTe",
+          "neck_ratio": 0.64969,
+          "nx": 1,
+          "ny": 1,
+          "p_intact": 0.98795,
+          "polaron_reorg_eV": 0.012553,
+          "seed": 727339411,
+          "sigma_e_eV": 0.01242,
+          "temperature_K": 69.818,
+          "throat_trap_energy_eV": -0.026642,
+          "throat_trap_fraction": 0.00217,
+          "unpassivated_surface_fraction": 0.033
+        },
+        "extra_observables": {
+          "arrhenius_activation_c_eV": 0.18405028853968605,
+          "arrhenius_activation_q_eV": -0.0002414331803077603,
+          "auger_is_blockaded": true,
+          "auger_phase_space_classical": 6.009023558155166,
+          "auger_phase_space_quantum": 0.00023095994668291764,
+          "auger_suppression_ratio_c_over_q": 18156.648918947038,
+          "auger_target_energy_eV": 0.410221751455077,
+          "blockade_detuning_eV": 0.09265285137004192,
+          "buttiker_probe_current_residual": 1.0408340855860843e-16,
+          "candidate_index": 30,
+          "coherence_length_dots": 9.551229546888017,
+          "coherence_length_nm": 79.93261159326808,
+          "delay_tau_d_ps": 16676.98382615977,
+          "delta_auger_fold": 33607.43089863374,
+          "effective_gap_eV": 0.297769413771491,
+          "eta_superradiant": 1.0,
+          "extrinsic_gamma_defect_eV": 0.00494111,
+          "fluence_cooperative_slope_c": 0.8843553956232557,
+          "fluence_cooperative_slope_q": 0.8843553956232557,
+          "g_floor_G0": 1e-10,
+          "generation": 24,
+          "grid_storage_dtype": "complex128",
+          "intrinsic_gamma_ph_eV": 0.003287276736272887,
+          "intrinsic_tau_ph_fs": 200.23016306719197,
+          "is_phase_space_blockaded": true,
+          "j_floor_A_cm2": 0.0008765061540750973,
+          "kramers_degeneracy_residual": 0.0,
+          "l_phi_over_lz": 0.7959357955740014,
+          "ldos_ef_per_eV": 1.322055607571191,
+          "m_sl_over_m0": 0.0296403761942684,
+          "material": "HgTe",
+          "max_local_field_concentration": 1.2000899327419008,
+          "min_resonant_trap_detuning_over_hyb": 8.372967617019674,
+          "miniband_width_1se_eV": 0.21414123700689566,
+          "minigap_1se_1pe_eV": 0.2305652484075797,
+          "mobility_phonon_cm2_Vs": 11881.388254053756,
+          "n_coh": 1.0,
+          "n_dots": 12,
+          "n_open_channels": 4,
+          "n_orbitals_per_dot": 6,
+          "peak_intensity_c": 37.13043230463547,
+          "peak_intensity_q": 37.01358824271815,
+          "phi_3d_dots_V": [
+            0.033889147928702755,
+            0.02843346986780433,
+            0.021827124264924516,
+            0.01533758481492248,
+            0.008753913091445475,
+            0.0035069348928100383,
+            -0.0038876151541785463,
+            -0.00891973384139782,
+            -0.015465969364844897,
+            -0.020618822961259296,
+            -0.02730345705158138,
+            -0.03388914792870277
+          ],
+          "phi_film_3d_V": [
+            [
+              [
+                0.039615
+              ]
+            ],
+            [
+              [
+                0.03323753996951514
+              ]
+            ],
+            [
+              [
+                0.025514997590796153
+              ]
+            ],
+            [
+              [
+                0.0179289967313856
+              ]
+            ],
+            [
+              [
+                0.010232959171685138
+              ]
+            ],
+            [
+              [
+                0.004099460572775409
+              ]
+            ],
+            [
+              [
+                -0.004544459915510119
+              ]
+            ],
+            [
+              [
+                -0.010426796709978542
+              ]
+            ],
+            [
+              [
+                -0.01807907291376337
+              ]
+            ],
+            [
+              [
+                -0.024102543779758973
+              ]
+            ],
+            [
+              [
+                -0.031916602133932714
+              ]
+            ],
+            [
+              [
+                -0.039615
+              ]
+            ]
+          ],
+          "phi_z_V": [
+            0.039615,
+            0.03323753996951514,
+            0.025514997590796153,
+            0.0179289967313856,
+            0.010232959171685138,
+            0.004099460572775409,
+            -0.004544459915510119,
+            -0.010426796709978542,
+            -0.01807907291376337,
+            -0.024102543779758973,
+            -0.031916602133932714,
+            -0.039615
+          ],
+          "precision_policy": "c128_exact_anchor",
+          "provenance_tier": "colab-a100",
+          "slice_voltage_drops_V": [
+            0.006377460030484859,
+            0.007722542378718986,
+            0.007586000859410552,
+            0.007696037559700462,
+            0.006133498598909729,
+            0.008643920488285528,
+            0.005882336794468423,
+            0.007652276203784827,
+            0.006023470865995605,
+            0.007814058354173741,
+            0.007698397866067283
+          ],
+          "splr_cauchy_winding_count": 36,
+          "splr_mdl_det_residual": 0.0,
+          "tier": "colab-a100",
+          "transmission_ef": 0.0660463669139866,
+          "trk_sum_rule_residual": 4.816279215761844e-16,
+          "vrs_el_reciprocity_residual": 4.484155085839415e-44,
+          "zone": "A3"
+        },
+        "fano_divergence": 0.14839582696782805,
+        "hermiticity_residual": 0.0,
+        "j_anomaly_score": 146481389.72421622,
+        "kirchhoff_current_residual": 0.0,
+        "monomer_limit_residual": 0.0,
+        "precision_policy": "c128_exact_anchor",
+        "quantum_absorption_int": 3.5732575414121883,
+        "quantum_conductance_G0": 0.014648458731681907,
+        "quantum_fano_factor": 0.5519051333576959,
+        "quantum_j_dark_A_cm2": 128394.64226034285,
+        "stiff_pi": {
+          "Pi_C": 0.6872936322012616,
+          "Pi_coop": 7.672788286962041e-07,
+          "Pi_dis": 0.24368647716561534,
+          "Pi_loss": 10562.169415120628,
+          "Pi_perc": -0.14460000000000006,
+          "Pi_pol": 0.49259200448630747,
+          "Pi_shunt": 0.6294294373458273
+        },
+        "tier": "colab-a100",
+        "unitarity_residual": 2.220446049250313e-15,
+        "zone": "A3"
+      },
+      {
+        "classical_absorption_int": 30.60727433346882,
+        "classical_conductance_G0": 1.1849579416468795e-16,
+        "classical_fano_factor": 0.833829674856118,
+        "classical_j_dark_A_cm2": 2.627513962605183e-09,
+        "conductance_ratio_q_over_c": 1.0000106468365035,
+        "config": {
+          "bias_V": 0.0466,
+          "biplane_step_parity": 0,
+          "card_sha256": "cd6d8b31bc98f47b326c2526895e859ad82b57b0ef012e676151d3d6cee5051e",
+          "collective_boson_rank_m": 6,
+          "dot_diameter_nm": 12.51581,
+          "fermi_energy_eV": 1.167052,
+          "fluence_uJ_cm2": 87.9434,
+          "lz": 16,
+          "magnetic_field_T": 0.0,
+          "material": "CsPbBr3",
+          "neck_ratio": 0.32217,
+          "nx": 2,
+          "ny": 2,
+          "p_intact": 0.83171,
+          "polaron_reorg_eV": 0.061527,
+          "seed": 347529905,
+          "sigma_e_eV": 0.0338,
+          "temperature_K": 41.084,
+          "throat_trap_energy_eV": -0.004259,
+          "throat_trap_fraction": 0.00783,
+          "unpassivated_surface_fraction": 0.00951
+        },
+        "extra_observables": {
+          "arrhenius_activation_c_eV": 0.09094687973688244,
+          "arrhenius_activation_q_eV": 0.017853182101517012,
+          "auger_is_blockaded": false,
+          "auger_phase_space_classical": 3.490633634629846,
+          "auger_phase_space_quantum": 2.3139266492127547e-42,
+          "auger_suppression_ratio_c_over_q": 34907.336346298456,
+          "buttiker_probe_current_residual": 1.3010235587340863e-18,
+          "candidate_index": 21,
+          "coherence_length_dots": 6.142878260616692,
+          "coherence_length_nm": 78.75681939013623,
+          "delay_tau_d_ps": 0.02182165395065132,
+          "delta_auger_fold": 34906.336346298456,
+          "eta_superradiant": 4.038041499763625,
+          "extrinsic_gamma_defect_eV": 0.014531109999999998,
+          "fluence_cooperative_slope_c": 0.4740531020918369,
+          "fluence_cooperative_slope_q": 0.7079954405610678,
+          "g_floor_G0": 1e-10,
+          "generation": 12,
+          "grid_storage_dtype": "complex128",
+          "intrinsic_gamma_ph_eV": 0.005129262807169253,
+          "intrinsic_tau_ph_fs": 128.3248649359345,
+          "j_floor_A_cm2": 5.49146422541806e-05,
+          "kramers_degeneracy_residual": 3.9968028886505635e-15,
+          "l_phi_over_lz": 0.38392989128854327,
+          "ldos_ef_per_eV": 75.64331127682644,
+          "m_sl_over_m0": 0.42401332193991315,
+          "max_local_field_concentration": 6.40843358046375,
+          "min_resonant_trap_detuning_over_hyb": 1.2160607149286577,
+          "minigap_1se_1pe_eV": 1.8526839432793125,
+          "mobility_phonon_cm2_Vs": 532.295398868104,
+          "n_coh": 26.561992658761255,
+          "n_dots": 64,
+          "n_open_channels": 16,
+          "n_orbitals_per_dot": 6,
+          "peak_intensity_c": 2691.7077696179817,
+          "peak_intensity_q": 190684276.0418048,
+          "phi_3d_dots_V": [
+            0.021882885602242486,
+            0.021778374040373517,
+            0.02198948293961398,
+            0.021835670153834266,
+            0.02000316058487421,
+            0.02028613120590273,
+            0.020371278795888098,
+            0.02014503313523445,
+            0.018381766850280583,
+            0.018611125613122528,
+            0.019068818062721503,
+            0.01840194473741076,
+            0.016216776246367026,
+            0.016946776555618895,
+            0.01790154078214211,
+            0.01627828749722382,
+            0.013983316273911965,
+            0.015362242576905983,
+            0.009159962811867576,
+            0.013546396733701695,
+            0.01263173537114597,
+            0.014552470606854957,
+            0.006980250229942302,
+            0.0117490425008729,
+            -0.0025990352813995347,
+            -0.003897606641183425,
+            0.0012240321796131697,
+            -0.0014354560117538087,
+            -0.0036420036709212994,
+            -0.004666504796171537,
+            -0.00150714382533209,
+            -0.002919257861549474,
+            -0.005264171725670391,
+            -0.005927726604247957,
+            -0.004086095415435165,
+            -0.003997827753099629,
+            -0.0073586417209905355,
+            -0.007400032434381378,
+            -0.006393310147589007,
+            -0.004612580492681655,
+            -0.009048565197073618,
+            -0.010018282341860078,
+            -0.00871850125031573,
+            -0.01146783830752753,
+            -0.010648425621671316,
+            -0.012054742341906169,
+            -0.010488835735204712,
+            -0.012503857872311194,
+            -0.01198342631480693,
+            -0.01409660728657793,
+            -0.011743448673696864,
+            -0.014352110737881006,
+            -0.012783671607479594,
+            -0.016194121031130274,
+            -0.012926907528668924,
+            -0.0161397389975731,
+            -0.021728546929102976,
+            -0.018970415824709437,
+            -0.02238152905355575,
+            -0.018552906265643057,
+            -0.022459955448874788,
+            -0.02116154182855954,
+            -0.022771708592940032,
+            -0.021093206865689863
+          ],
+          "phi_film_3d_V": [
+            [
+              [
+                0.0233,
+                0.0233
+              ],
+              [
+                0.0233,
+                0.0233
+              ]
+            ],
+            [
+              [
+                0.021270459048054698,
+                0.02165756301404919
+              ],
+              [
+                0.02161997350449958,
+                0.021460024893779177
+              ]
+            ],
+            [
+              [
+                0.019530051978943284,
+                0.019823391833589325
+              ],
+              [
+                0.020243313263644685,
+                0.019572299533053554
+              ]
+            ],
+            [
+              [
+                0.017201522062432802,
+                0.018014120991315788
+              ],
+              [
+                0.018998157972242646,
+                0.01727841882902565
+              ]
+            ],
+            [
+              [
+                0.014796971851321025,
+                0.016298978779404727
+              ],
+              [
+                0.00959785698049697,
+                0.014332096726893357
+              ]
+            ],
+            [
+              [
+                0.013339951608670917,
+                0.01542501900604691
+              ],
+              [
+                0.007247653525917419,
+                0.012393037027137331
+              ]
+            ],
+            [
+              [
+                -0.003082301921439784,
+                -0.004483847983927139
+              ],
+              [
+                0.0010404048800329046,
+                -0.0018280946819682698
+              ]
+            ],
+            [
+              [
+                -0.004206706134507525,
+                -0.0053135805920102785
+              ],
+              [
+                -0.0019046340694726532,
+                -0.003428530254330184
+              ]
+            ],
+            [
+              [
+                -0.005955649804058232,
+                -0.006674505570533892
+              ],
+              [
+                -0.004685295151512523,
+                -0.004591928404964287
+              ]
+            ],
+            [
+              [
+                -0.008212815853275213,
+                -0.008263759651656101
+              ],
+              [
+                -0.007172619769303092,
+                -0.0052551724654123985
+              ]
+            ],
+            [
+              [
+                -0.010032326200387492,
+                -0.011092402234977213
+              ],
+              [
+                -0.009679032369422936,
+                -0.012669042691470083
+              ]
+            ],
+            [
+              [
+                -0.011750856974476108,
+                -0.0132935014062451
+              ],
+              [
+                -0.011581190316694499,
+                -0.013794493622768278
+              ]
+            ],
+            [
+              [
+                -0.013177862905579835,
+                -0.015502339287412882
+              ],
+              [
+                -0.012917764416414582,
+                -0.015810968712155427
+              ]
+            ],
+            [
+              [
+                -0.014023612191412578,
+                -0.017771591880676244
+              ],
+              [
+                -0.014176899683242268,
+                -0.017768246701703887
+              ]
+            ],
+            [
+              [
+                -0.022677420364036992,
+                -0.020773522562681574
+              ],
+              [
+                -0.022992277995263793,
+                -0.020440108250488965
+              ]
+            ],
+            [
+              [
+                -0.0233,
+                -0.0233
+              ],
+              [
+                -0.0233,
+                -0.0233
+              ]
+            ]
+          ],
+          "phi_z_V": [
+            0.0233,
+            0.021502005115095663,
+            0.019792264152307712,
+            0.01787305496375422,
+            0.01375647608452902,
+            0.012101415291943144,
+            -0.002088459926825572,
+            -0.0037133627625801605,
+            -0.005476844732767233,
+            -0.0072260919349117015,
+            -0.010868200874064433,
+            -0.012605010580045997,
+            -0.014352233830390682,
+            -0.015935087614258745,
+            -0.02172083229311783,
+            -0.0233
+          ],
+          "provenance_tier": "colab-a100",
+          "slice_voltage_drops_V": [
+            0.001797994884904338,
+            0.0017097409627879513,
+            0.0019192091885534904,
+            0.004116578879225202,
+            0.0016550607925858753,
+            0.014189875218768716,
+            0.0016249028357545885,
+            0.0017634819701870725,
+            0.0017492472021444685,
+            0.003642108939152732,
+            0.0017368097059815638,
+            0.001747223250344685,
+            0.0015828537838680629,
+            0.005785744678859086,
+            0.0015791677068821702
+          ],
+          "splr_cauchy_winding_count": 192,
+          "splr_mdl_det_residual": 8.17661625047358e-13,
+          "transmission_ef": 1.2320762272638302e-24,
+          "trk_sum_rule_residual": 1.434471516338298e-16,
+          "vrs_el_reciprocity_residual": 0.0,
+          "zone": "A4"
+        },
+        "fano_divergence": 0.5226856674055644,
+        "hermiticity_residual": 0.0,
+        "j_anomaly_score": 598.7769439585828,
+        "kirchhoff_current_residual": 3.2711105115531136e-16,
+        "monomer_limit_residual": 0.0,
+        "precision_policy": "c128_exact_anchor",
+        "quantum_absorption_int": 18357.537463228746,
+        "quantum_conductance_G0": 1.1831807061309829e-15,
+        "quantum_fano_factor": 0.3111440074505536,
+        "quantum_j_dark_A_cm2": 3.5268179127286185e-08,
+        "stiff_pi": {
+          "Pi_C": 78.41474982240159,
+          "Pi_coop": 3.61266945289902,
+          "Pi_dis": 36.41937467932666,
+          "Pi_loss": 0.0013044020806989968,
+          "Pi_perc": 2.6536799999999996,
+          "Pi_pol": 132.59022875117938,
+          "Pi_shunt": 0.6850239703066034
+        },
+        "tier": "colab-a100",
+        "unitarity_residual": 3.552713678800501e-15,
+        "zone": "A4"
+      },
+      {
+        "classical_absorption_int": 1.9510267421326826,
+        "classical_conductance_G0": 0.06131937273853266,
+        "classical_fano_factor": 0.06011173733695101,
+        "classical_j_dark_A_cm2": 139149.48405102215,
+        "conductance_ratio_q_over_c": 1.6521417979971707e-09,
+        "config": {
+          "bias_V": 0.11672,
+          "biplane_step_parity": 1,
+          "card_sha256": "3a1beaa429cb27415da96d5396a376e62fa9dd922be721044b9e588e0558ec67",
+          "collective_boson_rank_m": 0,
+          "dot_diameter_nm": 6.59732,
+          "fermi_energy_eV": 0.362766,
+          "fluence_uJ_cm2": 10.823,
+          "lz": 19,
+          "magnetic_field_T": 0.7609,
+          "material": "PbSe",
+          "neck_ratio": 0.48088,
+          "nx": 2,
+          "ny": 2,
+          "p_intact": 0.87416,
+          "polaron_reorg_eV": 0.009773,
+          "seed": 463656556,
+          "sigma_e_eV": 0.008121,
+          "temperature_K": 66.727,
+          "throat_trap_energy_eV": -0.023142,
+          "throat_trap_fraction": 0.0861,
+          "unpassivated_surface_fraction": 0.00551
+        },
+        "extra_observables": {
+          "arrhenius_activation_c_eV": 0.0023097952090350656,
+          "arrhenius_activation_q_eV": -7.184962744815151e-06,
+          "auger_is_blockaded": false,
+          "auger_phase_space_classical": 7.4228389693302415,
+          "auger_phase_space_quantum": 17.893780975540746,
+          "auger_suppression_ratio_c_over_q": 0.41483113582104975,
+          "buttiker_probe_current_residual": 6.195388340313293e-16,
+          "candidate_index": 26,
+          "coherence_length_dots": 7.195246767901658,
+          "coherence_length_nm": 49.15018383278186,
+          "delay_tau_d_ps": 57747.685108081365,
+          "delta_auger_fold": 0.0,
+          "eta_superradiant": 1.0,
+          "extrinsic_gamma_defect_eV": 0.0054848699999999985,
+          "fluence_cooperative_slope_c": 0.8797937664724346,
+          "fluence_cooperative_slope_q": 0.8797937664724346,
+          "g_floor_G0": 1e-10,
+          "generation": 22,
+          "grid_storage_dtype": "complex128",
+          "intrinsic_gamma_ph_eV": 0.004371915516445344,
+          "intrinsic_tau_ph_fs": 150.55459202607753,
+          "j_floor_A_cm2": 0.00048453051599102334,
+          "kramers_degeneracy_residual": 0.0,
+          "l_phi_over_lz": 0.37869719831061355,
+          "ldos_ef_per_eV": 39.32747253801874,
+          "m_sl_over_m0": 0.07816174772896763,
+          "max_local_field_concentration": 4.012525101953233,
+          "min_resonant_trap_detuning_over_hyb": 0.5393556116380774,
+          "minigap_1se_1pe_eV": 0.4740592728539551,
+          "mobility_phonon_cm2_Vs": 3387.8263583036,
+          "n_coh": 1.0,
+          "n_dots": 76,
+          "n_open_channels": 32,
+          "n_orbitals_per_dot": 8,
+          "peak_intensity_c": 21.115962430102023,
+          "peak_intensity_q": 21.017806126436206,
+          "phi_3d_dots_V": [
+            0.05557900852428877,
+            0.055076334877310604,
+            0.05398815030151174,
+            0.054176394397071365,
+            0.052575359342134156,
+            0.050935378318783586,
+            0.05021494313691794,
+            0.04939782623881765,
+            0.05103098714745671,
+            0.04679384240213342,
+            0.045215466504767335,
+            0.044137683719740826,
+            0.039729090757285944,
+            0.043396903213247906,
+            0.039689263136713455,
+            0.03876803244937313,
+            0.038463968074814205,
+            0.04075672080276097,
+            0.034037100025281083,
+            0.03316646920578156,
+            0.026025576709723594,
+            0.02427838833563481,
+            0.028711079285665117,
+            0.022180371840826246,
+            0.006623079159111728,
+            0.010827162083740995,
+            0.023580175958249756,
+            0.013853583332231545,
+            0.0018052387490451317,
+            -0.0023559764790544078,
+            -0.0007572199951329502,
+            0.00432144185403614,
+            -0.0048983439851663655,
+            -0.005836382553456492,
+            -0.002867334037259451,
+            -0.0018261536195862693,
+            -0.009581560447293264,
+            -0.009884679098313138,
+            -0.005624213857570687,
+            -0.008451340158849054,
+            -0.014462332011681171,
+            -0.013009813131627202,
+            -0.021626646311453945,
+            -0.015826581739658174,
+            -0.019386941893883184,
+            -0.01613047260297336,
+            -0.02360254406189409,
+            -0.022009576221338697,
+            -0.02557519343091956,
+            -0.01858390432927127,
+            -0.02739822736927505,
+            -0.026188690038257426,
+            -0.03186473204773216,
+            -0.037988490551983986,
+            -0.031855051928179105,
+            -0.03141649497771987,
+            -0.03659450556723101,
+            -0.039914897475018515,
+            -0.03737914399824727,
+            -0.03737913651854924,
+            -0.04272186835214063,
+            -0.04292265269865108,
+            -0.04145995517284431,
+            -0.04236685181206478,
+            -0.04677667717239919,
+            -0.048134916527955623,
+            -0.046311201857315756,
+            -0.046969322527486236,
+            -0.05023854316114169,
+            -0.05144293707058941,
+            -0.05026387694109109,
+            -0.05044445740939008,
+            -0.05501527897376594,
+            -0.05499844252030257,
+            -0.054440419087334296,
+            -0.054365747518779706
+          ],
+          "phi_film_3d_V": [
+            [
+              [
+                0.05836,
+                0.05836
+              ],
+              [
+                0.05836,
+                0.05836
+              ]
+            ],
+            [
+              [
+                0.055593554119814426,
+                0.0541298306674373
+              ],
+              [
+                0.054009365104810664,
+                0.053041124471504254
+              ]
+            ],
+            [
+              [
+                0.0540711067396419,
+                0.04982545905637382
+              ],
+              [
+                0.04849204073724409,
+                0.04730855498274319
+              ]
+            ],
+            [
+              [
+                0.04245597940803216,
+                0.046272098264339825
+              ],
+              [
+                0.042530873239009045,
+                0.04152918694211618
+              ]
+            ],
+            [
+              [
+                0.041113195780357124,
+                0.043496830645384656
+              ],
+              [
+                0.03646180738256334,
+                0.035518957506386034
+              ]
+            ],
+            [
+              [
+                0.027880294864167484,
+                0.026006975448708225
+              ],
+              [
+                0.030764206561677984,
+                0.023775476831141742
+              ]
+            ],
+            [
+              [
+                0.007149828365974016,
+                0.011640836874019782
+              ],
+              [
+                0.02527871429263074,
+                0.014875406109891806
+              ]
+            ],
+            [
+              [
+                0.002000018145005667,
+                -0.002449202931085226
+              ],
+              [
+                -0.0007402818129237736,
+                0.004686898640550574
+              ]
+            ],
+            [
+              [
+                -0.005165112114317005,
+                -0.0061687701565494284
+              ],
+              [
+                -0.0029959354998238394,
+                -0.0018845127298907623
+              ]
+            ],
+            [
+              [
+                -0.01017022345764052,
+                -0.010495210563542369
+              ],
+              [
+                -0.005943058923011435,
+                -0.008967363953297324
+              ]
+            ],
+            [
+              [
+                -0.015385912714543197,
+                -0.013834541939109941
+              ],
+              [
+                -0.023051991785632917,
+                -0.016853874021660997
+              ]
+            ],
+            [
+              [
+                -0.020646662366828297,
+                -0.017167138498769507
+              ],
+              [
+                -0.025164908404196818,
+                -0.023467822419043993
+              ]
+            ],
+            [
+              [
+                -0.027252296779242267,
+                -0.01978660780515431
+              ],
+              [
+                -0.029225468351122375,
+                -0.02793900993685501
+              ]
+            ],
+            [
+              [
+                -0.03396103095563232,
+                -0.04048995467746855
+              ],
+              [
+                -0.03399593517874579,
+                -0.03353394019910627
+              ]
+            ],
+            [
+              [
+                -0.038997007648511335,
+                -0.042543989147791936
+              ],
+              [
+                -0.03991806361040222,
+                -0.03991755632941327
+              ]
+            ],
+            [
+              [
+                -0.04549495497658629,
+                -0.04573692837604018
+              ],
+              [
+                -0.04430435834432256,
+                -0.045275258854935795
+              ]
+            ],
+            [
+              [
+                -0.04978686470435415,
+                -0.05123675641950481
+              ],
+              [
+                -0.04952000102661589,
+                -0.05024656887506789
+              ]
+            ],
+            [
+              [
+                -0.05341789432154946,
+                -0.054671119212178335
+              ],
+              [
+                -0.05379936017830864,
+                -0.05405280233236845
+              ]
+            ],
+            [
+              [
+                -0.05836,
+                -0.05836
+              ],
+              [
+                -0.05836,
+                -0.05836
+              ]
+            ]
+          ],
+          "phi_z_V": [
+            0.05836,
+            0.054193468590891664,
+            0.04992429037900075,
+            0.0431970344633743,
+            0.03914769782867279,
+            0.02710673842642386,
+            0.014736196410629086,
+            0.0008743580103868101,
+            -0.0040535826251452585,
+            -0.008893964224372912,
+            -0.017281580115236762,
+            -0.02161163292220965,
+            -0.026050845718093487,
+            -0.03549521525273823,
+            -0.04034415418402968,
+            -0.04520287513797121,
+            -0.05019754775638568,
+            -0.05398529401110122,
+            -0.05836
+          ],
+          "provenance_tier": "colab-a100",
+          "slice_voltage_drops_V": [
+            0.004166531409108339,
+            0.004269178211890913,
+            0.006727255915626451,
+            0.004049336634701507,
+            0.012040959402248932,
+            0.012370542015794773,
+            0.013861838400242276,
+            0.004927940635532068,
+            0.004840381599227653,
+            0.00838761589086385,
+            0.004330052806972889,
+            0.004439212795883836,
+            0.009444369534644743,
+            0.004848938931291451,
+            0.004858720953941527,
+            0.004994672618414471,
+            0.003787746254715542,
+            0.004374705988898782
+          ],
+          "splr_cauchy_winding_count": 228,
+          "splr_mdl_det_residual": 0.0,
+          "transmission_ef": 4.990969093324042e-13,
+          "trk_sum_rule_residual": 2.5794373767406046e-16,
+          "vrs_el_reciprocity_residual": 0.0,
+          "zone": "A2"
+        },
+        "fano_divergence": 0.248098616549507,
+        "hermiticity_residual": 0.0,
+        "j_anomaly_score": 605274922.2615832,
+        "kirchhoff_current_residual": 1.1383262709032004e-15,
+        "monomer_limit_residual": 0.0,
+        "precision_policy": "c128_exact_anchor",
+        "quantum_absorption_int": 1.9419575096032713,
+        "quantum_conductance_G0": 1.30829889351223e-12,
+        "quantum_fano_factor": 0.308210353886458,
+        "quantum_j_dark_A_cm2": 1.6428999787743036e-06,
+        "stiff_pi": {
+          "Pi_C": 0.448919880436279,
+          "Pi_coop": 2.03797063327758e-07,
+          "Pi_dis": 0.12597930424084222,
+          "Pi_loss": 436921.9314304133,
+          "Pi_perc": 3.4050426622233907,
+          "Pi_pol": 0.3032128408683047,
+          "Pi_shunt": 0.9270424996981004
+        },
+        "tier": "colab-a100",
+        "unitarity_residual": 7.105427357601002e-15,
+        "zone": "A2"
+      },
+      {
+        "classical_absorption_int": 9.45899378978247,
+        "classical_conductance_G0": 1.7134271799501211e-15,
+        "classical_fano_factor": 0.5218825936920491,
+        "classical_j_dark_A_cm2": 8.17601861429021e-08,
+        "conductance_ratio_q_over_c": 230446537.89609873,
+        "config": {
+          "bias_V": 0.06632,
+          "biplane_step_parity": 0,
+          "card_sha256": "dad88888f8bf815f2f3604856c739db00ba2d67b031a3280700015a3b64b7af2",
+          "collective_boson_rank_m": 0,
+          "dot_diameter_nm": 6.24899,
+          "fermi_energy_eV": 0.271235,
+          "fluence_uJ_cm2": 7.0964,
+          "lz": 13,
+          "magnetic_field_T": 1.6252,
+          "material": "HgTe",
+          "neck_ratio": 0.60485,
+          "nx": 2,
+          "ny": 2,
+          "p_intact": 0.85127,
+          "polaron_reorg_eV": 0.011284,
+          "seed": 1567042340,
+          "sigma_e_eV": 0.015352,
+          "temperature_K": 74.858,
+          "throat_trap_energy_eV": 0.043149,
+          "throat_trap_fraction": 0.09469,
+          "unpassivated_surface_fraction": 0.16709
+        },
+        "extra_observables": {
+          "arrhenius_activation_c_eV": 0.19824804606417626,
+          "arrhenius_activation_q_eV": -0.00037870204811805703,
+          "auger_is_blockaded": true,
+          "auger_phase_space_classical": 4.993102729635567,
+          "auger_phase_space_quantum": 7.464410720208747e-05,
+          "auger_suppression_ratio_c_over_q": 28590.731228381712,
+          "buttiker_probe_current_residual": 7.216449660063518e-16,
+          "candidate_index": 36,
+          "coherence_length_dots": 9.974340054146474,
+          "coherence_length_nm": 64.10316346753896,
+          "delay_tau_d_ps": 11976.863379244376,
+          "delta_auger_fold": 28589.731228381712,
+          "eta_superradiant": 1.0,
+          "extrinsic_gamma_defect_eV": 0.01036675,
+          "fluence_cooperative_slope_c": 0.9177757431056773,
+          "fluence_cooperative_slope_q": 0.9177757431056801,
+          "g_floor_G0": 1e-10,
+          "generation": 23,
+          "grid_storage_dtype": "complex128",
+          "intrinsic_gamma_ph_eV": 0.0036819747080476576,
+          "intrinsic_tau_ph_fs": 178.7660180044852,
+          "j_floor_A_cm2": 0.00031102027158098666,
+          "kramers_degeneracy_residual": 0.0,
+          "l_phi_over_lz": 0.7672569272420364,
+          "ldos_ef_per_eV": 31.36436359141172,
+          "m_sl_over_m0": 0.04267666084503273,
+          "max_local_field_concentration": 3.4710698171263856,
+          "min_resonant_trap_detuning_over_hyb": 1.6711299654880156,
+          "minigap_1se_1pe_eV": 0.35184022953487426,
+          "mobility_phonon_cm2_Vs": 7367.428554260168,
+          "n_coh": 1.0,
+          "n_dots": 52,
+          "n_open_channels": 16,
+          "n_orbitals_per_dot": 6,
+          "peak_intensity_c": 67.12480352981233,
+          "peak_intensity_q": 66.71689419030368,
+          "phi_3d_dots_V": [
+            0.02934295487976897,
+            0.029427001173857065,
+            0.032031440548721535,
+            0.029641497275990296,
+            0.025477500663292667,
+            0.02513368736399281,
+            0.021241968801786255,
+            0.02468683734613584,
+            0.022314120475219367,
+            0.021145188813796116,
+            0.01949730153540898,
+            0.020335988612943435,
+            0.019632795903091835,
+            0.016976436979690944,
+            0.01694958635093167,
+            0.01611904223989381,
+            0.018161101303572163,
+            0.012283236591952736,
+            0.014399894434247346,
+            0.011316421299115366,
+            0.009580964686247303,
+            0.008105490209312075,
+            0.012561481208218195,
+            0.006982230711725578,
+            -0.005993575108818767,
+            0.0013513048938401282,
+            -0.004555670054569995,
+            0.0014485974429355205,
+            -0.00903638758016494,
+            -0.003456307990738127,
+            -0.0066437341391871576,
+            -0.004078042746509242,
+            -0.011227748941540624,
+            -0.008167971349049811,
+            -0.008747214852639906,
+            -0.008138977166073386,
+            -0.015282158416832748,
+            -0.011590176162070701,
+            -0.011202175193679331,
+            -0.013213959360094882,
+            -0.019770406917561194,
+            -0.014329597665488893,
+            -0.02417597355456637,
+            -0.017668990139076204,
+            -0.02538215410347652,
+            -0.01636355491482099,
+            -0.026162008068524648,
+            -0.022710432633579608,
+            -0.02940834036152167,
+            -0.03171514470706057,
+            -0.029858034062272883,
+            -0.0294613747474827
+          ],
+          "phi_film_3d_V": [
+            [
+              [
+                0.03316,
+                0.03316
+              ],
+              [
+                0.03316,
+                0.03316
+              ]
+            ],
+            [
+              [
+                0.028740774519887567,
+                0.02831888911108715
+              ],
+              [
+                0.023754979069444224,
+                0.02764169563748245
+              ]
+            ],
+            [
+              [
+                0.025144453938823003,
+                0.023816867804673552
+              ],
+              [
+                0.021861389577874438,
+                0.022804751134370565
+              ]
+            ],
+            [
+              [
+                0.02211369503139336,
+                0.01912781079910163
+              ],
+              [
+                0.01903084984534368,
+                0.018094579942751723
+              ]
+            ],
+            [
+              [
+                0.020458331124082418,
+                0.013849739424892241
+              ],
+              [
+                0.016178284717330644,
+                0.012726756749123524
+              ]
+            ],
+            [
+              [
+                0.010798536298315592,
+                0.00915637057021506
+              ],
+              [
+                0.014121438805478215,
+                0.007873962170718925
+              ]
+            ],
+            [
+              [
+                -0.006675521468829074,
+                0.00157741093542157
+              ],
+              [
+                -0.005062007050506946,
+                0.0016728206726070555
+              ]
+            ],
+            [
+              [
+                -0.01009287837655274,
+                -0.003811998664976546
+              ],
+              [
+                -0.007403197668294953,
+                -0.00452142345978231
+              ]
+            ],
+            [
+              [
+                -0.012554073108559965,
+                -0.00909101486999653
+              ],
+              [
+                -0.009762640757902157,
+                -0.00907398637735188
+              ]
+            ],
+            [
+              [
+                -0.0171157341528094,
+                -0.012914074493197189
+              ],
+              [
+                -0.01251608156471052,
+                -0.014764810633284324
+              ]
+            ],
+            [
+              [
+                -0.02217592442511509,
+                -0.0159484122490406
+              ],
+              [
+                -0.026973119173193158,
+                -0.019762745656941746
+              ]
+            ],
+            [
+              [
+                -0.02854129143707656,
+                -0.01817615997025368
+              ],
+              [
+                -0.029163468778769408,
+                -0.02545283891463129
+              ]
+            ],
+            [
+              [
+                -0.03316,
+                -0.03316
+              ],
+              [
+                -0.03316,
+                -0.03316
+              ]
+            ]
+          ],
+          "phi_z_V": [
+            0.03316,
+            0.02711408458447535,
+            0.023406865613935388,
+            0.019591733904647596,
+            0.015803278003857207,
+            0.010487576961181948,
+            -0.002121824227826848,
+            -0.006457374542401637,
+            -0.010120428778452633,
+            -0.01432767521100036,
+            -0.021215050376072644,
+            -0.025333439775182737,
+            -0.03316
+          ],
+          "provenance_tier": "colab-a100",
+          "slice_voltage_drops_V": [
+            0.006045915415524652,
+            0.0037072189705399626,
+            0.003815131709287791,
+            0.00378845590079039,
+            0.005315701042675258,
+            0.012609401189008797,
+            0.004335550314574789,
+            0.0036630542360509962,
+            0.004207246432547726,
+            0.006887375165072285,
+            0.004118389399110092,
+            0.007826560224817265
+          ],
+          "splr_cauchy_winding_count": 156,
+          "splr_mdl_det_residual": 0.0,
+          "transmission_ef": 0.0089738800751584,
+          "trk_sum_rule_residual": 1.4699959729384397e-16,
+          "vrs_el_reciprocity_residual": 0.0,
+          "zone": "A1"
+        },
+        "fano_divergence": 0.009389845991499612,
+        "hermiticity_residual": 0.0,
+        "j_anomaly_score": 230446536.89609742,
+        "kirchhoff_current_residual": 1.4568183038858936e-16,
+        "monomer_limit_residual": 0.0,
+        "precision_policy": "c128_exact_anchor",
+        "quantum_absorption_int": 9.401512624753915,
+        "quantum_conductance_G0": 0.02304504854297143,
+        "quantum_fano_factor": 0.5312724396835488,
+        "quantum_j_dark_A_cm2": 56927.18350968893,
+        "stiff_pi": {
+          "Pi_C": 0.3695349663131257,
+          "Pi_coop": 8.373568656276517e-07,
+          "Pi_dis": 0.12325136628744304,
+          "Pi_loss": 45281.77741374962,
+          "Pi_perc": 2.4049085975114353,
+          "Pi_pol": 0.18118400432354187,
+          "Pi_shunt": 1.3952245213009435
+        },
+        "tier": "colab-a100",
+        "unitarity_residual": 5.329070518200751e-15,
+        "zone": "A1"
+      },
+      {
+        "classical_absorption_int": 4.0005359570191095,
+        "classical_conductance_G0": 1.0530888203296886e-12,
+        "classical_fano_factor": 0.5005008879789273,
+        "classical_j_dark_A_cm2": 6.7577013800398775e-06,
+        "conductance_ratio_q_over_c": 140899889.67457166,
+        "config": {
+          "bias_V": 0.06537,
+          "biplane_step_parity": 0,
+          "card_sha256": "dad88888f8bf815f2f3604856c739db00ba2d67b031a3280700015a3b64b7af2",
+          "collective_boson_rank_m": 0,
+          "dot_diameter_nm": 8.73961,
+          "fermi_energy_eV": 0.198235,
+          "fluence_uJ_cm2": 19.8387,
+          "lz": 11,
+          "magnetic_field_T": 0.0,
+          "material": "HgTe",
+          "neck_ratio": 0.67863,
+          "nx": 1,
+          "ny": 1,
+          "p_intact": 0.95848,
+          "polaron_reorg_eV": 0.012551,
+          "seed": 1650785773,
+          "sigma_e_eV": 0.009385,
+          "temperature_K": 68.972,
+          "throat_trap_energy_eV": -0.012227,
+          "throat_trap_fraction": 0.02145,
+          "unpassivated_surface_fraction": 0.04446
+        },
+        "extra_observables": {
+          "arrhenius_activation_c_eV": 0.1449739571890112,
+          "arrhenius_activation_q_eV": -0.001186007806523071,
+          "auger_is_blockaded": true,
+          "auger_phase_space_classical": 6.066926241511349,
+          "auger_phase_space_quantum": 0.005576492726997288,
+          "auger_suppression_ratio_c_over_q": 1068.798381905202,
+          "auger_target_energy_eV": 0.36102199318562145,
+          "blockade_detuning_eV": 0.05775044289739939,
+          "buttiker_probe_current_residual": 2.1283596521386313e-16,
+          "candidate_index": 24,
+          "coherence_length_dots": 9.738135582073614,
+          "coherence_length_nm": 86.51580219885133,
+          "delay_tau_d_ps": 18003.211237120584,
+          "delta_auger_fold": 2897.966511797964,
+          "effective_gap_eV": 0.2656794490090254,
+          "eta_superradiant": 1.0,
+          "extrinsic_gamma_defect_eV": 0.004612669999999999,
+          "fluence_cooperative_slope_c": 0.7997364293340067,
+          "fluence_cooperative_slope_q": 0.7997364293340052,
+          "g_floor_G0": 1e-10,
+          "generation": 20,
+          "grid_storage_dtype": "complex128",
+          "intrinsic_gamma_ph_eV": 0.003223879578851295,
+          "intrinsic_tau_ph_fs": 204.16766223800306,
+          "is_phase_space_blockaded": true,
+          "j_floor_A_cm2": 0.0006417028886437381,
+          "kramers_degeneracy_residual": 0.0,
+          "l_phi_over_lz": 0.8852850529157831,
+          "ldos_ef_per_eV": 7.923978934023863,
+          "m_sl_over_m0": 0.02597747489054736,
+          "material": "HgTe",
+          "max_local_field_concentration": 1.3867033163105584,
+          "min_resonant_trap_detuning_over_hyb": 7.838232741893697,
+          "miniband_width_1se_eV": 0.216844326757976,
+          "minigap_1se_1pe_eV": 0.19783010643350507,
+          "mobility_phonon_cm2_Vs": 13823.290039054382,
+          "n_coh": 1.0,
+          "n_dots": 11,
+          "n_open_channels": 4,
+          "n_orbitals_per_dot": 6,
+          "peak_intensity_c": 79.36543269051501,
+          "peak_intensity_q": 79.01867108660045,
+          "phi_3d_dots_V": [
+            0.027780368070389132,
+            0.02007574236408182,
+            0.015078820549960882,
+            0.009647259018194593,
+            0.005147512837177632,
+            0.00048643064762907487,
+            -0.006245470685745497,
+            -0.011437831081768074,
+            -0.016631535436181042,
+            -0.02211207747541663,
+            -0.027780368070389125
+          ],
+          "phi_film_3d_V": [
+            [
+              [
+                0.032685
+              ]
+            ],
+            [
+              [
+                0.02362012042127788
+              ]
+            ],
+            [
+              [
+                0.017740990631466738
+              ]
+            ],
+            [
+              [
+                0.011350485357527999
+              ]
+            ],
+            [
+              [
+                0.006056307701066185
+              ]
+            ],
+            [
+              [
+                0.0005723101176151381
+              ]
+            ],
+            [
+              [
+                -0.0073481103218778305
+              ]
+            ],
+            [
+              [
+                -0.013457183431132022
+              ]
+            ],
+            [
+              [
+                -0.019567837775014873
+              ]
+            ],
+            [
+              [
+                -0.026015971079027866
+              ]
+            ],
+            [
+              [
+                -0.032685
+              ]
+            ]
+          ],
+          "phi_z_V": [
+            0.032685,
+            0.02362012042127788,
+            0.017740990631466738,
+            0.011350485357527999,
+            0.006056307701066185,
+            0.0005723101176151381,
+            -0.0073481103218778305,
+            -0.013457183431132022,
+            -0.019567837775014873,
+            -0.026015971079027866,
+            -0.032685
+          ],
+          "precision_policy": "c128_exact_anchor",
+          "provenance_tier": "colab-a100",
+          "slice_voltage_drops_V": [
+            0.00906487957872212,
+            0.00587912978981114,
+            0.006390505273938739,
+            0.005294177656461814,
+            0.005483997583451046,
+            0.007920420439492969,
+            0.006109073109254191,
+            0.006110654343882851,
+            0.006448133304012994,
+            0.006669028920972132
+          ],
+          "splr_cauchy_winding_count": 33,
+          "splr_mdl_det_residual": 0.0,
+          "tier": "colab-a100",
+          "transmission_ef": 0.0008243331752602356,
+          "trk_sum_rule_residual": 1.4870538224602394e-16,
+          "vrs_el_reciprocity_residual": 0.0,
+          "zone": "A3"
+        },
+        "fano_divergence": 0.05503809918358438,
+        "hermiticity_residual": 0.0,
+        "j_anomaly_score": 140899888.67457113,
+        "kirchhoff_current_residual": 0.0,
+        "monomer_limit_residual": 0.0,
+        "precision_policy": "c128_exact_anchor",
+        "quantum_absorption_int": 3.983056908295425,
+        "quantum_conductance_G0": 0.014238368966059145,
+        "quantum_fano_factor": 0.5555389871625117,
+        "quantum_j_dark_A_cm2": 91368.02495095509,
+        "stiff_pi": {
+          "Pi_C": 0.6377554018053553,
+          "Pi_coop": 7.920323993638352e-07,
+          "Pi_dis": 0.181861968589517,
+          "Pi_loss": 17813.637645128434,
+          "Pi_perc": -0.45672,
+          "Pi_pol": 0.4864250543989404,
+          "Pi_shunt": 0.25544518212284467
+        },
+        "tier": "colab-a100",
+        "unitarity_residual": 3.9968028886505635e-15,
+        "zone": "A3"
+      },
+      {
+        "classical_absorption_int": 2.0198865356699134,
+        "classical_conductance_G0": 0.0,
+        "classical_fano_factor": 1.0,
+        "classical_j_dark_A_cm2": 0.0,
+        "conductance_ratio_q_over_c": 1.0,
+        "config": {
+          "bias_V": 0.05484,
+          "biplane_step_parity": 0,
+          "card_sha256": "cd6d8b31bc98f47b326c2526895e859ad82b57b0ef012e676151d3d6cee5051e",
+          "collective_boson_rank_m": 6,
+          "dot_diameter_nm": 10.09205,
+          "fermi_energy_eV": 1.198745,
+          "fluence_uJ_cm2": 81.7602,
+          "lz": 13,
+          "magnetic_field_T": 0.0,
+          "material": "CsPbBr3",
+          "neck_ratio": 0.34542,
+          "nx": 1,
+          "ny": 1,
+          "p_intact": 0.81291,
+          "polaron_reorg_eV": 0.062888,
+          "seed": 1812583060,
+          "sigma_e_eV": 0.027677,
+          "temperature_K": 45.502,
+          "throat_trap_energy_eV": -0.010371,
+          "throat_trap_fraction": 0.03509,
+          "unpassivated_surface_fraction": 0.01497
+        },
+        "extra_observables": {
+          "arrhenius_activation_c_eV": 0.0,
+          "arrhenius_activation_q_eV": 0.0,
+          "auger_is_blockaded": false,
+          "auger_phase_space_classical": 3.396713749610229,
+          "auger_phase_space_quantum": 2.8100277005332896e-42,
+          "auger_suppression_ratio_c_over_q": 33968.13749610229,
+          "buttiker_probe_current_residual": 0.0,
+          "candidate_index": 19,
+          "coherence_length_dots": 5.6036765785922995,
+          "coherence_length_nm": 58.203208791649146,
+          "delay_tau_d_ps": 0.3916943011900709,
+          "delta_auger_fold": 33967.13749610229,
+          "eta_superradiant": 1.368737636704581,
+          "extrinsic_gamma_defect_eV": 0.012953659999999999,
+          "fluence_cooperative_slope_c": 0.492248703314779,
+          "fluence_cooperative_slope_q": 0.8429945495292609,
+          "g_floor_G0": 1e-10,
+          "generation": 1,
+          "grid_storage_dtype": "complex128",
+          "intrinsic_gamma_ph_eV": 0.0056296717010494105,
+          "intrinsic_tau_ph_fs": 116.91835543948528,
+          "j_floor_A_cm2": 0.0003938623487319253,
+          "kramers_degeneracy_residual": 0.0,
+          "l_phi_over_lz": 0.43105204450709994,
+          "ldos_ef_per_eV": 4.29996140396902,
+          "m_sl_over_m0": 0.37174170428420095,
+          "max_local_field_concentration": 5.09996135174849,
+          "min_resonant_trap_detuning_over_hyb": 2.7079333411080637,
+          "minigap_1se_1pe_eV": 1.8929557101030132,
+          "mobility_phonon_cm2_Vs": 553.175338688672,
+          "n_coh": 2.0533370366468726,
+          "n_dots": 13,
+          "n_open_channels": 4,
+          "n_orbitals_per_dot": 6,
+          "peak_intensity_c": 165.14632713367925,
+          "peak_intensity_q": 254278.2488247014,
+          "phi_3d_dots_V": [
+            0.026697947350300875,
+            0.025834232048486578,
+            0.02497509549541776,
+            0.024224282152984274,
+            0.023520488077219515,
+            0.022727148117087086,
+            3.406484082867363e-05,
+            -0.02265901843542974,
+            -0.023437328826650325,
+            -0.024260193284749015,
+            -0.025202363791498105,
+            -0.026025915196027132,
+            -0.02669794735030087
+          ],
+          "phi_film_3d_V": [
+            [
+              [
+                0.02742
+              ]
+            ],
+            [
+              [
+                0.026532925302271183
+              ]
+            ],
+            [
+              [
+                0.025650553186690486
+              ]
+            ],
+            [
+              [
+                0.024879433910013436
+              ]
+            ],
+            [
+              [
+                0.024156605547807825
+              ]
+            ],
+            [
+              [
+                0.023341809510441822
+              ]
+            ],
+            [
+              [
+                3.4986132951229826e-05
+              ]
+            ],
+            [
+              [
+                -0.023271837244539368
+              ]
+            ],
+            [
+              [
+                -0.024071197234551034
+              ]
+            ],
+            [
+              [
+                -0.024916316267299888
+              ]
+            ],
+            [
+              [
+                -0.025883968010562808
+              ]
+            ],
+            [
+              [
+                -0.02672979256837967
+              ]
+            ],
+            [
+              [
+                -0.02742
+              ]
+            ]
+          ],
+          "phi_z_V": [
+            0.02742,
+            0.026532925302271183,
+            0.025650553186690486,
+            0.024879433910013436,
+            0.024156605547807825,
+            0.023341809510441822,
+            3.4986132951229826e-05,
+            -0.023271837244539368,
+            -0.024071197234551034,
+            -0.024916316267299888,
+            -0.025883968010562808,
+            -0.02672979256837967,
+            -0.02742
+          ],
+          "provenance_tier": "colab-a100",
+          "slice_voltage_drops_V": [
+            0.0008870746977288173,
+            0.0008823721155806971,
+            0.00077111927667705,
+            0.000722828362205611,
+            0.0008147960373660022,
+            0.02330682337749059,
+            0.0233068233774906,
+            0.0007993599900116659,
+            0.0008451190327488541,
+            0.0009676517432629199,
+            0.0008458245578168606,
+            0.0006902074316203315
+          ],
+          "splr_cauchy_winding_count": 39,
+          "splr_mdl_det_residual": 4.618559360430597e-14,
+          "transmission_ef": 0.0,
+          "trk_sum_rule_residual": 5.184511169791133e-16,
+          "vrs_el_reciprocity_residual": 1.0507614211323843e-286,
+          "zone": "A4"
+        },
+        "fano_divergence": 0.0,
+        "hermiticity_residual": 0.0,
+        "j_anomaly_score": 559.7584146583665,
+        "kirchhoff_current_residual": 0.0,
+        "monomer_limit_residual": 0.0,
+        "precision_policy": "c128_exact_anchor",
+        "quantum_absorption_int": 1132.6683720918008,
+        "quantum_conductance_G0": 0.0,
+        "quantum_fano_factor": 1.0,
+        "quantum_j_dark_A_cm2": 0.0,
+        "stiff_pi": {
+          "Pi_C": 115.9949071550423,
+          "Pi_coop": 0.5536368761079971,
+          "Pi_dis": 35.57102587455391,
+          "Pi_loss": 0.022972812900078653,
+          "Pi_perc": -2.4321699999999997,
+          "Pi_pol": 161.64979406719993,
+          "Pi_shunt": 0.3286036634014882
+        },
+        "tier": "colab-a100",
+        "unitarity_residual": 1.3322676295501878e-15,
+        "zone": "A4"
+      },
+      {
+        "classical_absorption_int": 2.069736436294787,
+        "classical_conductance_G0": 0.0722485112769665,
+        "classical_fano_factor": 0.05052949499166389,
+        "classical_j_dark_A_cm2": 147296.63169907845,
+        "conductance_ratio_q_over_c": 1.704870201641764e-09,
+        "config": {
+          "bias_V": 0.11642,
+          "biplane_step_parity": 1,
+          "card_sha256": "3a1beaa429cb27415da96d5396a376e62fa9dd922be721044b9e588e0558ec67",
+          "collective_boson_rank_m": 0,
+          "dot_diameter_nm": 6.8268,
+          "fermi_energy_eV": 0.342609,
+          "fluence_uJ_cm2": 8.9896,
+          "lz": 19,
+          "magnetic_field_T": 0.7318,
+          "material": "PbSe",
+          "neck_ratio": 0.5077,
+          "nx": 2,
+          "ny": 2,
+          "p_intact": 0.84065,
+          "polaron_reorg_eV": 0.008415,
+          "seed": 1216043079,
+          "sigma_e_eV": 0.008148,
+          "temperature_K": 66.152,
+          "throat_trap_energy_eV": -0.029106,
+          "throat_trap_fraction": 0.0867,
+          "unpassivated_surface_fraction": 0.00524
+        },
+        "extra_observables": {
+          "arrhenius_activation_c_eV": 0.0016943414728748357,
+          "arrhenius_activation_q_eV": -4.784203241008742e-06,
+          "auger_is_blockaded": false,
+          "auger_phase_space_classical": 7.394033213963563,
+          "auger_phase_space_quantum": 12.236403340128152,
+          "auger_suppression_ratio_c_over_q": 0.604268475105579,
+          "buttiker_probe_current_residual": 5.30825383648903e-16,
+          "candidate_index": 32,
+          "coherence_length_dots": 7.29332740134055,
+          "coherence_length_nm": 51.40581478932765,
+          "delay_tau_d_ps": 59475.009635704686,
+          "delta_auger_fold": 0.0,
+          "eta_superradiant": 1.0,
+          "extrinsic_gamma_defect_eV": 0.00599853,
+          "fluence_cooperative_slope_c": 0.8980784506205297,
+          "fluence_cooperative_slope_q": 0.8980784506205284,
+          "g_floor_G0": 1e-10,
+          "generation": 24,
+          "grid_storage_dtype": "complex128",
+          "intrinsic_gamma_ph_eV": 0.004312616942092454,
+          "intrinsic_tau_ph_fs": 152.62472085720336,
+          "j_floor_A_cm2": 0.0004539304143401872,
+          "kramers_degeneracy_residual": 0.0,
+          "l_phi_over_lz": 0.3838593369126605,
+          "ldos_ef_per_eV": 31.4224186060884,
+          "m_sl_over_m0": 0.06963266507745557,
+          "max_local_field_concentration": 3.790432700892858,
+          "min_resonant_trap_detuning_over_hyb": 0.9342944046142061,
+          "minigap_1se_1pe_eV": 0.45248386636803606,
+          "mobility_phonon_cm2_Vs": 3855.0788323513266,
+          "n_coh": 1.0,
+          "n_dots": 76,
+          "n_open_channels": 32,
+          "n_orbitals_per_dot": 8,
+          "peak_intensity_c": 18.606102667715618,
+          "peak_intensity_q": 18.51025802116999,
+          "phi_3d_dots_V": [
+            0.05549369397520964,
+            0.054913834602264115,
+            0.054933699929404035,
+            0.05579430090535516,
+            0.05244717977003255,
+            0.05028242583104625,
+            0.050965028041473806,
+            0.05337382183661629,
+            0.050377596040817596,
+            0.046393911302708535,
+            0.04642058113691672,
+            0.051738566059391825,
+            0.03474135788917907,
+            0.039168757724063155,
+            0.0389988653951102,
+            0.030500624990875053,
+            0.03166285378164248,
+            0.03603985315969352,
+            0.032447903243629256,
+            0.028619433764835528,
+            0.027280350567276034,
+            0.022396575735858848,
+            0.028467753857606706,
+            0.024720631129602592,
+            0.02442654258388979,
+            0.021498828632374095,
+            0.02490875782760816,
+            0.021515034417592005,
+            0.020432195315592122,
+            0.019590168808010584,
+            0.02165012840846868,
+            0.014877500045420239,
+            0.01735732683842961,
+            -0.0035012980336125727,
+            0.004666765000251205,
+            0.008747449528790304,
+            -0.004286248979175332,
+            -0.0048634009622805915,
+            0.0011927071329470818,
+            0.0007667500415572114,
+            -0.006149627568299893,
+            -0.00770727396901383,
+            -0.0014893238133073217,
+            -0.003980636371839444,
+            -0.00847162266241118,
+            -0.011234649825053927,
+            -0.004389406913801712,
+            -0.00809047371568199,
+            -0.012627586851092843,
+            -0.014615335467929504,
+            -0.013152944659375155,
+            -0.014272127829491025,
+            -0.015098779816007627,
+            -0.01907530672688982,
+            -0.018507200446221443,
+            -0.019985312742130813,
+            -0.03672319960563764,
+            -0.023146589059556223,
+            -0.04006212429665798,
+            -0.028878267766925207,
+            -0.03939483074407261,
+            -0.038439123619083505,
+            -0.04194796165500142,
+            -0.03565701359117377,
+            -0.04177065801552765,
+            -0.039943002514665905,
+            -0.04492517794748974,
+            -0.04162102595910286,
+            -0.04353987186179665,
+            -0.05336474196290827,
+            -0.04905593267761671,
+            -0.04883426033676436,
+            -0.05711619023304847,
+            -0.05595476050616861,
+            -0.054274406567361946,
+            -0.05379017210565399
+          ],
+          "phi_film_3d_V": [
+            [
+              [
+                0.05821,
+                0.05821
+              ],
+              [
+                0.05821,
+                0.05821
+              ]
+            ],
+            [
+              [
+                0.055143345648516535,
+                0.05313374060585296
+              ],
+              [
+                0.05377040012133061,
+                0.05584261984150723
+              ]
+            ],
+            [
+              [
+                0.05300209091659422,
+                0.048943644171211255
+              ],
+              [
+                0.0488808300563056,
+                0.05418007560038553
+              ]
+            ],
+            [
+              [
+                0.03650601096782072,
+                0.04123875114276593
+              ],
+              [
+                0.04101145018241228,
+                0.03199269301435464
+              ]
+            ],
+            [
+              [
+                0.033238084838116806,
+                0.03790527035332058
+              ],
+              [
+                0.03406221177026166,
+                0.029999897148884052
+              ]
+            ],
+            [
+              [
+                0.028582575429349187,
+                0.02339600662761566
+              ],
+              [
+                0.029838471819166823,
+                0.025861220360429957
+              ]
+            ],
+            [
+              [
+                0.025551672354042886,
+                0.022442580278850332
+              ],
+              [
+                0.02606093770417488,
+                0.022458063187663593
+              ]
+            ],
+            [
+              [
+                0.021310179382664503,
+                0.020415894703504057
+              ],
+              [
+                0.022601666750228004,
+                0.015411082224856864
+              ]
+            ],
+            [
+              [
+                0.018045428102786944,
+                -0.004099781687492969
+              ],
+              [
+                0.0045708683039540395,
+                0.008902602801393428
+              ]
+            ],
+            [
+              [
+                -0.0049329906865527295,
+                -0.005545878940405481
+              ],
+              [
+                0.0008823947427542145,
+                0.0004290339879403583
+              ]
+            ],
+            [
+              [
+                -0.006910940446912274,
+                -0.00856449460961464
+              ],
+              [
+                -0.0019652937849358293,
+                -0.004612308174278595
+              ]
+            ],
+            [
+              [
+                -0.009375466157770955,
+                -0.012307951695657333
+              ],
+              [
+                -0.005044592759705134,
+                -0.008977662388289993
+              ]
+            ],
+            [
+              [
+                -0.013786079376118164,
+                -0.015895691340659532
+              ],
+              [
+                -0.014349619440222424,
+                -0.015544064184153808
+              ]
+            ],
+            [
+              [
+                -0.016407358717638588,
+                -0.02062642913800355
+              ],
+              [
+                -0.020033945854394657,
+                -0.02161595091475236
+              ]
+            ],
+            [
+              [
+                -0.03925153699000835,
+                -0.024939571572853217
+              ],
+              [
+                -0.04288890367537561,
+                -0.031078236576571803
+              ]
+            ],
+            [
+              [
+                -0.04204249411508685,
+                -0.04112815538582701
+              ],
+              [
+                -0.044914558478495896,
+                -0.038298973522542946
+              ]
+            ],
+            [
+              [
+                -0.04446203942052237,
+                -0.04270028570561456
+              ],
+              [
+                -0.048113216751778126,
+                -0.04470553233541077
+              ]
+            ],
+            [
+              [
+                -0.046169425697533795,
+                -0.055851447381395344
+              ],
+              [
+                -0.052573453642914846,
+                -0.052544411044648395
+              ]
+            ],
+            [
+              [
+                -0.05821,
+                -0.05821
+              ],
+              [
+                -0.05821,
+                -0.05821
+              ]
+            ]
+          ],
+          "phi_z_V": [
+            0.05821,
+            0.054472526554301834,
+            0.051251660186124155,
+            0.037687226326838394,
+            0.033801366027645774,
+            0.02691956855914041,
+            0.024128313381182924,
+            0.01993470576531336,
+            0.006854779380160361,
+            -0.0022918602240659092,
+            -0.005513259253935335,
+            -0.008926418250355854,
+            -0.014893863585288481,
+            -0.01967092115619729,
+            -0.034539562203702245,
+            -0.04159604537548817,
+            -0.044995268553331455,
+            -0.0517846844416231,
+            -0.05821
+          ],
+          "provenance_tier": "colab-a100",
+          "slice_voltage_drops_V": [
+            0.003737473445698164,
+            0.0032208663681776786,
+            0.013564433859285761,
+            0.00388586029919262,
+            0.006881797468505365,
+            0.002791255177957485,
+            0.004193607615869566,
+            0.013079926385152998,
+            0.00914663960422627,
+            0.0032213990298694257,
+            0.0034131589964205193,
+            0.005967445334932627,
+            0.0047770575709088076,
+            0.014868641047504957,
+            0.007056483171785928,
+            0.0033992231778432816,
+            0.006789415888291642,
+            0.006425315558376901
+          ],
+          "splr_cauchy_winding_count": 228,
+          "splr_mdl_det_residual": 0.0,
+          "transmission_ef": 6.188986194326552e-11,
+          "trk_sum_rule_residual": 1.2158662610647803e-16,
+          "vrs_el_reciprocity_residual": 0.0,
+          "zone": "A2"
+        },
+        "fano_divergence": 0.26057512238971947,
+        "hermiticity_residual": 0.0,
+        "j_anomaly_score": 586554916.2230169,
+        "kirchhoff_current_residual": 7.12990789443506e-16,
+        "monomer_limit_residual": 0.0,
+        "precision_policy": "c128_exact_anchor",
+        "quantum_absorption_int": 2.059074710907047,
+        "quantum_conductance_G0": 2.3174334159566174e-11,
+        "quantum_fano_factor": 0.31110461738138334,
+        "quantum_j_dark_A_cm2": 2.164205359670448e-05,
+        "stiff_pi": {
+          "Pi_C": 0.39489844396250345,
+          "Pi_coop": 2.0496464181116473e-07,
+          "Pi_dis": 0.11505537948732042,
+          "Pi_loss": 322171.30785922095,
+          "Pi_perc": 3.100084944639721,
+          "Pi_pol": 0.23765120726210145,
+          "Pi_shunt": 1.461099763668504
+        },
+        "tier": "colab-a100",
+        "unitarity_residual": 2.6310621087236327e-14,
+        "zone": "A2"
+      },
+      {
+        "classical_absorption_int": 9.799173587580412,
+        "classical_conductance_G0": 2.2054472806584855e-13,
+        "classical_fano_factor": 0.620448343046343,
+        "classical_j_dark_A_cm2": 6.771437365482013e-07,
+        "conductance_ratio_q_over_c": 228990252.86839694,
+        "config": {
+          "bias_V": 0.03857,
+          "biplane_step_parity": 0,
+          "card_sha256": "dad88888f8bf815f2f3604856c739db00ba2d67b031a3280700015a3b64b7af2",
+          "collective_boson_rank_m": 0,
+          "dot_diameter_nm": 6.92927,
+          "fermi_energy_eV": 0.27257,
+          "fluence_uJ_cm2": 9.3447,
+          "lz": 12,
+          "magnetic_field_T": 1.9086,
+          "material": "HgTe",
+          "neck_ratio": 0.64763,
+          "nx": 2,
+          "ny": 2,
+          "p_intact": 0.90555,
+          "polaron_reorg_eV": 0.011448,
+          "seed": 938709446,
+          "sigma_e_eV": 0.019694,
+          "temperature_K": 100.049,
+          "throat_trap_energy_eV": 0.037901,
+          "throat_trap_fraction": 0.10032,
+          "unpassivated_surface_fraction": 0.22838
+        },
+        "extra_observables": {
+          "arrhenius_activation_c_eV": 0.22726853294761654,
+          "arrhenius_activation_q_eV": -0.0023318932851358106,
+          "auger_is_blockaded": true,
+          "auger_phase_space_classical": 5.185968570133472,
+          "auger_phase_space_quantum": 0.00020281077265455329,
+          "auger_suppression_ratio_c_over_q": 17126.4335303214,
+          "buttiker_probe_current_residual": 9.71445146547012e-16,
+          "candidate_index": 21,
+          "coherence_length_dots": 6.2011652417199175,
+          "coherence_length_nm": 43.95284534279375,
+          "delay_tau_d_ps": 13412.538973686442,
+          "delta_auger_fold": 17125.4335303214,
+          "eta_superradiant": 1.0,
+          "extrinsic_gamma_defect_eV": 0.01185277,
+          "fluence_cooperative_slope_c": 0.8944778170831862,
+          "fluence_cooperative_slope_q": 0.8944778170831847,
+          "g_floor_G0": 1e-10,
+          "generation": 23,
+          "grid_storage_dtype": "complex128",
+          "intrinsic_gamma_ph_eV": 0.005960960230707966,
+          "intrinsic_tau_ph_fs": 110.42045769071215,
+          "j_floor_A_cm2": 0.00014871576846379797,
+          "kramers_degeneracy_residual": 0.0,
+          "l_phi_over_lz": 0.5167637701433264,
+          "ldos_ef_per_eV": 56.240832844985874,
+          "m_sl_over_m0": 0.03477758429248885,
+          "max_local_field_concentration": 3.5017035403295713,
+          "min_resonant_trap_detuning_over_hyb": 0.0944453845829039,
+          "minigap_1se_1pe_eV": 0.28966513734469607,
+          "mobility_phonon_cm2_Vs": 5584.335845478699,
+          "n_coh": 1.0,
+          "n_dots": 48,
+          "n_open_channels": 16,
+          "n_orbitals_per_dot": 6,
+          "peak_intensity_c": 91.57033742386268,
+          "peak_intensity_q": 90.97071807524591,
+          "phi_3d_dots_V": [
+            0.01682957034731781,
+            0.017457926400452763,
+            0.01776917941281721,
+            0.017197797675489273,
+            0.014056131547718446,
+            0.015478106981506217,
+            0.016506109496250573,
+            0.013877688964149808,
+            0.010135642146230372,
+            0.01426205996097056,
+            0.010072060350477323,
+            0.010306142506361297,
+            0.00674474449869041,
+            0.0031570138162984865,
+            0.0021329057147316138,
+            0.0065444123499809525,
+            0.004905633994936098,
+            0.0011739523369878391,
+            0.0006510830999216776,
+            0.0020964251999670393,
+            -0.004954734744654158,
+            -0.0007603042440423592,
+            -0.0016326544868186447,
+            -0.0005208134542532723,
+            -0.00608656156649529,
+            -0.004927600897130744,
+            -0.0041358654196584615,
+            -0.00340666658439346,
+            -0.00780054541951282,
+            -0.007563700649701764,
+            -0.005616737760478446,
+            -0.006788695187464265,
+            -0.010033035971105846,
+            -0.010185098935030005,
+            -0.006897238396742322,
+            -0.009835112431904871,
+            -0.012607984007742393,
+            -0.01253376886404804,
+            -0.01476929031320194,
+            -0.012184820990957702,
+            -0.015077528177001585,
+            -0.014801332218123202,
+            -0.015710451065771288,
+            -0.01451019877270627,
+            -0.017360254971470382,
+            -0.017032047634815844,
+            -0.01767217654775769,
+            -0.017189994682033145
+          ],
+          "phi_film_3d_V": [
+            [
+              [
+                0.019285,
+                0.019285
+              ],
+              [
+                0.019285,
+                0.019285
+              ]
+            ],
+            [
+              [
+                0.015934233866568812,
+                0.017193338536692845
+              ],
+              [
+                0.01808041371689574,
+                0.015478965148739234
+              ]
+            ],
+            [
+              [
+                0.011482196030008269,
+                0.015855148694504037
+              ],
+              [
+                0.01131086870572257,
+                0.01150663083491487
+              ]
+            ],
+            [
+              [
+                0.007654279841684191,
+                0.0035769027353666203
+              ],
+              [
+                0.0024593728684542096,
+                0.007321762568549503
+              ]
+            ],
+            [
+              [
+                0.005581504809848778,
+                0.0013556435016657325
+              ],
+              [
+                0.0007937320786742892,
+                0.002367959436104915
+              ]
+            ],
+            [
+              [
+                -0.005487369953162778,
+                -0.0008132862468738573
+              ],
+              [
+                -0.0017658636669720812,
+                -0.0005554363354821683
+              ]
+            ],
+            [
+              [
+                -0.006755999623454282,
+                -0.005483307994579675
+              ],
+              [
+                -0.004571553709440058,
+                -0.00378080336375903
+              ]
+            ],
+            [
+              [
+                -0.008671154026689096,
+                -0.008443502377600467
+              ],
+              [
+                -0.006227377946276124,
+                -0.007566739696704516
+              ]
+            ],
+            [
+              [
+                -0.011157324140755442,
+                -0.011398526511738363
+              ],
+              [
+                -0.007658633429183586,
+                -0.010974996905534311
+              ]
+            ],
+            [
+              [
+                -0.014012623693309318,
+                -0.014064567787550058
+              ],
+              [
+                -0.01629025949197694,
+                -0.01360316334713531
+              ]
+            ],
+            [
+              [
+                -0.016758000816750707,
+                -0.01667234923226018
+              ],
+              [
+                -0.017286003039849136,
+                -0.016221797385868784
+              ]
+            ],
+            [
+              [
+                -0.019285,
+                -0.019285
+              ],
+              [
+                -0.019285,
+                -0.019285
+              ]
+            ]
+          ],
+          "phi_z_V": [
+            0.019285,
+            0.01667173781722416,
+            0.012538711066287437,
+            0.005253079503513631,
+            0.0025247099565734285,
+            -0.0021554890506227213,
+            -0.005147916172808261,
+            -0.00772719351181755,
+            -0.010297370246802925,
+            -0.014492653579992906,
+            -0.016734537618682203,
+            -0.019285
+          ],
+          "provenance_tier": "colab-a100",
+          "slice_voltage_drops_V": [
+            0.002613262182775841,
+            0.004133026750936722,
+            0.007285631562773806,
+            0.0027283695469402023,
+            0.004680199007196149,
+            0.00299242712218554,
+            0.002579277339009289,
+            0.002570176734985375,
+            0.00419528333318998,
+            0.002241884038689298,
+            0.0025504623813177967
+          ],
+          "splr_cauchy_winding_count": 144,
+          "splr_mdl_det_residual": 0.0,
+          "transmission_ef": 0.016655656125205035,
+          "trk_sum_rule_residual": 1.3890575400335039e-15,
+          "vrs_el_reciprocity_residual": 0.0,
+          "zone": "A1"
+        },
+        "fano_divergence": 0.23458371765526448,
+        "hermiticity_residual": 0.0,
+        "j_anomaly_score": 228990251.86839598,
+        "kirchhoff_current_residual": 5.312922445197611e-16,
+        "monomer_limit_residual": 0.0,
+        "precision_policy": "c128_exact_anchor",
+        "quantum_absorption_int": 9.735006803347986,
+        "quantum_conductance_G0": 0.022949527779888283,
+        "quantum_fano_factor": 0.3858646253910785,
+        "quantum_j_dark_A_cm2": 32158.348942066277,
+        "stiff_pi": {
+          "Pi_C": 0.33188997656079133,
+          "Pi_coop": 7.408953475756641e-07,
+          "Pi_dis": 0.1574624361346646,
+          "Pi_loss": 66271.05803817188,
+          "Pi_perc": 2.6147510151062243,
+          "Pi_pol": 0.18306387416163708,
+          "Pi_shunt": 2.0215306423331856
+        },
+        "tier": "colab-a100",
+        "unitarity_residual": 3.552713678800501e-15,
+        "zone": "A1"
+      }
+    ]
+  },
+  "path_b": {
+    "any_passed_3sigma": true,
+    "available": true,
+    "certificates": [
+      {
+        "admissible_dirt_bounds": {
+          "alpha_q7_telegraph": [
+            1e-06,
+            0.005
+          ],
+          "dead_zone_fraction": [
+            0.0,
+            0.45
+          ],
+          "e_bind_q7_eV": [
+            0.18,
+            0.55
+          ],
+          "g_pinhole_S": [
+            1e-10,
+            2e-06
+          ],
+          "n_trap_cm3": [
+            100000000000000.0,
+            1e+18
+          ],
+          "phi_pinhole_eV": [
+            0.015,
+            0.16
+          ],
+          "r_series_ohm_cm2": [
+            0.05,
+            50.0
+          ],
+          "rho_shunt_um2": [
+            1e-05,
+            0.02
+          ],
+          "sigma_r_frac": [
+            0.015,
+            0.14
+          ],
+          "tau_gr_s": [
+            1e-06,
+            0.01
+          ],
+          "xi_def_nm": [
+            15.0,
+            450.0
+          ]
+        },
+        "competing_hypothesis_l1": "OracleQ_HgTe_A1_MDL_A1_conductance_ratio_q_over_c",
+        "competing_hypothesis_l2": "OracleC_DirtyFilm_HgTe_A1",
+        "delta_sep": 4.285277503667699,
+        "falsification_notes": "[CERTIFIED_3SIGMA_DISCRIMINATOR] protocol=B1_B2_combined tier=colab-a100 Delta_sep=4.2853 sigma_meas=0.1000 (sep/sigma=42.85x); dominant_invariant=B1_q10_floor_dex(A=25um2) (35.18 sigma); BLIP_ratios=(0.0011, 0.8302); A_phys_violations=0.",
+        "passed_3sigma_gate": true,
+        "protocol_id": "B1_B2_combined",
+        "sep_over_sigma": 42.85277503667699,
+        "sigma_meas": 0.1,
+        "target_anomaly_id": "stage1_A1_HgTe",
+        "worst_case_dirt_a1": {
+          "alpha_q7_telegraph": 1.0001470166656343e-06,
+          "dead_zone_fraction": 0.45,
+          "e_bind_q7_eV": 0.42156457146460136,
+          "g_pinhole_S": 1.0061316799819836e-10,
+          "n_trap_cm3": 137022628080620.58,
+          "phi_pinhole_eV": 0.15999913567515694,
+          "r_series_ohm_cm2": 9.789927608764287,
+          "rho_shunt_um2": 1.0044460949065839e-05,
+          "sigma_r_frac": 0.14,
+          "tau_gr_s": 1.0000000000000004e-06,
+          "xi_def_nm": 347.9839594060963
+        },
+        "worst_case_dirt_a2": {
+          "alpha_q7_telegraph": 2.522832718414417e-05,
+          "dead_zone_fraction": 0.0,
+          "e_bind_q7_eV": 0.36820359197382513,
+          "g_pinhole_S": 1e-10,
+          "n_trap_cm3": 4.887222350721044e+17,
+          "phi_pinhole_eV": 0.15999913567515694,
+          "r_series_ohm_cm2": 0.05000000000000001,
+          "rho_shunt_um2": 0.00013937720739701194,
+          "sigma_r_frac": 0.015,
+          "tau_gr_s": 4.129620172578704e-05,
+          "xi_def_nm": 15.0
+        },
+        "zero_posthoc_fit_verified": true
+      },
+      {
+        "admissible_dirt_bounds": {
+          "alpha_q7_telegraph": [
+            1e-06,
+            0.005
+          ],
+          "dead_zone_fraction": [
+            0.0,
+            0.45
+          ],
+          "e_bind_q7_eV": [
+            0.18,
+            0.55
+          ],
+          "g_pinhole_S": [
+            1e-10,
+            2e-06
+          ],
+          "n_trap_cm3": [
+            100000000000000.0,
+            1e+18
+          ],
+          "phi_pinhole_eV": [
+            0.015,
+            0.16
+          ],
+          "r_series_ohm_cm2": [
+            0.05,
+            50.0
+          ],
+          "rho_shunt_um2": [
+            1e-05,
+            0.02
+          ],
+          "sigma_r_frac": [
+            0.015,
+            0.14
+          ],
+          "tau_gr_s": [
+            1e-06,
+            0.01
+          ],
+          "xi_def_nm": [
+            15.0,
+            450.0
+          ]
+        },
+        "competing_hypothesis_l1": "OracleQ_PbSe_A2_MDL_A2_conductance_suppression_c_over_q",
+        "competing_hypothesis_l2": "OracleC_DirtyFilm_PbSe_A2",
+        "delta_sep": 10.785950998703084,
+        "falsification_notes": "[CERTIFIED_3SIGMA_DISCRIMINATOR] protocol=B1_B2_combined tier=colab-a100 Delta_sep=10.7860 sigma_meas=0.1000 (sep/sigma=107.86x); dominant_invariant=B2_vRS_log10_Idark_over_Irad0(260K) (61.48 sigma); BLIP_ratios=(0.0524, 0.0001); A_phys_violations=0.",
+        "passed_3sigma_gate": true,
+        "protocol_id": "B1_B2_combined",
+        "sep_over_sigma": 107.85950998703083,
+        "sigma_meas": 0.1,
+        "target_anomaly_id": "stage1_A2_PbSe",
+        "worst_case_dirt_a1": {
+          "alpha_q7_telegraph": 0.0049999999999999975,
+          "dead_zone_fraction": 0.0,
+          "e_bind_q7_eV": 0.5263077860108873,
+          "g_pinhole_S": 1.0000256326443001e-10,
+          "n_trap_cm3": 9.999999999999986e+17,
+          "phi_pinhole_eV": 0.15999940481025537,
+          "r_series_ohm_cm2": 0.050000022850891036,
+          "rho_shunt_um2": 1e-05,
+          "sigma_r_frac": 0.015,
+          "tau_gr_s": 0.01,
+          "xi_def_nm": 15.0
+        },
+        "worst_case_dirt_a2": {
+          "alpha_q7_telegraph": 1.0000000000000004e-06,
+          "dead_zone_fraction": 0.45,
+          "e_bind_q7_eV": 0.21851770414564062,
+          "g_pinhole_S": 1.0359934275028942e-09,
+          "n_trap_cm3": 100000000000000.12,
+          "phi_pinhole_eV": 0.1599992979970012,
+          "r_series_ohm_cm2": 34.0256481228847,
+          "rho_shunt_um2": 0.00018234850710029552,
+          "sigma_r_frac": 0.14,
+          "tau_gr_s": 2.8877201267701644e-05,
+          "xi_def_nm": 449.998131348533
+        },
+        "zero_posthoc_fit_verified": true
+      },
+      {
+        "admissible_dirt_bounds": {
+          "alpha_q7_telegraph": [
+            1e-06,
+            0.005
+          ],
+          "dead_zone_fraction": [
+            0.0,
+            0.45
+          ],
+          "e_bind_q7_eV": [
+            0.18,
+            0.55
+          ],
+          "g_pinhole_S": [
+            1e-10,
+            2e-06
+          ],
+          "n_trap_cm3": [
+            100000000000000.0,
+            1e+18
+          ],
+          "phi_pinhole_eV": [
+            0.015,
+            0.16
+          ],
+          "r_series_ohm_cm2": [
+            0.05,
+            50.0
+          ],
+          "rho_shunt_um2": [
+            1e-05,
+            0.02
+          ],
+          "sigma_r_frac": [
+            0.015,
+            0.14
+          ],
+          "tau_gr_s": [
+            1e-06,
+            0.01
+          ],
+          "xi_def_nm": [
+            15.0,
+            450.0
+          ]
+        },
+        "competing_hypothesis_l1": "OracleQ_HgTe_A3_MDL_A3_auger_suppression_ratio_c_over_q",
+        "competing_hypothesis_l2": "OracleC_DirtyFilm_HgTe_A3",
+        "delta_sep": 7.537855932336795,
+        "falsification_notes": "[CERTIFIED_3SIGMA_DISCRIMINATOR] protocol=B1_B2_combined tier=colab-a100 Delta_sep=7.5379 sigma_meas=0.1000 (sep/sigma=75.38x); dominant_invariant=B1_q10_floor_dex(A=25um2) (70.68 sigma); BLIP_ratios=(0.0011, 0.9992); A_phys_violations=0.",
+        "passed_3sigma_gate": true,
+        "protocol_id": "B1_B2_combined",
+        "sep_over_sigma": 75.37855932336794,
+        "sigma_meas": 0.1,
+        "target_anomaly_id": "stage1_A3_HgTe",
+        "worst_case_dirt_a1": {
+          "alpha_q7_telegraph": 1.0000000000000004e-06,
+          "dead_zone_fraction": 0.45,
+          "e_bind_q7_eV": 0.32129795141380557,
+          "g_pinhole_S": 1.0168013033940699e-10,
+          "n_trap_cm3": 100000000000000.12,
+          "phi_pinhole_eV": 0.15999985564384495,
+          "r_series_ohm_cm2": 9.790020822930328,
+          "rho_shunt_um2": 1.0333504980817896e-05,
+          "sigma_r_frac": 0.14,
+          "tau_gr_s": 1.0000000000000004e-06,
+          "xi_def_nm": 410.77801813561376
+        },
+        "worst_case_dirt_a2": {
+          "alpha_q7_telegraph": 2.049747454926322e-06,
+          "dead_zone_fraction": 0.0,
+          "e_bind_q7_eV": 0.5325080050058263,
+          "g_pinhole_S": 1e-10,
+          "n_trap_cm3": 4.558569275039119e+17,
+          "phi_pinhole_eV": 0.15999969878471365,
+          "r_series_ohm_cm2": 0.05000000000000001,
+          "rho_shunt_um2": 1e-05,
+          "sigma_r_frac": 0.015,
+          "tau_gr_s": 4.519270948073201e-06,
+          "xi_def_nm": 450.0
+        },
+        "zero_posthoc_fit_verified": true
+      },
+      {
+        "admissible_dirt_bounds": {
+          "alpha_q7_telegraph": [
+            1e-06,
+            0.005
+          ],
+          "dead_zone_fraction": [
+            0.0,
+            0.45
+          ],
+          "e_bind_q7_eV": [
+            0.18,
+            0.55
+          ],
+          "g_pinhole_S": [
+            1e-10,
+            2e-06
+          ],
+          "n_trap_cm3": [
+            100000000000000.0,
+            1e+18
+          ],
+          "phi_pinhole_eV": [
+            0.015,
+            0.16
+          ],
+          "r_series_ohm_cm2": [
+            0.05,
+            50.0
+          ],
+          "rho_shunt_um2": [
+            1e-05,
+            0.02
+          ],
+          "sigma_r_frac": [
+            0.015,
+            0.14
+          ],
+          "tau_gr_s": [
+            1e-06,
+            0.01
+          ],
+          "xi_def_nm": [
+            15.0,
+            450.0
+          ]
+        },
+        "competing_hypothesis_l1": "OracleQ_CsPbBr3_A4_MDL_A4_absorption_ratio_q_over_c",
+        "competing_hypothesis_l2": "OracleC_DirtyFilm_CsPbBr3_A4",
+        "delta_sep": 1.585984758518583,
+        "falsification_notes": "[CERTIFIED_3SIGMA_DISCRIMINATOR] protocol=B3_fluence tier=colab-a100 Delta_sep=1.5860 sigma_meas=0.1000 (sep/sigma=15.86x); dominant_invariant=B3_dlnIpeak_dlnPhi(0.15_0.50uJcm2) (6.99 sigma); BLIP_ratios=(0.0000, 0.0000); A_phys_violations=0.",
+        "passed_3sigma_gate": true,
+        "protocol_id": "B3_fluence",
+        "sep_over_sigma": 15.859847585185829,
+        "sigma_meas": 0.1,
+        "target_anomaly_id": "stage1_A4_CsPbBr3",
+        "worst_case_dirt_a1": {
+          "alpha_q7_telegraph": 7.071067811865475e-05,
+          "dead_zone_fraction": 0.15620207398132913,
+          "e_bind_q7_eV": 0.365,
+          "g_pinhole_S": 1.4142135623730939e-08,
+          "n_trap_cm3": 9.999904192170922e+17,
+          "phi_pinhole_eV": 0.08750000000000001,
+          "r_series_ohm_cm2": 1.5811388300841898,
+          "rho_shunt_um2": 0.0004472135954999578,
+          "sigma_r_frac": 0.13999999999795296,
+          "tau_gr_s": 0.00010000000000000009,
+          "xi_def_nm": 232.5
+        },
+        "worst_case_dirt_a2": {
+          "alpha_q7_telegraph": 7.071067811865475e-05,
+          "dead_zone_fraction": 0.31996616673127476,
+          "e_bind_q7_eV": 0.365,
+          "g_pinhole_S": 1.4142135623730939e-08,
+          "n_trap_cm3": 9.999491390385449e+17,
+          "phi_pinhole_eV": 0.08750000000000001,
+          "r_series_ohm_cm2": 1.5811388300841898,
+          "rho_shunt_um2": 0.0004472135954999578,
+          "sigma_r_frac": 0.13999958808229204,
+          "tau_gr_s": 0.00010000000000000009,
+          "xi_def_nm": 232.5
+        },
+        "zero_posthoc_fit_verified": true
+      }
+    ],
+    "naive_dc_all_failed_below_3sigma": true,
+    "naive_single_mesa_dc_failures": [
+      {
+        "admissible_dirt_bounds": {
+          "alpha_q7_telegraph": [
+            1e-06,
+            0.005
+          ],
+          "dead_zone_fraction": [
+            0.0,
+            0.45
+          ],
+          "e_bind_q7_eV": [
+            0.18,
+            0.55
+          ],
+          "g_pinhole_S": [
+            1e-10,
+            2e-06
+          ],
+          "n_trap_cm3": [
+            100000000000000.0,
+            1e+18
+          ],
+          "phi_pinhole_eV": [
+            0.015,
+            0.16
+          ],
+          "r_series_ohm_cm2": [
+            0.05,
+            50.0
+          ],
+          "rho_shunt_um2": [
+            1e-05,
+            0.02
+          ],
+          "sigma_r_frac": [
+            0.015,
+            0.14
+          ],
+          "tau_gr_s": [
+            1e-06,
+            0.01
+          ],
+          "xi_def_nm": [
+            15.0,
+            450.0
+          ]
+        },
+        "competing_hypothesis_l1": "OracleQ_HgTe_A1_MDL_A1_conductance_ratio_q_over_c",
+        "competing_hypothesis_l2": "OracleC_DirtyFilm_HgTe_A1",
+        "delta_sep": 0.00641003932548438,
+        "falsification_notes": "[FALSIFIED_UNDERDETERMINED] protocol=naive_single_mesa_dc tier=colab-a100 Delta_sep=0.0064 sigma_meas=0.1500 (sep/sigma=0.04x); dominant_invariant=naive_dc_log10J(A=10000um2,V=0.020V) (0.03 sigma); BLIP_ratios=(0.0005, 0.0374); A_phys_violations=0.",
+        "passed_3sigma_gate": false,
+        "protocol_id": "naive_single_mesa_dc",
+        "sep_over_sigma": 0.0427335955032292,
+        "sigma_meas": 0.15,
+        "target_anomaly_id": "stage1_A1_HgTe",
+        "worst_case_dirt_a1": {
+          "alpha_q7_telegraph": 7.071067811865475e-05,
+          "dead_zone_fraction": 0.45,
+          "e_bind_q7_eV": 0.365,
+          "g_pinhole_S": 1.0118159199416111e-10,
+          "n_trap_cm3": 3371956065088867.0,
+          "phi_pinhole_eV": 0.15999913567515694,
+          "r_series_ohm_cm2": 2.532253269921344,
+          "rho_shunt_um2": 1.0022126945004247e-05,
+          "sigma_r_frac": 0.04450924887226534,
+          "tau_gr_s": 0.00010000000000000009,
+          "xi_def_nm": 283.8467284605012
+        },
+        "worst_case_dirt_a2": {
+          "alpha_q7_telegraph": 7.071067811865475e-05,
+          "dead_zone_fraction": 2.6671551157337867e-06,
+          "e_bind_q7_eV": 0.365,
+          "g_pinhole_S": 1.996774151046426e-06,
+          "n_trap_cm3": 9.999451009427132e+17,
+          "phi_pinhole_eV": 0.15999913567515694,
+          "r_series_ohm_cm2": 2.3424922389789344,
+          "rho_shunt_um2": 0.0199810284686432,
+          "sigma_r_frac": 0.13216758478001495,
+          "tau_gr_s": 0.00010000000000000009,
+          "xi_def_nm": 15.001122375756095
+        },
+        "zero_posthoc_fit_verified": true
+      },
+      {
+        "admissible_dirt_bounds": {
+          "alpha_q7_telegraph": [
+            1e-06,
+            0.005
+          ],
+          "dead_zone_fraction": [
+            0.0,
+            0.45
+          ],
+          "e_bind_q7_eV": [
+            0.18,
+            0.55
+          ],
+          "g_pinhole_S": [
+            1e-10,
+            2e-06
+          ],
+          "n_trap_cm3": [
+            100000000000000.0,
+            1e+18
+          ],
+          "phi_pinhole_eV": [
+            0.015,
+            0.16
+          ],
+          "r_series_ohm_cm2": [
+            0.05,
+            50.0
+          ],
+          "rho_shunt_um2": [
+            1e-05,
+            0.02
+          ],
+          "sigma_r_frac": [
+            0.015,
+            0.14
+          ],
+          "tau_gr_s": [
+            1e-06,
+            0.01
+          ],
+          "xi_def_nm": [
+            15.0,
+            450.0
+          ]
+        },
+        "competing_hypothesis_l1": "OracleQ_PbSe_A2_MDL_A2_conductance_suppression_c_over_q",
+        "competing_hypothesis_l2": "OracleC_DirtyFilm_PbSe_A2",
+        "delta_sep": 0.0029018732767353366,
+        "falsification_notes": "[FALSIFIED_UNDERDETERMINED] protocol=naive_single_mesa_dc tier=colab-a100 Delta_sep=0.0029 sigma_meas=0.1500 (sep/sigma=0.02x); dominant_invariant=naive_dc_log10J(A=10000um2,V=0.020V) (0.01 sigma); BLIP_ratios=(0.0006, 0.0000); A_phys_violations=0.",
+        "passed_3sigma_gate": false,
+        "protocol_id": "naive_single_mesa_dc",
+        "sep_over_sigma": 0.019345821844902245,
+        "sigma_meas": 0.15,
+        "target_anomaly_id": "stage1_A2_PbSe",
+        "worst_case_dirt_a1": {
+          "alpha_q7_telegraph": 7.071067811865475e-05,
+          "dead_zone_fraction": 2.681535665112723e-06,
+          "e_bind_q7_eV": 0.365,
+          "g_pinhole_S": 1.9742063336539616e-06,
+          "n_trap_cm3": 9.999450999484627e+17,
+          "phi_pinhole_eV": 0.15999913567515694,
+          "r_series_ohm_cm2": 4.680717556998772,
+          "rho_shunt_um2": 0.01984746612596879,
+          "sigma_r_frac": 0.1399992548923767,
+          "tau_gr_s": 0.00010000000000000009,
+          "xi_def_nm": 15.002332763915827
+        },
+        "worst_case_dirt_a2": {
+          "alpha_q7_telegraph": 7.071067811865475e-05,
+          "dead_zone_fraction": 0.45,
+          "e_bind_q7_eV": 0.365,
+          "g_pinhole_S": 1.0028217874026491e-10,
+          "n_trap_cm3": 9.999450999484627e+17,
+          "phi_pinhole_eV": 0.15999913567515694,
+          "r_series_ohm_cm2": 4.886083788132046,
+          "rho_shunt_um2": 1.0018762777253315e-05,
+          "sigma_r_frac": 0.1399992548923767,
+          "tau_gr_s": 0.00010000000000000009,
+          "xi_def_nm": 283.846727095317
+        },
+        "zero_posthoc_fit_verified": true
+      },
+      {
+        "admissible_dirt_bounds": {
+          "alpha_q7_telegraph": [
+            1e-06,
+            0.005
+          ],
+          "dead_zone_fraction": [
+            0.0,
+            0.45
+          ],
+          "e_bind_q7_eV": [
+            0.18,
+            0.55
+          ],
+          "g_pinhole_S": [
+            1e-10,
+            2e-06
+          ],
+          "n_trap_cm3": [
+            100000000000000.0,
+            1e+18
+          ],
+          "phi_pinhole_eV": [
+            0.015,
+            0.16
+          ],
+          "r_series_ohm_cm2": [
+            0.05,
+            50.0
+          ],
+          "rho_shunt_um2": [
+            1e-05,
+            0.02
+          ],
+          "sigma_r_frac": [
+            0.015,
+            0.14
+          ],
+          "tau_gr_s": [
+            1e-06,
+            0.01
+          ],
+          "xi_def_nm": [
+            15.0,
+            450.0
+          ]
+        },
+        "competing_hypothesis_l1": "OracleQ_HgTe_A3_MDL_A3_auger_suppression_ratio_c_over_q",
+        "competing_hypothesis_l2": "OracleC_DirtyFilm_HgTe_A3",
+        "delta_sep": 0.007242939341373645,
+        "falsification_notes": "[FALSIFIED_UNDERDETERMINED] protocol=naive_single_mesa_dc tier=colab-a100 Delta_sep=0.0072 sigma_meas=0.1500 (sep/sigma=0.05x); dominant_invariant=naive_dc_log10J(A=10000um2,V=0.020V) (0.03 sigma); BLIP_ratios=(0.0005, 0.0416); A_phys_violations=0.",
+        "passed_3sigma_gate": false,
+        "protocol_id": "naive_single_mesa_dc",
+        "sep_over_sigma": 0.048286262275824304,
+        "sigma_meas": 0.15,
+        "target_anomaly_id": "stage1_A3_HgTe",
+        "worst_case_dirt_a1": {
+          "alpha_q7_telegraph": 7.071067811865475e-05,
+          "dead_zone_fraction": 0.4499820874217751,
+          "e_bind_q7_eV": 0.365,
+          "g_pinhole_S": 1.0138024172478772e-10,
+          "n_trap_cm3": 9.999450999484627e+17,
+          "phi_pinhole_eV": 0.15999913567515694,
+          "r_series_ohm_cm2": 2.285967719225157,
+          "rho_shunt_um2": 1.0010288190016927e-05,
+          "sigma_r_frac": 0.09225499370136017,
+          "tau_gr_s": 0.00010000000000000009,
+          "xi_def_nm": 449.9974070254708
+        },
+        "worst_case_dirt_a2": {
+          "alpha_q7_telegraph": 7.071067811865475e-05,
+          "dead_zone_fraction": 1.7925220660635514e-06,
+          "e_bind_q7_eV": 0.365,
+          "g_pinhole_S": 1.9988569968210294e-06,
+          "n_trap_cm3": 9.855678673569416e+17,
+          "phi_pinhole_eV": 0.15999913567515694,
+          "r_series_ohm_cm2": 2.0985446700403876,
+          "rho_shunt_um2": 0.019993277105622077,
+          "sigma_r_frac": 0.13999925632014137,
+          "tau_gr_s": 0.00010000000000000009,
+          "xi_def_nm": 15.001257555296423
+        },
+        "zero_posthoc_fit_verified": true
+      },
+      {
+        "admissible_dirt_bounds": {
+          "alpha_q7_telegraph": [
+            1e-06,
+            0.005
+          ],
+          "dead_zone_fraction": [
+            0.0,
+            0.45
+          ],
+          "e_bind_q7_eV": [
+            0.18,
+            0.55
+          ],
+          "g_pinhole_S": [
+            1e-10,
+            2e-06
+          ],
+          "n_trap_cm3": [
+            100000000000000.0,
+            1e+18
+          ],
+          "phi_pinhole_eV": [
+            0.015,
+            0.16
+          ],
+          "r_series_ohm_cm2": [
+            0.05,
+            50.0
+          ],
+          "rho_shunt_um2": [
+            1e-05,
+            0.02
+          ],
+          "sigma_r_frac": [
+            0.015,
+            0.14
+          ],
+          "tau_gr_s": [
+            1e-06,
+            0.01
+          ],
+          "xi_def_nm": [
+            15.0,
+            450.0
+          ]
+        },
+        "competing_hypothesis_l1": "OracleQ_CsPbBr3_A4_MDL_A4_absorption_ratio_q_over_c",
+        "competing_hypothesis_l2": "OracleC_DirtyFilm_CsPbBr3_A4",
+        "delta_sep": 1.1756902701245058e-05,
+        "falsification_notes": "[FALSIFIED_UNDERDETERMINED] protocol=naive_single_mesa_dc tier=colab-a100 Delta_sep=0.0000 sigma_meas=0.1500 (sep/sigma=0.00x); dominant_invariant=naive_dc_log10J(A=10000um2,V=0.020V) (0.00 sigma); BLIP_ratios=(0.0000, 0.0000); A_phys_violations=0.",
+        "passed_3sigma_gate": false,
+        "protocol_id": "naive_single_mesa_dc",
+        "sep_over_sigma": 7.837935134163373e-05,
+        "sigma_meas": 0.15,
+        "target_anomaly_id": "stage1_A4_CsPbBr3",
+        "worst_case_dirt_a1": {
+          "alpha_q7_telegraph": 7.071067811865475e-05,
+          "dead_zone_fraction": 0.4499976716601763,
+          "e_bind_q7_eV": 0.365,
+          "g_pinhole_S": 9.12072948555936e-07,
+          "n_trap_cm3": 9.999785925163414e+17,
+          "phi_pinhole_eV": 0.15999913567515694,
+          "r_series_ohm_cm2": 0.4287443188240616,
+          "rho_shunt_um2": 1.2850497208211764e-05,
+          "sigma_r_frac": 0.13999963916376829,
+          "tau_gr_s": 0.00010000000000000009,
+          "xi_def_nm": 449.9974070254708
+        },
+        "worst_case_dirt_a2": {
+          "alpha_q7_telegraph": 7.071067811865475e-05,
+          "dead_zone_fraction": 1.7398552435214706e-06,
+          "e_bind_q7_eV": 0.365,
+          "g_pinhole_S": 3.0800132364210866e-08,
+          "n_trap_cm3": 9.999450999484627e+17,
+          "phi_pinhole_eV": 0.15999961645988497,
+          "r_series_ohm_cm2": 0.4570369897303831,
+          "rho_shunt_um2": 0.0003802377670605233,
+          "sigma_r_frac": 0.13999964161774786,
+          "tau_gr_s": 0.00010000000000000009,
+          "xi_def_nm": 157.02026562791764
+        },
+        "zero_posthoc_fit_verified": true
+      }
+    ]
+  },
+  "physics_gates": {
+    "all_passed": true,
+    "max_hermiticity_residual": 0.0,
+    "max_kirchhoff_residual": 1.4548328908878252e-15,
+    "max_monomer_residual": 0.0,
+    "max_unitarity_residual": 7.677922775129527e-12
+  },
+  "precision_audit": {
+    "accum_dtype": "float64",
+    "allow_full_grid_c128": true,
+    "full_grid_c128_used_on_low_fp64_gpu": false,
+    "precision_policy": "c64_sweep_with_c128_certification_anchors",
+    "sweep_dtype": "complex64"
+  },
+  "provenance_tier": "colab-a100",
+  "rare_event_tail_campaign": {
+    "ams_splitting_harvests": [
+      {
+        "backend": "cupy-nvrtc-c64-f64",
+        "crank_nicolson_cov_identity_defect": 2.220446049250313e-16,
+        "crank_nicolson_empirical_mean": -0.0007569446535525926,
+        "crank_nicolson_empirical_std": 1.0000563354363692,
+        "elapsed_seconds": 4.375553601999854,
+        "level_survival_factors": [
+          0.6484375,
+          0.6484375,
+          0.6484375,
+          0.6484375,
+          0.6484375,
+          0.6484375,
+          0.6484375,
+          0.6484375
+        ],
+        "level_thresholds": [
+          0.9982639040221618,
+          0.9993772355867295,
+          0.9997752920052382,
+          0.999920921386387,
+          0.9999836076647457,
+          1.0000065330352366,
+          1.000115298859833,
+          1.0002757621152414
+        ],
+        "levels_executed": 8,
+        "max_conservation_residual": 5.329070518200751e-15,
+        "max_levels": 8,
+        "mcmc_acceptance_rate": 0.43125,
+        "mesa_upscaling_verdict": {
+          "classification": "CASE_III_SINGLE_PARTICLE_NO_GO",
+          "column_footprint_nm2": 180.41862400000002,
+          "excess_current_dominance_m_mesa": 0.0,
+          "mesas": {
+            "10x10_um2": {
+              "expected_active_quantum_columns": 0.0,
+              "mesa_area_um2": 100.0,
+              "n_parallel_columns": 554266.5041054741
+            },
+            "5x5_um2": {
+              "expected_active_quantum_columns": 0.0,
+              "mesa_area_um2": 25.0,
+              "n_parallel_columns": 138566.62602636853
+            }
+          },
+          "p_tail": 0.0,
+          "parallel_mesa_gq_over_gc": 0.9964436072663195,
+          "tail_conditional_mean_ratio": 0.0,
+          "target_nanopillar_diameter_nm": 0.0
+        },
+        "n_harvested": 0,
+        "n_particles": 256,
+        "p_tail_ams": 0.0,
+        "precision_policy": "c64_f64_accum",
+        "regime_id": "HgTe_55K_cryogenic_throat_bridge",
+        "target_ratio": 10.0,
+        "tier": "colab-a100",
+        "top_5_harvested_ratios": []
+      },
+      {
+        "backend": "cupy-nvrtc-c64-f64",
+        "crank_nicolson_cov_identity_defect": 2.220446049250313e-16,
+        "crank_nicolson_empirical_mean": -0.0004596689751672176,
+        "crank_nicolson_empirical_std": 1.0018929897798108,
+        "elapsed_seconds": 4.29087233700011,
+        "level_survival_factors": [
+          0.6484375,
+          0.6484375,
+          0.6484375,
+          0.6484375,
+          0.6484375,
+          0.6484375,
+          0.6484375,
+          0.6484375
+        ],
+        "level_thresholds": [
+          0.6294779480984211,
+          0.8435667140841342,
+          0.9417301888773045,
+          1.0004753428089361,
+          1.0586295305002167,
+          1.1517836834761233,
+          1.2440125832058708,
+          1.3577467339897469
+        ],
+        "levels_executed": 8,
+        "max_conservation_residual": 3.552713678800501e-15,
+        "max_levels": 8,
+        "mcmc_acceptance_rate": 0.4201388888888889,
+        "mesa_upscaling_verdict": {
+          "classification": "CASE_III_SINGLE_PARTICLE_NO_GO",
+          "column_footprint_nm2": 180.90249999999997,
+          "excess_current_dominance_m_mesa": 0.0,
+          "mesas": {
+            "10x10_um2": {
+              "expected_active_quantum_columns": 0.0,
+              "mesa_area_um2": 100.0,
+              "n_parallel_columns": 552783.9582095329
+            },
+            "5x5_um2": {
+              "expected_active_quantum_columns": 0.0,
+              "mesa_area_um2": 25.0,
+              "n_parallel_columns": 138195.98955238322
+            }
+          },
+          "p_tail": 0.0,
+          "parallel_mesa_gq_over_gc": 0.5728741154186963,
+          "tail_conditional_mean_ratio": 0.0,
+          "target_nanopillar_diameter_nm": 0.0
+        },
+        "n_harvested": 0,
+        "n_particles": 256,
+        "p_tail_ams": 0.0,
+        "precision_policy": "c64_f64_accum",
+        "regime_id": "HgTe_77K_LN2_throat_bridge",
+        "target_ratio": 10.0,
+        "tier": "colab-a100",
+        "top_5_harvested_ratios": []
+      },
+      {
+        "backend": "cupy-nvrtc-c64-f64",
+        "crank_nicolson_cov_identity_defect": 2.220446049250313e-16,
+        "crank_nicolson_empirical_mean": 0.0014140993876339551,
+        "crank_nicolson_empirical_std": 0.9987691728032704,
+        "elapsed_seconds": 15.919101038999543,
+        "level_survival_factors": [
+          0.6484375,
+          0.6484375,
+          0.6484375,
+          0.6484375,
+          0.6484375,
+          0.6484375,
+          0.6484375,
+          0.6484375
+        ],
+        "level_thresholds": [
+          0.001582426066521315,
+          0.003996697199310499,
+          0.007983093590917633,
+          0.013353047456216264,
+          0.02099820838979876,
+          0.03271449925724195,
+          0.046006302906081945,
+          0.06368898989850323
+        ],
+        "levels_executed": 8,
+        "max_conservation_residual": 7.105427357601002e-15,
+        "max_levels": 8,
+        "mcmc_acceptance_rate": 0.5413194444444445,
+        "mesa_upscaling_verdict": {
+          "classification": "CASE_II_SUBMICRON_NANOPILLAR_REQUIRED",
+          "column_footprint_nm2": 165.58542400000002,
+          "excess_current_dominance_m_mesa": 1.1468495112355462e-06,
+          "mesas": {
+            "10x10_um2": {
+              "expected_active_quantum_columns": 221.20969999968483,
+              "mesa_area_um2": 100.0,
+              "n_parallel_columns": 603917.8907438132
+            },
+            "5x5_um2": {
+              "expected_active_quantum_columns": 55.30242499992121,
+              "mesa_area_um2": 25.0,
+              "n_parallel_columns": 150979.4726859533
+            }
+          },
+          "p_tail": 0.00036629101967360615,
+          "parallel_mesa_gq_over_gc": 0.005164296405870247,
+          "tail_conditional_mean_ratio": 66.3837703645365,
+          "target_nanopillar_diameter_nm": 20.534357056822543
+        },
+        "n_harvested": 168,
+        "n_particles": 256,
+        "p_tail_ams": 0.00036629101967360615,
+        "precision_policy": "c64_f64_accum",
+        "regime_id": "PbSe_77K_odd_biplane_step",
+        "target_ratio": 10.0,
+        "tier": "colab-a100",
+        "top_5_harvested_ratios": [
+          366.5009853399222,
+          134.2162874162828,
+          83.89558471587708,
+          64.50851490042929,
+          58.72977849419207
+        ]
+      }
+    ],
+    "batched_regime_screens": [
+      {
+        "backend": "cupy-nvrtc-c64-f64",
+        "column_shape": [
+          2,
+          2,
+          20
+        ],
+        "cvar_998_gq_over_gc": 1.0041299432889628,
+        "elapsed_seconds": 3.2157154589995116,
+        "grid_storage_dtype": "complex64",
+        "material": "HgTe",
+        "max_conservation_residual": 7.105427357601002e-15,
+        "max_gq_over_gc": 1.0257755429970499,
+        "mean_gc_G0": 3.7086729180751907e-13,
+        "mean_gq_G0": 1.39090686977175e-14,
+        "median_gq_over_gc": 0.9990327682597322,
+        "mesa_upscaling_verdict": {
+          "classification": "CASE_III_SINGLE_PARTICLE_NO_GO",
+          "column_footprint_nm2": 180.41862400000002,
+          "excess_current_dominance_m_mesa": 0.0,
+          "mesas": {
+            "10x10_um2": {
+              "expected_active_quantum_columns": 0.0,
+              "mesa_area_um2": 100.0,
+              "n_parallel_columns": 554266.5041054741
+            },
+            "5x5_um2": {
+              "expected_active_quantum_columns": 0.0,
+              "mesa_area_um2": 25.0,
+              "n_parallel_columns": 138566.62602636853
+            }
+          },
+          "p_tail": 0.0,
+          "parallel_mesa_gq_over_gc": 0.9964436072663195,
+          "tail_conditional_mean_ratio": 0.0,
+          "target_nanopillar_diameter_nm": 0.0
+        },
+        "n_seeds": 8192,
+        "p_tail_gt_10x": 0.0,
+        "parallel_mesa_gq_over_gc": 0.9964436072663195,
+        "precision_policy": "c64_f64_accum",
+        "provenance_tier": "colab-a100",
+        "regime_id": "HgTe_55K_cryogenic_throat_bridge",
+        "tail_conditional_mean_gq_over_gc": 0.0,
+        "tail_mean_gc_G0": 0.0,
+        "tail_mean_gq_G0": 0.0,
+        "temperature_K": 55.0,
+        "tier": "colab-a100",
+        "top_seed_index": 5836
+      },
+      {
+        "backend": "cupy-nvrtc-c64-f64",
+        "column_shape": [
+          2,
+          2,
+          20
+        ],
+        "cvar_998_gq_over_gc": 3.244194020335884,
+        "elapsed_seconds": 3.0752474290002283,
+        "grid_storage_dtype": "complex64",
+        "material": "HgTe",
+        "max_conservation_residual": 7.105427357601002e-15,
+        "max_gq_over_gc": 5.1883098124225935,
+        "mean_gc_G0": 1.0765157232598714e-10,
+        "mean_gq_G0": 1.8958210811551292e-11,
+        "median_gq_over_gc": 0.7377242502488284,
+        "mesa_upscaling_verdict": {
+          "classification": "CASE_III_SINGLE_PARTICLE_NO_GO",
+          "column_footprint_nm2": 180.90249999999997,
+          "excess_current_dominance_m_mesa": 0.0,
+          "mesas": {
+            "10x10_um2": {
+              "expected_active_quantum_columns": 0.0,
+              "mesa_area_um2": 100.0,
+              "n_parallel_columns": 552783.9582095329
+            },
+            "5x5_um2": {
+              "expected_active_quantum_columns": 0.0,
+              "mesa_area_um2": 25.0,
+              "n_parallel_columns": 138195.98955238322
+            }
+          },
+          "p_tail": 0.0,
+          "parallel_mesa_gq_over_gc": 0.5728741154186963,
+          "tail_conditional_mean_ratio": 0.0,
+          "target_nanopillar_diameter_nm": 0.0
+        },
+        "n_seeds": 8192,
+        "p_tail_gt_10x": 0.0,
+        "parallel_mesa_gq_over_gc": 0.5728741154186963,
+        "precision_policy": "c64_f64_accum",
+        "provenance_tier": "colab-a100",
+        "regime_id": "HgTe_77K_LN2_throat_bridge",
+        "tail_conditional_mean_gq_over_gc": 0.0,
+        "tail_mean_gc_G0": 0.0,
+        "tail_mean_gq_G0": 0.0,
+        "temperature_K": 77.0,
+        "tier": "colab-a100",
+        "top_seed_index": 8123
+      },
+      {
+        "backend": "cupy-nvrtc-c64-f64",
+        "column_shape": [
+          2,
+          2,
+          20
+        ],
+        "cvar_998_gq_over_gc": 96.78936316662994,
+        "elapsed_seconds": 3.0929402969995863,
+        "grid_storage_dtype": "complex64",
+        "material": "HgTe",
+        "max_conservation_residual": 3.552713678800501e-15,
+        "max_gq_over_gc": 336.18664875921525,
+        "mean_gc_G0": 2.6361876899048468e-08,
+        "mean_gq_G0": 8.87759070425374e-09,
+        "median_gq_over_gc": 0.3227630230865417,
+        "mesa_upscaling_verdict": {
+          "classification": "CASE_II_SUBMICRON_NANOPILLAR_REQUIRED",
+          "column_footprint_nm2": 180.90249999999997,
+          "excess_current_dominance_m_mesa": 0.005947116065686687,
+          "mesas": {
+            "10x10_um2": {
+              "expected_active_quantum_columns": 5735.673394508093,
+              "mesa_area_um2": 100.0,
+              "n_parallel_columns": 552783.9582095329
+            },
+            "5x5_um2": {
+              "expected_active_quantum_columns": 1433.9183486270233,
+              "mesa_area_um2": 25.0,
+              "n_parallel_columns": 138195.98955238322
+            }
+          },
+          "p_tail": 0.0103759765625,
+          "parallel_mesa_gq_over_gc": 0.33926507702016256,
+          "tail_conditional_mean_ratio": 35.11738622923105,
+          "target_nanopillar_diameter_nm": 21.463094685597078
+        },
+        "n_seeds": 8192,
+        "p_tail_gt_10x": 0.0103759765625,
+        "parallel_mesa_gq_over_gc": 0.33926507702016256,
+        "precision_policy": "c64_f64_accum",
+        "provenance_tier": "colab-a100",
+        "regime_id": "HgTe_110K_crossover",
+        "tail_conditional_mean_gq_over_gc": 35.11738622923105,
+        "tail_mean_gc_G0": 6.818581922063076e-10,
+        "tail_mean_gq_G0": 1.5848801976882438e-08,
+        "temperature_K": 110.0,
+        "tier": "colab-a100",
+        "top_seed_index": 7706
+      },
+      {
+        "backend": "cupy-nvrtc-c64-f64",
+        "column_shape": [
+          2,
+          2,
+          20
+        ],
+        "cvar_998_gq_over_gc": 12.486950356898976,
+        "elapsed_seconds": 3.074149282999315,
+        "grid_storage_dtype": "complex64",
+        "material": "HgTe",
+        "max_conservation_residual": 3.552713678800501e-15,
+        "max_gq_over_gc": 37.87934923399042,
+        "mean_gc_G0": 8.355654950615484e-05,
+        "mean_gq_G0": 5.994458615683477e-05,
+        "median_gq_over_gc": 0.7148645386410246,
+        "mesa_upscaling_verdict": {
+          "classification": "CASE_II_SUBMICRON_NANOPILLAR_REQUIRED",
+          "column_footprint_nm2": 180.90249999999997,
+          "excess_current_dominance_m_mesa": 0.0004463622981783724,
+          "mesas": {
+            "10x10_um2": {
+              "expected_active_quantum_columns": 472.34957366537236,
+              "mesa_area_um2": 100.0,
+              "n_parallel_columns": 552783.9582095329
+            },
+            "5x5_um2": {
+              "expected_active_quantum_columns": 118.08739341634309,
+              "mesa_area_um2": 25.0,
+              "n_parallel_columns": 138195.98955238322
+            }
+          },
+          "p_tail": 0.0008544921875,
+          "parallel_mesa_gq_over_gc": 0.717413712865775,
+          "tail_conditional_mean_ratio": 19.337143426353464,
+          "target_nanopillar_diameter_nm": 21.463094685597078
+        },
+        "n_seeds": 8192,
+        "p_tail_gt_10x": 0.0008544921875,
+        "parallel_mesa_gq_over_gc": 0.717413712865775,
+        "precision_policy": "c64_f64_accum",
+        "provenance_tier": "colab-a100",
+        "regime_id": "HgTe_300K_room_temp_control",
+        "tail_conditional_mean_gq_over_gc": 19.337143426353464,
+        "tail_mean_gc_G0": 2.6974579591319598e-06,
+        "tail_mean_gq_G0": 4.634506369180817e-05,
+        "temperature_K": 300.0,
+        "tier": "colab-a100",
+        "top_seed_index": 1020
+      },
+      {
+        "backend": "cupy-nvrtc-c64-f64",
+        "column_shape": [
+          2,
+          2,
+          20
+        ],
+        "cvar_998_gq_over_gc": 3.488655214642039,
+        "elapsed_seconds": 2.9685526230005053,
+        "grid_storage_dtype": "complex64",
+        "material": "PbSe",
+        "max_conservation_residual": 7.105427357601002e-15,
+        "max_gq_over_gc": 17.252916277368584,
+        "mean_gc_G0": 4.749833632190523e-06,
+        "mean_gq_G0": 2.4430065184843724e-08,
+        "median_gq_over_gc": 0.003218622974525076,
+        "mesa_upscaling_verdict": {
+          "classification": "CASE_II_SUBMICRON_NANOPILLAR_REQUIRED",
+          "column_footprint_nm2": 165.58542400000002,
+          "excess_current_dominance_m_mesa": 7.643991837514499e-07,
+          "mesas": {
+            "10x10_um2": {
+              "expected_active_quantum_columns": 147.44089129487628,
+              "mesa_area_um2": 100.0,
+              "n_parallel_columns": 603917.8907438132
+            },
+            "5x5_um2": {
+              "expected_active_quantum_columns": 36.86022282371907,
+              "mesa_area_um2": 25.0,
+              "n_parallel_columns": 150979.4726859533
+            }
+          },
+          "p_tail": 0.000244140625,
+          "parallel_mesa_gq_over_gc": 0.005164296405870247,
+          "tail_conditional_mean_ratio": 16.21501018231062,
+          "target_nanopillar_diameter_nm": 20.534357056822543
+        },
+        "n_seeds": 8192,
+        "p_tail_gt_10x": 0.000244140625,
+        "parallel_mesa_gq_over_gc": 0.005164296405870247,
+        "precision_policy": "c64_f64_accum",
+        "provenance_tier": "colab-a100",
+        "regime_id": "PbSe_77K_odd_biplane_step",
+        "tail_conditional_mean_gq_over_gc": 16.21501018231062,
+        "tail_mean_gc_G0": 9.088966510191318e-10,
+        "tail_mean_gq_G0": 1.5780839373865833e-08,
+        "temperature_K": 77.0,
+        "tier": "colab-a100",
+        "top_seed_index": 7772
+      },
+      {
+        "backend": "cupy-nvrtc-c64-f64",
+        "column_shape": [
+          2,
+          2,
+          20
+        ],
+        "cvar_998_gq_over_gc": 1.9041414002419732,
+        "elapsed_seconds": 2.5941257589993256,
+        "grid_storage_dtype": "complex64",
+        "material": "PbSe",
+        "max_conservation_residual": 7.105427357601002e-15,
+        "max_gq_over_gc": 6.43169261993677,
+        "mean_gc_G0": 0.0001853118386867087,
+        "mean_gq_G0": 5.0410393608524965e-05,
+        "median_gq_over_gc": 0.27115522443391227,
+        "mesa_upscaling_verdict": {
+          "classification": "CASE_III_SINGLE_PARTICLE_NO_GO",
+          "column_footprint_nm2": 165.58542400000002,
+          "excess_current_dominance_m_mesa": 0.0,
+          "mesas": {
+            "10x10_um2": {
+              "expected_active_quantum_columns": 0.0,
+              "mesa_area_um2": 100.0,
+              "n_parallel_columns": 603917.8907438132
+            },
+            "5x5_um2": {
+              "expected_active_quantum_columns": 0.0,
+              "mesa_area_um2": 25.0,
+              "n_parallel_columns": 150979.4726859533
+            }
+          },
+          "p_tail": 0.0,
+          "parallel_mesa_gq_over_gc": 0.2720304690878538,
+          "tail_conditional_mean_ratio": 0.0,
+          "target_nanopillar_diameter_nm": 0.0
+        },
+        "n_seeds": 8192,
+        "p_tail_gt_10x": 0.0,
+        "parallel_mesa_gq_over_gc": 0.2720304690878538,
+        "precision_policy": "c64_f64_accum",
+        "provenance_tier": "colab-a100",
+        "regime_id": "PbSe_300K_room_temp_control",
+        "tail_conditional_mean_gq_over_gc": 0.0,
+        "tail_mean_gc_G0": 0.0,
+        "tail_mean_gq_G0": 0.0,
+        "temperature_K": 300.0,
+        "tier": "colab-a100",
+        "top_seed_index": 2883
+      },
+      {
+        "backend": "cupy-nvrtc-c64-f64",
+        "column_shape": [
+          2,
+          2,
+          20
+        ],
+        "cvar_998_gq_over_gc": 10250.58919875965,
+        "elapsed_seconds": 2.562720021000132,
+        "grid_storage_dtype": "complex64",
+        "material": "PbS",
+        "max_conservation_residual": 7.105427357601002e-15,
+        "max_gq_over_gc": 26612.03256735217,
+        "mean_gc_G0": 1.347969675799713e-06,
+        "mean_gq_G0": 1.4828297800701428e-06,
+        "median_gq_over_gc": 0.9370795786688639,
+        "mesa_upscaling_verdict": {
+          "classification": "CASE_II_SUBMICRON_NANOPILLAR_REQUIRED",
+          "column_footprint_nm2": 118.50499600000002,
+          "excess_current_dominance_m_mesa": 0.3531921508405068,
+          "mesas": {
+            "10x10_um2": {
+              "expected_active_quantum_columns": 113412.44554997495,
+              "mesa_area_um2": 100.0,
+              "n_parallel_columns": 843846.2796960897
+            },
+            "5x5_um2": {
+              "expected_active_quantum_columns": 28353.111387493736,
+              "mesa_area_um2": 25.0,
+              "n_parallel_columns": 210961.56992402242
+            }
+          },
+          "p_tail": 0.1343994140625,
+          "parallel_mesa_gq_over_gc": 1.1000394168724454,
+          "tail_conditional_mean_ratio": 270.15026924753715,
+          "target_nanopillar_diameter_nm": 28.644672687765055
+        },
+        "n_seeds": 8192,
+        "p_tail_gt_10x": 0.1343994140625,
+        "parallel_mesa_gq_over_gc": 1.1000394168724454,
+        "precision_policy": "c64_f64_accum",
+        "provenance_tier": "colab-a100",
+        "regime_id": "PbS_77K_disordered_neck",
+        "tail_conditional_mean_gq_over_gc": 270.15026924753715,
+        "tail_mean_gc_G0": 1.2278446090285538e-07,
+        "tail_mean_gq_G0": 3.665416187386059e-06,
+        "temperature_K": 77.0,
+        "tier": "colab-a100",
+        "top_seed_index": 2835
+      },
+      {
+        "backend": "cupy-nvrtc-c64-f64",
+        "column_shape": [
+          2,
+          2,
+          20
+        ],
+        "cvar_998_gq_over_gc": 0.22356174596471282,
+        "elapsed_seconds": 2.5384797489996345,
+        "grid_storage_dtype": "complex64",
+        "material": "PbS",
+        "max_conservation_residual": 7.105427357601002e-15,
+        "max_gq_over_gc": 0.22780129795030965,
+        "mean_gc_G0": 0.05299726436676202,
+        "mean_gq_G0": 0.010473248437959094,
+        "median_gq_over_gc": 0.19734148875001192,
+        "mesa_upscaling_verdict": {
+          "classification": "CASE_III_SINGLE_PARTICLE_NO_GO",
+          "column_footprint_nm2": 100.30022499999997,
+          "excess_current_dominance_m_mesa": 0.0,
+          "mesas": {
+            "10x10_um2": {
+              "expected_active_quantum_columns": 0.0,
+              "mesa_area_um2": 100.0,
+              "n_parallel_columns": 997006.7365252674
+            },
+            "5x5_um2": {
+              "expected_active_quantum_columns": 0.0,
+              "mesa_area_um2": 25.0,
+              "n_parallel_columns": 249251.68413131684
+            }
+          },
+          "p_tail": 0.0,
+          "parallel_mesa_gq_over_gc": 0.19761866283735338,
+          "tail_conditional_mean_ratio": 0.0,
+          "target_nanopillar_diameter_nm": 0.0
+        },
+        "n_seeds": 8192,
+        "p_tail_gt_10x": 0.0,
+        "parallel_mesa_gq_over_gc": 0.19761866283735338,
+        "precision_policy": "c64_f64_accum",
+        "provenance_tier": "colab-a100",
+        "regime_id": "PbS_300K_fused_bulk_control",
+        "tail_conditional_mean_gq_over_gc": 0.0,
+        "tail_mean_gc_G0": 0.0,
+        "tail_mean_gq_G0": 0.0,
+        "temperature_K": 300.0,
+        "tier": "colab-a100",
+        "top_seed_index": 7803
+      }
+    ],
+    "max_conservation_residual": 7.105427357601002e-15,
+    "seeds_per_regime": 8192,
+    "total_columns_screened": 65536
+  },
+  "schema": "kane3d.neoai.campaign_report.v1",
+  "tier": "colab-a100",
+  "tier_spec": {
+    "accum_dtype": "float64",
+    "allow_full_grid_c128": true,
+    "allow_gpu_c128_anchors": true,
+    "architecture_label": "Google Colab NVIDIA A100 / H100 (Ampere/Hopper SM 8.0/9.0)",
+    "collective_max_nc": 10000,
+    "cu_rate_per_hour": 13.08,
+    "default_generations": 25,
+    "expected_sm_capabilities": [
+      "8.0",
+      "9.0"
+    ],
+    "hard_cu_ceiling": 15.0,
+    "is_production_lock_eligible": true,
+    "is_smoke_tier": false,
+    "max_column_shape": [
+      2,
+      2,
+      20
+    ],
+    "population_size": 40,
+    "precision_policy": "c64_sweep_with_c128_certification_anchors",
+    "provenance_tier": "colab-a100",
+    "requires_cuda_gpu": true,
+    "safe_vram_ceiling_gib": 36.5,
+    "sweep_dtype": "complex64",
+    "target_cu_budget": 13.0,
+    "tier": "colab-a100",
+    "top_k_c128_anchors": 10,
+    "usable_vram_gib": 39.5
+  },
+  "v02_predevice_verification": {
+    "blind_5wafer_benchmark": {
+      "accuracy": 1.0,
+      "all_passed": true,
+      "blind_to_true_wafer_map": {
+        "wafer_0": "W1",
+        "wafer_1": "W3",
+        "wafer_2": "W5",
+        "wafer_3": "W2",
+        "wafer_4": "W4"
+      },
+      "blind_verdicts": [
+        {
+          "CLASSIFICATION": "INTRINSIC_QUANTUM_OR_CLEAN_CRYSTAL",
+          "blind_label": "wafer_0",
+          "classification": "INTRINSIC_QUANTUM_OR_CLEAN_CRYSTAL",
+          "diagnostics": {
+            "area_floor_shift_dex": 0.10101533485410563,
+            "bimodal_15um_dex": 0.12142486879952763,
+            "bimodal_5um_dex": 0.1265945302950957,
+            "bleach_delay_slope": -0.597565138291336,
+            "bleach_qy_gain": 1.02993084897826,
+            "hf_fano_mean": 0.42959747026853823,
+            "lf_fano_excess_warm": 0.0,
+            "max_fluence_slope": 1.967645602202587,
+            "min_delay_slope": -0.7361448626399985,
+            "ohmic_r2": 0.9829733723196475,
+            "q7_thermal_shift": 0.0,
+            "vrs_warm_dex": 1.6523387583381688
+          },
+          "exact_match": true,
+          "expected_classification": "INTRINSIC_QUANTUM_OR_CLEAN_CRYSTAL",
+          "extrinsic_fake_rejected": true,
+          "is_clean_bulk_control": false,
+          "quantum_anomaly_accepted": true,
+          "true_wafer_id": "W1",
+          "wafer_accepted": true
+        },
+        {
+          "CLASSIFICATION": "REJECTED_EXTRINSIC_PINHOLE_SHUNT",
+          "blind_label": "wafer_1",
+          "classification": "REJECTED_EXTRINSIC_PINHOLE_SHUNT",
+          "diagnostics": {
+            "area_floor_shift_dex": 4.8488742606804935,
+            "bimodal_15um_dex": 0.29007801876960526,
+            "bimodal_5um_dex": 4.9442786423992215,
+            "bleach_delay_slope": -0.0949302295558898,
+            "bleach_qy_gain": 0.7484663030614706,
+            "hf_fano_mean": 1.0008438632531083,
+            "lf_fano_excess_warm": 0.07145645516195587,
+            "max_fluence_slope": 1.0338677812487322,
+            "min_delay_slope": -0.4707296622996907,
+            "ohmic_r2": 0.9850873484444926,
+            "q7_thermal_shift": -0.011460586243267304,
+            "vrs_warm_dex": 5.020780874459904
+          },
+          "exact_match": true,
+          "expected_classification": "REJECTED_EXTRINSIC_PINHOLE_SHUNT",
+          "extrinsic_fake_rejected": true,
+          "is_clean_bulk_control": false,
+          "quantum_anomaly_accepted": false,
+          "true_wafer_id": "W3",
+          "wafer_accepted": false
+        },
+        {
+          "CLASSIFICATION": "REJECTED_CLASSICAL_TRAP_BLEACHING",
+          "blind_label": "wafer_2",
+          "classification": "REJECTED_CLASSICAL_TRAP_BLEACHING",
+          "diagnostics": {
+            "area_floor_shift_dex": 0.06059362465343199,
+            "bimodal_15um_dex": 0.15886312764507693,
+            "bimodal_5um_dex": 0.1089767184203323,
+            "bleach_delay_slope": 0.10153762957710531,
+            "bleach_qy_gain": 1.3870009087769384,
+            "hf_fano_mean": 1.0329900780708026,
+            "lf_fano_excess_warm": 0.009002336298838953,
+            "max_fluence_slope": 1.0430179282879133,
+            "min_delay_slope": 0.06338927805125148,
+            "ohmic_r2": 0.987216790583516,
+            "q7_thermal_shift": 0.008962056828492871,
+            "vrs_warm_dex": 39.11152377256213
+          },
+          "exact_match": true,
+          "expected_classification": "REJECTED_CLASSICAL_TRAP_BLEACHING",
+          "extrinsic_fake_rejected": true,
+          "is_clean_bulk_control": false,
+          "quantum_anomaly_accepted": false,
+          "true_wafer_id": "W5",
+          "wafer_accepted": false
+        },
+        {
+          "CLASSIFICATION": "INTRINSIC_QUANTUM_OR_CLEAN_CRYSTAL",
+          "blind_label": "wafer_3",
+          "classification": "INTRINSIC_QUANTUM_OR_CLEAN_CRYSTAL",
+          "diagnostics": {
+            "area_floor_shift_dex": 0.052780377934332545,
+            "bimodal_15um_dex": 0.174455910140078,
+            "bimodal_5um_dex": 0.1465209315995284,
+            "bleach_delay_slope": -0.014442314880515325,
+            "bleach_qy_gain": 0.9652065054316834,
+            "hf_fano_mean": 0.9857301732214161,
+            "lf_fano_excess_warm": 0.0,
+            "max_fluence_slope": 0.9811441053441392,
+            "min_delay_slope": -0.11503105443198541,
+            "ohmic_r2": 0.9995656554186632,
+            "q7_thermal_shift": -0.04355861882970096,
+            "vrs_warm_dex": 11.524589813263718
+          },
+          "exact_match": true,
+          "expected_classification": "INTRINSIC_QUANTUM_OR_CLEAN_CRYSTAL",
+          "extrinsic_fake_rejected": true,
+          "is_clean_bulk_control": true,
+          "quantum_anomaly_accepted": false,
+          "true_wafer_id": "W2",
+          "wafer_accepted": true
+        },
+        {
+          "CLASSIFICATION": "REJECTED_CLASSICAL_LIGAND_TELEGRAPH",
+          "blind_label": "wafer_4",
+          "classification": "REJECTED_CLASSICAL_LIGAND_TELEGRAPH",
+          "diagnostics": {
+            "area_floor_shift_dex": 0.05940673885863923,
+            "bimodal_15um_dex": 0.13582808479924857,
+            "bimodal_5um_dex": 0.10061948729569004,
+            "bleach_delay_slope": -0.10221636710640084,
+            "bleach_qy_gain": 0.7630645329962168,
+            "hf_fano_mean": 1.183750279648275,
+            "lf_fano_excess_warm": 5.717413963129596,
+            "max_fluence_slope": 0.9505502579103958,
+            "min_delay_slope": -0.4904092322933237,
+            "ohmic_r2": 0.9763334844203636,
+            "q7_thermal_shift": 1.9047032535549402,
+            "vrs_warm_dex": 6.216744413459228
+          },
+          "exact_match": true,
+          "expected_classification": "REJECTED_CLASSICAL_LIGAND_TELEGRAPH",
+          "extrinsic_fake_rejected": true,
+          "is_clean_bulk_control": false,
+          "quantum_anomaly_accepted": false,
+          "true_wafer_id": "W4",
+          "wafer_accepted": false
+        }
+      ],
+      "exact_matches": 5,
+      "mesa_areas_um2": [
+        25.0,
+        225.0,
+        2500.0,
+        40000.0
+      ],
+      "n_pads_per_area": 32,
+      "preregistered_thresholds": {
+        "clean_bulk_ohmic_r2_min": 0.98,
+        "coherent_sub_poissonian_fano_max": 0.65,
+        "cooperative_fluence_slope_min": 1.5,
+        "dicke_delay_log_slope_max": -0.25,
+        "q7_lf_fano_excess_warm_max": 0.6,
+        "q7_thermal_telegraph_shift_max": 0.35,
+        "trap_bleach_delay_slope_min": 0.03,
+        "trap_bleach_qy_gain_min": 1.18,
+        "trap_bleach_subquadratic_slope_cap": 1.3,
+        "vrs_srh_nonrad_excess_min_dex": 2.5,
+        "weibull_area_floor_shift_max_dex": 0.65,
+        "weibull_bimodal_q90_minus_q10_max_dex": 0.65
+      },
+      "seed": 20261222,
+      "total_wafers": 5,
+      "verdicts_by_true_wafer": {
+        "W1": {
+          "CLASSIFICATION": "INTRINSIC_QUANTUM_OR_CLEAN_CRYSTAL",
+          "blind_label": "wafer_0",
+          "classification": "INTRINSIC_QUANTUM_OR_CLEAN_CRYSTAL",
+          "diagnostics": {
+            "area_floor_shift_dex": 0.10101533485410563,
+            "bimodal_15um_dex": 0.12142486879952763,
+            "bimodal_5um_dex": 0.1265945302950957,
+            "bleach_delay_slope": -0.597565138291336,
+            "bleach_qy_gain": 1.02993084897826,
+            "hf_fano_mean": 0.42959747026853823,
+            "lf_fano_excess_warm": 0.0,
+            "max_fluence_slope": 1.967645602202587,
+            "min_delay_slope": -0.7361448626399985,
+            "ohmic_r2": 0.9829733723196475,
+            "q7_thermal_shift": 0.0,
+            "vrs_warm_dex": 1.6523387583381688
+          },
+          "exact_match": true,
+          "expected_classification": "INTRINSIC_QUANTUM_OR_CLEAN_CRYSTAL",
+          "extrinsic_fake_rejected": true,
+          "is_clean_bulk_control": false,
+          "quantum_anomaly_accepted": true,
+          "true_wafer_id": "W1",
+          "wafer_accepted": true
+        },
+        "W2": {
+          "CLASSIFICATION": "INTRINSIC_QUANTUM_OR_CLEAN_CRYSTAL",
+          "blind_label": "wafer_3",
+          "classification": "INTRINSIC_QUANTUM_OR_CLEAN_CRYSTAL",
+          "diagnostics": {
+            "area_floor_shift_dex": 0.052780377934332545,
+            "bimodal_15um_dex": 0.174455910140078,
+            "bimodal_5um_dex": 0.1465209315995284,
+            "bleach_delay_slope": -0.014442314880515325,
+            "bleach_qy_gain": 0.9652065054316834,
+            "hf_fano_mean": 0.9857301732214161,
+            "lf_fano_excess_warm": 0.0,
+            "max_fluence_slope": 0.9811441053441392,
+            "min_delay_slope": -0.11503105443198541,
+            "ohmic_r2": 0.9995656554186632,
+            "q7_thermal_shift": -0.04355861882970096,
+            "vrs_warm_dex": 11.524589813263718
+          },
+          "exact_match": true,
+          "expected_classification": "INTRINSIC_QUANTUM_OR_CLEAN_CRYSTAL",
+          "extrinsic_fake_rejected": true,
+          "is_clean_bulk_control": true,
+          "quantum_anomaly_accepted": false,
+          "true_wafer_id": "W2",
+          "wafer_accepted": true
+        },
+        "W3": {
+          "CLASSIFICATION": "REJECTED_EXTRINSIC_PINHOLE_SHUNT",
+          "blind_label": "wafer_1",
+          "classification": "REJECTED_EXTRINSIC_PINHOLE_SHUNT",
+          "diagnostics": {
+            "area_floor_shift_dex": 4.8488742606804935,
+            "bimodal_15um_dex": 0.29007801876960526,
+            "bimodal_5um_dex": 4.9442786423992215,
+            "bleach_delay_slope": -0.0949302295558898,
+            "bleach_qy_gain": 0.7484663030614706,
+            "hf_fano_mean": 1.0008438632531083,
+            "lf_fano_excess_warm": 0.07145645516195587,
+            "max_fluence_slope": 1.0338677812487322,
+            "min_delay_slope": -0.4707296622996907,
+            "ohmic_r2": 0.9850873484444926,
+            "q7_thermal_shift": -0.011460586243267304,
+            "vrs_warm_dex": 5.020780874459904
+          },
+          "exact_match": true,
+          "expected_classification": "REJECTED_EXTRINSIC_PINHOLE_SHUNT",
+          "extrinsic_fake_rejected": true,
+          "is_clean_bulk_control": false,
+          "quantum_anomaly_accepted": false,
+          "true_wafer_id": "W3",
+          "wafer_accepted": false
+        },
+        "W4": {
+          "CLASSIFICATION": "REJECTED_CLASSICAL_LIGAND_TELEGRAPH",
+          "blind_label": "wafer_4",
+          "classification": "REJECTED_CLASSICAL_LIGAND_TELEGRAPH",
+          "diagnostics": {
+            "area_floor_shift_dex": 0.05940673885863923,
+            "bimodal_15um_dex": 0.13582808479924857,
+            "bimodal_5um_dex": 0.10061948729569004,
+            "bleach_delay_slope": -0.10221636710640084,
+            "bleach_qy_gain": 0.7630645329962168,
+            "hf_fano_mean": 1.183750279648275,
+            "lf_fano_excess_warm": 5.717413963129596,
+            "max_fluence_slope": 0.9505502579103958,
+            "min_delay_slope": -0.4904092322933237,
+            "ohmic_r2": 0.9763334844203636,
+            "q7_thermal_shift": 1.9047032535549402,
+            "vrs_warm_dex": 6.216744413459228
+          },
+          "exact_match": true,
+          "expected_classification": "REJECTED_CLASSICAL_LIGAND_TELEGRAPH",
+          "extrinsic_fake_rejected": true,
+          "is_clean_bulk_control": false,
+          "quantum_anomaly_accepted": false,
+          "true_wafer_id": "W4",
+          "wafer_accepted": false
+        },
+        "W5": {
+          "CLASSIFICATION": "REJECTED_CLASSICAL_TRAP_BLEACHING",
+          "blind_label": "wafer_2",
+          "classification": "REJECTED_CLASSICAL_TRAP_BLEACHING",
+          "diagnostics": {
+            "area_floor_shift_dex": 0.06059362465343199,
+            "bimodal_15um_dex": 0.15886312764507693,
+            "bimodal_5um_dex": 0.1089767184203323,
+            "bleach_delay_slope": 0.10153762957710531,
+            "bleach_qy_gain": 1.3870009087769384,
+            "hf_fano_mean": 1.0329900780708026,
+            "lf_fano_excess_warm": 0.009002336298838953,
+            "max_fluence_slope": 1.0430179282879133,
+            "min_delay_slope": 0.06338927805125148,
+            "ohmic_r2": 0.987216790583516,
+            "q7_thermal_shift": 0.008962056828492871,
+            "vrs_warm_dex": 39.11152377256213
+          },
+          "exact_match": true,
+          "expected_classification": "REJECTED_CLASSICAL_TRAP_BLEACHING",
+          "extrinsic_fake_rejected": true,
+          "is_clean_bulk_control": false,
+          "quantum_anomaly_accepted": false,
+          "true_wafer_id": "W5",
+          "wafer_accepted": false
+        }
+      },
+      "zero_posthoc_fit_verified": true
+    },
+    "null_calibration_gate": {
+      "null_max_sigma": 2.3997364779855364e-14,
+      "passed_zero_sigma_gate": true
+    }
+  },
+  "zone_a0_bulk_control": {
+    "biases_V": [
+      0.01,
+      0.05,
+      0.1,
+      0.15,
+      0.2
+    ],
+    "bulk_m_e_over_m0": 0.085,
+    "conductance_ratio_300K": 0.7877031103153459,
+    "dimensions_um": [
+      10.0,
+      10.0,
+      0.1
+    ],
+    "g_classical_mesa_S": 10.048331608959517,
+    "g_quantum_mesa_S": 7.74966452678337,
+    "i_classical_mesa_A": [
+      0.10079339400246742,
+      0.5035974724622647,
+      1.0062193793293264,
+      1.507788172793319,
+      2.0082586620889566
+    ],
+    "i_quantum_mesa_A": [
+      0.0794678063694477,
+      0.3966852953232279,
+      0.787813455704792,
+      1.1691762028874713,
+      1.5360654356398769
+    ],
+    "j_anomaly_150K": 0.7252506317928169,
+    "j_anomaly_300K": 0.2695138395475707,
+    "lz_dots": 20,
+    "m_sl_over_m0_150K": 0.07605996673127195,
+    "m_sl_over_m0_300K": 0.08116479470820315,
+    "material": "PbS",
+    "max_j_anomaly_300K_sweep": 0.3074043689916217,
+    "mesa_area_um2": 100.0,
+    "mobility_150K_cm2_Vs": 636.9388808746432,
+    "mobility_300K_cm2_Vs": 262.7741028062405,
+    "n_parallel_2x2_columns": 1000000.0,
+    "ohmic_r2": 0.9996388174809476,
+    "ohmic_r2_classical": 0.9999975567270682,
+    "ohmic_r2_quantum": 0.9996388174809476,
+    "pitch_nm": 5.0,
+    "pitch_over_bulk_a0": 8.474576271186441,
+    "precision_policy": "c128_exact_anchor",
+    "t_c_150K_eV": 0.020036727775393733,
+    "t_c_300K_eV": 0.01877652562886324,
+    "tau_ph_150K_fs": 27.544347797274177,
+    "tau_ph_300K_fs": 12.126315358263849,
+    "thickness_um": 0.1,
+    "tier": "colab-a100",
+    "zone": "A0_CLEAN_BULK_PBS_CONTROL"
+  }
+}

@@ -1,97 +1,56 @@
-# `kane3d` (`v1.0.0`) Installation
+# Install and verify Kane3D 2.6.1rc1
 
-`kane3d` requires Python `3.11` or newer (`3.11` and `3.12` are continuously tested in CI).
+Use Python 3.11 or newer. The candidate is distributed as a local wheel and source archive. Start in the folder containing the wheel. Verify its SHA-256 against the supplied release manifest.
 
-## Core CPU installation
+## Windows PowerShell
 
-### Using `uv` (recommended)
+```powershell
+Get-FileHash -Algorithm SHA256 .\kane3d-2.6.1rc1-py3-none-any.whl
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install .\kane3d-2.6.1rc1-py3-none-any.whl
+.\.venv\Scripts\python.exe -m pip check
+.\.venv\Scripts\python.exe -m kane3d --version
+```
+
+The examples below use `python` for this environment's interpreter. On Windows you can continue to use its full executable path, including in a directory with spaces. Use `python -m kane3d` to avoid picking up an older executable on PATH.
+
+## Linux and WSL
 
 ```bash
-uv venv --python 3.12 .venv
+sha256sum kane3d-2.6.1rc1-py3-none-any.whl
+python3 -m venv .venv
 source .venv/bin/activate
-uv pip install -e ".[dev,docs]"
+python -m pip install ./kane3d-2.6.1rc1-py3-none-any.whl
+python -m pip check
+python -m kane3d --version
 ```
 
-For a non-editable wheel install from a local checkout or release archive:
+The command should identify `2.6.1rc1`. Use a separate environment when testing an installation from the source archive.
 
-```bash
-uv pip install "kane3d==1.0.0"
+## Source tests
+
+From the extracted source folder, install the optional testing and documentation dependencies.
+
+```console
+python -m pip install ".[dev,jax,io,docs,response]"
+python -m pytest -q -ra --junitxml=runs/tests.xml
+python -m mkdocs build --strict
 ```
 
-### Using `pip`
+An installed-wheel regression run needs the same test dependencies. Set `KANE3D_TEST_INSTALLED=1`, remove source overlays from `PYTHONPATH`, and check the installed package with `scripts/verify_candidate.py`. Use `--help` to see the options for comparing a wheel and a source archive against independent SHA-256 values. The verifier checks the version, citation files, package bytes, notebook and wheel contents. Its optional JUnit check rejects missing test identifiers, unpaired skips and any failure.
 
-```bash
-python3.12 -m venv .venv
-source .venv/bin/activate
-python -m pip install --upgrade pip
-python -m pip install -e ".[dev]"
+Some CPU comparisons compile C++ with g++. A full test run in Ubuntu or WSL covers these on a Windows host without that compiler. Set `KANE3D_RUN_SLOW_N12=1` for the large three-geometry CPU test if there is no compatible GPU. A skip is unresolved until the same test passes on another host. Preserve each report when a timing test fails, record the machine load and repeat it in isolation.
+
+## CUDA on Windows
+
+Install one CuPy distribution compatible with the runtime. The optional `gpu` extra targets CUDA 12. The Windows runs used the CUB path because the default CuPy 14.3.0 and nvmath 1.1 FFT combination terminated a full test process on the validation host. Use the included launcher in an activated environment.
+
+```powershell
+.\scripts\windows_gpu.ps1 -m pytest -q -ra --junitxml=runs/windows-gpu.xml
 ```
 
-Verify the installation:
+For interactive use set `$env:CUPY_ACCELERATORS = 'cub'` before importing CuPy. The launcher restores the caller's settings. Check the backend recorded in each result. A policy named after a GPU describes arithmetic permissions and does not establish that an operation ran on that device.
 
-```bash
-python -c "import kane3d; print(kane3d.__version__)"
-kane3d --help
-kane3d presets
-```
+## Colab and restart
 
-## Optional dependency extras
-
-`pyproject.toml` defines modular optional extras so CPU-only environments stay lightweight:
-
-| Extra | Packages | Purpose |
-| :--- | :--- | :--- |
-| `[gpu]` | `cupy-cuda12x>=13.0` | Live CUDA GPU execution for matrix-free Path P2 stencils, `Pos-KB2` KPM regional LDOS, `ChebFD`, and `complex128` Kubo optics (`examples/03_*.py`–`05_*.py --mode live-gpu`). |
-| `[jax]` | `jax>=0.4.30` | Differentiable 3D continuum 8-band Kane inverse design (`safe_eigh`) and `jax.vmap` wavevector acceleration. |
-| `[web]` | `streamlit>=1.38`, `plotly>=5.24` | Interactive Streamlit + Plotly workbench (`kane3d ui`). Note that `kane3d studio` uses the Python standard library HTTP server and requires zero extra packages. |
-| `[docs]` | `mkdocs>=1.6`, `mkdocs-material>=9.5`, `mkdocstrings[python]>=0.26` | Building and serving the documentation site (`mkdocs build --strict`). |
-| `[io]` | `h5py>=3.11` | Optional HDF5 array export and import utilities. |
-| `[dev]` | `pytest>=8.0`, `openpyxl>=3.1` | Running the 1,697-test verification suite. |
-
-### Installing CuPy CUDA 12 (`[gpu]`) on Google Colab or Linux workstations
-
-Ensure a CUDA 12 compatible NVIDIA driver is installed, then run:
-
-```bash
-uv pip install -e ".[gpu]"
-# or with pip on Google Colab (NVIDIA L4 / T4 / A100):
-python -m pip install -e ".[gpu]"
-```
-
-### Installing JAX with CUDA 12
-
-```bash
-uv pip install "jax[cuda12]>=0.4.30"
-# or CPU-only JAX:
-uv pip install -e ".[jax]"
-```
-
-## Docker usage
-
-```dockerfile
-FROM python:3.12-slim
-WORKDIR /opt/kane3d
-COPY . .
-ENV OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
-RUN pip install --no-cache-dir .
-ENTRYPOINT ["kane3d"]
-```
-
-Build and run:
-
-```bash
-docker build -t kane3d:1.0.0 .
-docker run --rm -it -v "$PWD":/work -w /work kane3d:1.0.0 presets
-```
-
-For GPU containers, start from an NVIDIA CUDA 12 runtime image, install `.[gpu]`, and pass `--gpus all` to `docker run`.
-
-## BLAS thread pinning
-
-Always pin BLAS threads to `1` before starting multi-worker wavevector or disorder sweeps so OpenBLAS/MKL threads do not contend with Python `ProcessPoolExecutor` workers:
-
-```bash
-export OPENBLAS_NUM_THREADS=1
-export OMP_NUM_THREADS=1
-export MKL_NUM_THREADS=1
-```
+Open `notebooks/kane3d_neoai_anomaly_colab_campaign.ipynb` and provide the exact wheel named in the notebook. The tutorial checks the wheel digest and installed files, calculates a CPU pair, interrupts a small screening task at a checkpoint and verifies the resumed arrays against a clean run. It does not mount Drive or allocate a runtime. Keep checkpoints on persistent storage if the runtime may be reclaimed. File contents and index digests must both survive. A screen restart says nothing about an independent production campaign.

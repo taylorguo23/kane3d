@@ -1,30 +1,28 @@
 {
-  "title": "kane3d: Connectivity-Certified 3D Tight-Binding, Quality-Conditioned Phase Diagrams, and Zero-Fit Literature Envelope Auditing for Infrared Colloidal Quantum-Dot Superlattices",
+  "title": "Kane3D for quantum-dot superlattices, multiband electronic structure and matched transport",
   "upload_type": "software",
-  "description": "kane3d v1.0.0 is an open-source Python, JAX, and CuPy simulation and verification platform for 3D colloidal quantum dots, core-shell nanocrystals, and 2D/3D coupled quantum-dot superlattices. It unifies spurious-free 3D plane-wave Burt-Foreman 8-band Kane k.p and continuum 3D Eshelby/Keating VFF elasticity with a 19-card DOI-verified relativistic Slater-Koster registry (Zincblende with true two-anion core/shell support, IV-VI Rocksalt, and cubic Pm-3m halide perovskites) protected by pre-solve HoppingGraphCertificate periodic winding and gauged Bloch null-residual checks. An observable-routed solver stack spans Path P1 (sparse Contact Block Reduction with exact Sylvester LDL^H inertia state counting), Path P2 (matrix-free 2-bit GPU/CPU stencils with B=4 block-sparse void skipping, int8 analytic Eshelby radial strain, non-negative Pos-KB2 KPM regional LDOS with leave-one-out jackknife uncertainty, stoichiometric ChebFD OF-RR, and complex128 4-vector Kubo-Greenwood / Hutch++ linear-response optics), and Path P3 (6-pivot bordered Wannier-Schur reduction, 3D resonant-defect supercells, self-consistent 3D FFT Poisson-Schrodinger electrostatics, and blind Hybrid QTT compression). At the mesoscopic and device scale, kane3d provides disorder-averaged 3D CQD superlattice electrical and infrared optical transport, quality-conditioned phase diagrams across HgTe, PbSe, and PbS, verified cqd-ir-sim handoff schemas, zero-fit literature envelope auditing with Pecunia-2025 Planck BLIP validation, a YAML-driven CLI, and a hardware-governed local 3D Studio.",
+  "description": "Kane3D provides an eight-band Kane solver with elastic strain, atomistic tight binding with spin-orbit coupling, and reduced transport models for quantum-dot arrays. This release adds matched-disorder validation, quadrature checks, explicit numerical floors and reproducible CPU and GPU examples.",
   "creators": [
     {
       "name": "Guo, Tianle"
     }
   ],
   "license": "MIT",
-  "version": "1.0.0",
+  "version": "2.6.1rc1",
   "access_right": "open",
   "keywords": [
     "Kane k.p",
     "atomistic tight-binding",
     "Burt-Foreman",
-    "hopping-graph winding certification",
-    "contact-block reduction",
+    "FFT-VCA",
     "matrix-free GPU",
     "KPM",
     "Chebyshev",
-    "colloidal quantum-dot superlattices",
     "HgTe",
-    "PbSe",
-    "PbS",
+    "CdTe",
+    "topological insulators",
     "Eshelby strain",
-    "Pecunia-2025 BLIP audit",
+    "Pikus-Bir",
     "SciPost Physics Codebases"
   ]
 }

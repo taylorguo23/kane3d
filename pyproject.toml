@@ -4,8 +4,8 @@ build-backend = "hatchling.build"
 
 [project]
 name = "kane3d"
-version = "1.0.0"
-description = "Spurious-free 3D 8-band Kane k.p and 19-card relativistic tight-binding platform with hopping-graph winding certification, observable-routed solvers (Paths P1/P2/P3), 3D mesoscopic quality phase maps, and zero-fit literature envelope auditing for infrared colloidal quantum-dot superlattices."
+version = "2.6.1rc1"
+description = "Three-dimensional Kane and atomistic tight-binding solvers for quantum dots, with matched disorder transport and reproducible optical and numerical benchmarks."
 readme = "README.md"
 requires-python = ">=3.11"
 license = { file = "LICENSE" }
@@ -30,8 +30,10 @@ keywords = [
 dependencies = [
   "numpy>=2.0",
   "scipy>=1.14",
+  "threadpoolctl>=3.1",
   "matplotlib>=3.8",
   "PyYAML>=6.0",
+  "psutil>=5.9; sys_platform == 'win32'",
 ]
 
 [project.urls]
@@ -40,10 +42,12 @@ Repository = "https://github.com/taylorguo23/kane3d"
 Documentation = "https://taylorguo23.github.io/kane3d/"
 
 [project.optional-dependencies]
+response = ["scipy>=1.15.3"]
 dev = [
   "pytest>=8.0",
+  "nbformat>=5.9",
   "openpyxl>=3.1",
-  "pypdf>=4.0",
+  "pytest-xdist>=3.6",
 ]
 jax = [
   "jax>=0.4.30",
@@ -69,6 +73,64 @@ kane3d = "kane3d.cli.main:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/kane3d"]
+
+# The private historical tree contains old work products, full ledgers and
+# several controller generations. Only include the replay inputs and tools
+# documented for this release. Publish the manuscripts separately.
+[tool.hatch.build.targets.sdist]
+include = [
+  "/src/kane3d",
+  "/.github/workflows/ci.yml",
+  "/.gitignore",
+  "/tests",
+  "/docs",
+  "/examples",
+  "/notebooks/build_paired_notebook.py",
+  "/notebooks/kane3d_neoai_anomaly_colab_campaign.ipynb",
+  "/scripts/colab_guard.py",
+  "/scripts/package_overlay.py",
+  "/scripts/run_neoai_campaign.py",
+  "/scripts/summarize_test_coverage.py",
+  "/scripts/verify_colab_provenance.py",
+  "/scripts/verify_neoai_discovery_predicates.py",
+  "/scripts/verify_v21_predicates.py",
+  "/scripts/verify_v23_predicates.py",
+  "/scripts/verify_candidate.py",
+  "/scripts/reproduce_paper.py",
+  "/scripts/lint_manuscript_vs_json.py",
+  "/scripts/verify_release_v21.sh",
+  "/scripts/verify_release_v26.sh",
+  "/scripts/verify_kane3d.py",
+  "/benchmarks/archive_v24",
+  "/decisions_v2_1.tsv",
+  "/.zenodo.json",
+  "/scripts/windows_gpu.ps1",
+  "/benchmarks/release_26",
+  "/benchmarks/bench_100m_gpu.py",
+  "/benchmarks/bench_vca_and_mffft_gpu.py",
+  "/benchmarks/bench_kane3d_v2_1_gpu.py",
+  "/benchmarks/loop3_outputs/public_anchors.json",
+  "/benchmarks/neoai_discovery_outputs/*.json",
+  "/benchmarks/v2_outputs/track_a1_spectra.npz",
+  "/benchmarks/v2_1_outputs",
+  "/benchmarks/v2_3_outputs/*.json",
+  "/CHANGELOG.md",
+  "/CITATION.cff",
+  "/LICENSE",
+  "/README.md",
+  "/mkdocs.yml",
+  "/pyproject.toml",
+]
+
+# Allow-list the published Studio reference data.
+[tool.hatch.build.targets.wheel.force-include]
+"benchmarks/v2_1_outputs/bench_dense_m7_jax.json" = "kane3d/_references/v2_1_outputs/bench_dense_m7_jax.json"
+"benchmarks/v2_1_outputs/p1_cuda_parity_v21.json" = "kane3d/_references/v2_1_outputs/p1_cuda_parity_v21.json"
+"benchmarks/v2_1_outputs/track_a1_blocksparse_134m_physics.json" = "kane3d/_references/v2_1_outputs/track_a1_blocksparse_134m_physics.json"
+"benchmarks/v2_1_outputs/track_a2_hutchpp_and_adjoints.json" = "kane3d/_references/v2_1_outputs/track_a2_hutchpp_and_adjoints.json"
+"benchmarks/v2_1_outputs/track_a3_multimaterial_qd_and_chebfd.json" = "kane3d/_references/v2_1_outputs/track_a3_multimaterial_qd_and_chebfd.json"
+"benchmarks/v2_1_outputs/track_b_multiscale_10k_qd_pipeline.json" = "kane3d/_references/v2_1_outputs/track_b_multiscale_10k_qd_pipeline.json"
+"benchmarks/loop3_outputs/public_anchors.json" = "kane3d/_references/loop3_outputs/public_anchors.json"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

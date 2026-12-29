@@ -78,6 +78,10 @@ def _solve_volume_shift(
         cand = cur - f / safe_df
         in_bracket = (cand > lo_new) & (cand < hi_new)
         nxt = jnp.where(in_bracket, cand, 0.5 * (lo_new + hi_new))
+        # At convergence the root becomes a bracket endpoint. A strict
+        # interior check must not bisect away from an already solved shift.
+        converged = (cand == cur) | (jnp.abs(f) <= 4 * jnp.finfo(dtype).eps * xb)
+        nxt = jnp.where(converged, cur, nxt)
         return (lo_new, hi_new, nxt)
 
     _, _, mu_star = jax.lax.fori_loop(0, int(n_iters), _body, (mu_lo, mu_hi, mu))

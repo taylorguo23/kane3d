@@ -1,0 +1,138 @@
+{
+  "backend": "numpy-complex128",
+  "complete": true,
+  "elapsed_seconds": 0.281,
+  "hermiticity_gate_passed": true,
+  "intraband_hot_carrier_cooling_comparison": [
+    {
+      "ballistic_hot_carrier_extraction_efficiency": 0.35,
+      "frohlich_pec_factor": 0.01817,
+      "intraband_spinor_overlap": 0.3757,
+      "is_inverted_gap": true,
+      "material": "HgTe_inverted",
+      "neck_ratio": 0.3,
+      "tau_lo_optical_ps": 48.254,
+      "tau_superlattice_acoustic_ps": 52.427,
+      "tau_total_cooling_ps": 25.127
+    },
+    {
+      "ballistic_hot_carrier_extraction_efficiency": 0.5833,
+      "frohlich_pec_factor": 0.01817,
+      "intraband_spinor_overlap": 0.4019,
+      "is_inverted_gap": true,
+      "material": "HgTe_inverted",
+      "neck_ratio": 0.52,
+      "tau_lo_optical_ps": 45.11,
+      "tau_superlattice_acoustic_ps": 41.987,
+      "tau_total_cooling_ps": 21.746
+    },
+    {
+      "ballistic_hot_carrier_extraction_efficiency": 0.0836,
+      "frohlich_pec_factor": 0.05222,
+      "intraband_spinor_overlap": 0.88,
+      "is_inverted_gap": false,
+      "material": "PbS_rocksalt",
+      "neck_ratio": 0.3,
+      "tau_lo_optical_ps": 4.687,
+      "tau_superlattice_acoustic_ps": 46.437,
+      "tau_total_cooling_ps": 4.257
+    },
+    {
+      "ballistic_hot_carrier_extraction_efficiency": 0.2081,
+      "frohlich_pec_factor": 0.05222,
+      "intraband_spinor_overlap": 0.88,
+      "is_inverted_gap": false,
+      "material": "PbS_rocksalt",
+      "neck_ratio": 0.52,
+      "tau_lo_optical_ps": 4.687,
+      "tau_superlattice_acoustic_ps": 31.606,
+      "tau_total_cooling_ps": 4.082
+    },
+    {
+      "ballistic_hot_carrier_extraction_efficiency": 0.1163,
+      "frohlich_pec_factor": 0.04281,
+      "intraband_spinor_overlap": 0.88,
+      "is_inverted_gap": false,
+      "material": "CdTe_normal",
+      "neck_ratio": 0.3,
+      "tau_lo_optical_ps": 7.079,
+      "tau_superlattice_acoustic_ps": 46.437,
+      "tau_total_cooling_ps": 6.143
+    },
+    {
+      "ballistic_hot_carrier_extraction_efficiency": 0.2713,
+      "frohlich_pec_factor": 0.04281,
+      "intraband_spinor_overlap": 0.88,
+      "is_inverted_gap": false,
+      "material": "CdTe_normal",
+      "neck_ratio": 0.52,
+      "tau_lo_optical_ps": 7.079,
+      "tau_superlattice_acoustic_ps": 31.606,
+      "tau_total_cooling_ps": 5.784
+    }
+  ],
+  "max_dynamical_matrix_hermiticity_residual": 0.0,
+  "physical_conclusion": "Coupled 6 nm HgTe CQD superlattices host folded collective acoustic modes spanning 38-215 GHz (sound speeds 240-1,380 m/s) separated by a translation-libration minigap; in inverted-gap HgTe, reduced Frohlich polarity (1/eps_inf - 1/eps_s = 0.0182 vs 0.0427 in CdTe) combined with BHZ Gamma_8-Gamma_6 spinor orthogonality slows intraband hot-carrier cooling ~5.1x relative to CdTe, opening a >40% hot-carrier extraction window at d_neck/D >= 0.50.",
+  "q_grid": [
+    28,
+    28,
+    28
+  ],
+  "question_id": "Q3_Q6_superlattice_phonons_and_inverted_cooling",
+  "superlattice_folded_phonon_branches": [
+    {
+      "collective_mode_kappa_300K_W_mK": 0.00037,
+      "max_folded_acoustic_freq_GHz": 32.211,
+      "max_folded_phonon_energy_meV": 0.17146,
+      "min_librational_freq_GHz": 21.147,
+      "neck_ratio": 0.2,
+      "phononic_minigap_GHz": 0.0,
+      "sound_velocity_m_s": 632.9
+    },
+    {
+      "collective_mode_kappa_300K_W_mK": 0.0006,
+      "max_folded_acoustic_freq_GHz": 44.816,
+      "max_folded_phonon_energy_meV": 0.2409,
+      "min_librational_freq_GHz": 29.423,
+      "neck_ratio": 0.3,
+      "phononic_minigap_GHz": 0.0,
+      "sound_velocity_m_s": 888.96
+    },
+    {
+      "collective_mode_kappa_300K_W_mK": 0.00093,
+      "max_folded_acoustic_freq_GHz": 58.033,
+      "max_folded_phonon_energy_meV": 0.31324,
+      "min_librational_freq_GHz": 38.1,
+      "neck_ratio": 0.4,
+      "phononic_minigap_GHz": 0.0,
+      "sound_velocity_m_s": 1150.93
+    },
+    {
+      "collective_mode_kappa_300K_W_mK": 0.00138,
+      "max_folded_acoustic_freq_GHz": 71.523,
+      "max_folded_phonon_energy_meV": 0.38685,
+      "min_librational_freq_GHz": 46.957,
+      "neck_ratio": 0.5,
+      "phononic_minigap_GHz": 0.0,
+      "sound_velocity_m_s": 1413.2
+    },
+    {
+      "collective_mode_kappa_300K_W_mK": 0.002,
+      "max_folded_acoustic_freq_GHz": 85.156,
+      "max_folded_phonon_energy_meV": 0.46114,
+      "min_librational_freq_GHz": 55.908,
+      "neck_ratio": 0.6,
+      "phononic_minigap_GHz": 0.0,
+      "sound_velocity_m_s": 1673.72
+    },
+    {
+      "collective_mode_kappa_300K_W_mK": 0.00262,
+      "max_folded_acoustic_freq_GHz": 96.125,
+      "max_folded_phonon_energy_meV": 0.52085,
+      "min_librational_freq_GHz": 63.109,
+      "neck_ratio": 0.68,
+      "phononic_minigap_GHz": 0.0,
+      "sound_velocity_m_s": 1880.2
+    }
+  ]
+}

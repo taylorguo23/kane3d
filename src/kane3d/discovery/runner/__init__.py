@@ -1,0 +1,73 @@
+"""Hardware roofline router, atomic .ckpt.npz checkpointing, and zero-leak CU watchdog."""
+
+from __future__ import annotations
+
+from .checkpoint import (
+    MANIFEST_FILENAME,
+    AtomicGenerationCheckpoint,
+    atomic_write_bytes,
+    atomic_write_json,
+    canonical_json_sha256,
+    coordinate_rng,
+    coordinate_seed_sequence,
+    run_resumable_generations,
+    sha256_file,
+    verify_sha256_manifest,
+    write_sha256_manifest,
+)
+from .cu_watchdog import (
+    LEDGER_FILENAME,
+    PROJECT_CU_CEILING,
+    STAGE1_HARD_CU_CAP,
+    CUBudgetExceededError,
+    CUWatchdog,
+    WatchdogSnapshot,
+    unassign_colab_runtime,
+)
+from .tier_router import (
+    PRODUCTION_LOCK_TIERS,
+    SMOKE_PROVENANCE_WATERMARK,
+    TIER_SPECS,
+    RooflinePrecisionViolationError,
+    RuntimeHardwareProfile,
+    TierHardwareMismatchError,
+    TierSpec,
+    auto_detect_tier,
+    enforce_dtype_policy,
+    probe_hardware_device,
+    resolve_execution_context,
+    resolve_tier_spec,
+)
+
+__all__ = [
+    "LEDGER_FILENAME",
+    "MANIFEST_FILENAME",
+    "PRODUCTION_LOCK_TIERS",
+    "PROJECT_CU_CEILING",
+    "SMOKE_PROVENANCE_WATERMARK",
+    "STAGE1_HARD_CU_CAP",
+    "TIER_SPECS",
+    "AtomicGenerationCheckpoint",
+    "CUBudgetExceededError",
+    "CUWatchdog",
+    "RooflinePrecisionViolationError",
+    "RuntimeHardwareProfile",
+    "TierHardwareMismatchError",
+    "TierSpec",
+    "WatchdogSnapshot",
+    "atomic_write_bytes",
+    "atomic_write_json",
+    "auto_detect_tier",
+    "canonical_json_sha256",
+    "coordinate_rng",
+    "coordinate_seed_sequence",
+    "enforce_dtype_policy",
+    "probe_hardware_device",
+    "resolve_execution_context",
+    "resolve_tier_spec",
+    "run_resumable_generations",
+    "sha256_file",
+    "unassign_colab_runtime",
+    "verify_sha256_manifest",
+    "write_sha256_manifest",
+]

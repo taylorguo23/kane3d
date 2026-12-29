@@ -5,12 +5,11 @@ Subcommands
 - ``kane3d run <spec.yaml|json> [--out DIR]``
 - ``kane3d benchmark [--M 3|4] [--strain/--no-strain] [--precision ...] [--out DIR]``
 - ``kane3d audit <bundle_dir>``
+- ``kane3d gamma [--neck-nm 2.5] [--direction 1 1 1] [--out DIR]``
 - ``kane3d presets``
-- ``kane3d ui [--port 8501] [--host localhost]``
-- ``kane3d studio [--host 127.0.0.1] [--port 8502] [--device auto|cpu|cuda:N] [--print-limits-only]``
-- ``kane3d energy-diagram --config <yaml_path> --out-dir <dir> [--json]``
-- ``kane3d predict-superlattice [--spec <yaml|json>] [--material HgTe|PbSe|PbS] [--out-json <path>] [--json]``
-- ``kane3d audit-literature [--input <literature_20_extracted.json>] [--out-json <path>] [--handoff-json <path>] [--json]``
+- ``kane3d ui [--port 8501] [--host localhost] [--studio]``
+- ``kane3d studio [--port 8502] [--host 127.0.0.1] [--no-browser] [--device auto|cpu|cuda:N] [--print-limits-only]``
+- ``kane3d discover [--zone A0|A1|A2|A3|A4|all] [--refined] [--lz INT] [--dynamics ...] [--json] [--out PATH]``
 
 All heavy physics/solver modules are imported lazily inside each subcommand so
 lightweight commands (``presets``, ``audit``) start instantaneously and the CLI
@@ -26,17 +25,6 @@ import time
 from typing import Any, Dict, List, Optional, Sequence
 
 import numpy as np
-
-
-def _port_int(raw: str) -> int:
-    """Parse a TCP port, rejecting values outside the 0..65535 range."""
-    try:
-        port = int(raw)
-    except (TypeError, ValueError):
-        raise argparse.ArgumentTypeError("port must be an integer in 0..65535") from None
-    if not 0 <= port <= 65535:
-        raise argparse.ArgumentTypeError("port must be an integer in 0..65535")
-    return port
 
 
 def _cmd_presets(args: argparse.Namespace) -> int:
@@ -437,292 +425,42 @@ def _cmd_benchmark(args: argparse.Namespace) -> int:
     return 0 if summary["gate_report"]["passed"] else 1
 
 
-def _result_value(result: Any, key: str, default: Any = None) -> Any:
-    """Read a summary field from either a mapping or a result object."""
-    if isinstance(result, dict):
-        return result.get(key, default)
-    return getattr(result, key, default)
-
-
-def _energy_diagram_count_matches(result: Any) -> List[bool]:
-    """Collect window-count certificates without importing solver classes."""
-    matches: List[bool] = []
-    seen: set[int] = set()
-
-    def visit(value: Any) -> None:
-        if id(value) in seen:
-            return
-        seen.add(id(value))
-        if isinstance(value, dict):
-            if "count_match" in value:
-                matches.append(bool(value["count_match"]))
-            for nested in value.values():
-                visit(nested)
-        elif isinstance(value, (list, tuple)):
-            for nested in value:
-                visit(nested)
-        elif hasattr(value, "__dict__"):
-            if hasattr(value, "count_match"):
-                matches.append(bool(value.count_match))
-            visit(vars(value))
-
-    visit(result)
-    return matches
-
-
-def _energy_diagram_artifact_paths(result: Any) -> List[str]:
-    """Collect exported artifact paths from nested solver summaries."""
-    paths: List[str] = []
-    seen: set[int] = set()
-
-    def add_paths(key: str, value: Any) -> None:
-        label = key.lower()
-        is_artifact = "solver_path" not in label and any(
-            marker in label
-            for marker in ("path", "artifact", "file", "out_dir", "export", "json", "csv", "png", "svg", "pdf", "yaml")
-        )
-        if is_artifact:
-            values = value if isinstance(value, (list, tuple)) else [value]
-            paths.extend(str(item) for item in values if isinstance(item, (str, Path)))
-
-    def visit(value: Any) -> None:
-        if id(value) in seen:
-            return
-        seen.add(id(value))
-        if isinstance(value, dict):
-            for key, nested in value.items():
-                add_paths(key, nested)
-                visit(nested)
-        elif isinstance(value, (list, tuple)):
-            for nested in value:
-                visit(nested)
-        elif hasattr(value, "__dict__"):
-            for key, nested in vars(value).items():
-                add_paths(key, nested)
-            visit(vars(value))
-
-    visit(result)
-    return list(dict.fromkeys(paths))
-
-
-def _cmd_energy_diagram(args: argparse.Namespace) -> int:
-    from kane3d.solvers.energy_diagram_mvp import run_energy_diagram_mvp
+def _cmd_studio(args: argparse.Namespace) -> int:
+    from kane3d.system.hardware_governor import budget_for, probe_compute_device, profile_to_dict
 
     try:
-        res = run_energy_diagram_mvp(args.config, out_dir=args.out_dir)
-    except (ValueError, FileNotFoundError) as exc:
-        print(f"kane3d energy-diagram error: {exc}", file=sys.stderr)
+        profile = probe_compute_device(args.device)
+    except ValueError as exc:
+        print(f"kane3d studio error: {exc}", file=sys.stderr)
         return 2
+    if args.print_limits_only:
+        print(json.dumps(profile_to_dict(profile, budget_for(profile)), indent=2))
+        return 0
 
-    count_matches = _energy_diagram_count_matches(res)
-    certified = bool(count_matches) and all(count_matches)
-    payload = res.to_dict() if hasattr(res, "to_dict") and callable(res.to_dict) else None
-    solver_path = (
-        payload.get("metadata", {}).get("solver", {}).get("periodic_path")
-        if isinstance(payload, dict)
-        else None
-    ) or _result_value(res, "solver_path", "unknown")
-    if solver_path == "unknown" and isinstance(payload, dict):
-        wc = payload.get("window_certificates") or []
-        if wc and isinstance(wc[0], dict):
-            solver_path = wc[0].get("solver_path", "unknown")
-    if args.json:
-        print(json.dumps(payload if payload is not None else res, indent=2, sort_keys=True, default=str))
-    else:
-        print("kane3d Energy Diagram Complete")
-        print("=" * 72)
-        print(f"  gap_status       : {_result_value(res, 'gap_status', 'unknown')}")
-        print(f"  indirect_gap_eV  : {_result_value(res, 'indirect_gap_eV')}")
-        print(f"  direct_gap_eV    : {_result_value(res, 'direct_gap_eV')}")
-        print(f"  solver_path      : {solver_path}")
-        print(f"  certified        : {certified}")
-        artifact_paths = _energy_diagram_artifact_paths(res)
-        if artifact_paths:
-            print("  exported artifacts:")
-            for path in artifact_paths:
-                print(f"    - {path}")
-    return 0 if certified else 1
+    from kane3d.web.studio_server import serve_studio
 
-
-def _cmd_predict_superlattice(args: argparse.Namespace) -> int:
-    from kane3d.solvers.cqd_superlattice_transport import (
-        SuperlatticeQualitySpec,
-        solve_cqd_superlattice_transport,
+    return int(
+        serve_studio(
+            host=str(args.host),
+            port=int(args.port),
+            open_browser=not bool(getattr(args, "no_browser", False)),
+            device=profile.requested,
+        )
     )
-
-    try:
-        if args.spec is not None:
-            base_dict = SuperlatticeQualitySpec.from_file(args.spec).to_dict()
-        else:
-            base_dict = {}
-
-        override_map = {
-            "material": args.material,
-            "lattice_topology": args.topology,
-            "core_diameter_nm": args.core_diameter_nm,
-            "size_polydispersity_frac": args.polydispersity,
-            "neck_diameter_nm": args.neck_diameter_nm,
-            "ligand_length_nm": args.ligand_length_nm,
-            "ligand_barrier_eV": args.ligand_barrier_ev,
-            "broken_neck_fraction": args.broken_neck_fraction,
-            "neck_width_disorder_frac": args.neck_disorder,
-            "trap_density_cm3": args.trap_density_cm3,
-            "trap_depth_from_cbm_frac": args.trap_depth_frac,
-            "doping_cm3": args.doping_cm3,
-            "kappa_matrix": args.kappa_matrix,
-            "temperature_K": args.temperature_k,
-            "scattering_time_fs": args.scattering_time_fs,
-            "n_disorder_realizations": args.realizations,
-            "n_k_twist": args.n_k_twist,
-            "seed": args.seed,
-        }
-        for key, val in override_map.items():
-            if val is not None:
-                base_dict[key] = val
-        if args.supercell is not None:
-            base_dict["supercell_shape"] = tuple(int(x) for x in args.supercell)
-
-        spec = SuperlatticeQualitySpec.from_dict(base_dict)
-        report = solve_cqd_superlattice_transport(spec)
-    except (ValueError, OSError, FileNotFoundError) as exc:
-        print(f"kane3d predict-superlattice error: {exc}", file=sys.stderr)
-        return 2
-
-    handoff = report.to_cqd_ir_sim_handoff()
-    if args.out_json:
-        out_p = Path(args.out_json)
-        out_p.parent.mkdir(parents=True, exist_ok=True)
-        out_p.write_text(
-            json.dumps(report.to_dict(), indent=2, sort_keys=True, allow_nan=False) + "\n",
-            encoding="utf-8",
-        )
-    if args.handoff_json:
-        ho_p = Path(args.handoff_json)
-        ho_p.parent.mkdir(parents=True, exist_ok=True)
-        ho_p.write_text(
-            json.dumps(handoff, indent=2, sort_keys=True, allow_nan=False) + "\n",
-            encoding="utf-8",
-        )
-
-    if args.json:
-        print(json.dumps(handoff, indent=2, sort_keys=True, allow_nan=False))
-    else:
-        print(
-            f"kane3d CQD Superlattice Prediction: {spec.material} ({spec.lattice_topology})"
-        )
-        print("=" * 76)
-        print(
-            f"  Geometry           : D={spec.core_diameter_nm:.2f} nm, "
-            f"neck={spec.neck_diameter_nm:.2f} nm, pitch={report.pitch_nm:.3f} nm, "
-            f"f_dot={report.dot_packing_fraction:.3f}"
-        )
-        print(
-            f"  Band Structure     : Eg_eff={report.effective_gap_eV:.4f} eV "
-            f"(Wc={1e3*report.conduction_miniband_width_eV:.1f} meV, "
-            f"Wv={1e3*report.valence_miniband_width_eV:.1f} meV, "
-            f"EF={report.fermi_level_eV:+.4f} eV)"
-        )
-        print(
-            f"  Transport Regime   : {report.transport_regime} "
-            f"(mu_eff={report.effective_mobility_cm2_Vs:.4g} cm^2/Vs, "
-            f"sigma_DC={report.dc_conductivity_S_m:.4g} S/m, "
-            f"theta_trap={report.trap_drift_factor:.3g})"
-        )
-        print(
-            f"  IR Optoelectronics : lambda_c={report.cutoff_wavelength_um:.3f} um "
-            f"(E50={report.cutoff_energy_50pct_eV:.4f} eV), "
-            f"alpha_peak={report.peak_absorption_cm1:.1f} cm^-1, "
-            f"E_U={report.urbach_energy_meV:.2f} meV"
-        )
-        print(
-            f"  Conservation Gates : Peierls f-sum rel_err={report.peierls_f_sum.rel_err:.2e} "
-            f"[{'PASS' if report.peierls_f_sum.passed else 'FAIL'}], "
-            f"||H-H^H||={report.max_hermiticity_err_H_eV:.2e} eV"
-        )
-    return 0 if report.peierls_f_sum.passed else 1
-
-
-def _cmd_audit_literature(args: argparse.Namespace) -> int:
-    from kane3d.solvers.literature_envelope_audit import (
-        load_literature_records,
-        run_literature_audit_suite,
-    )
-
-    input_path = args.input or args.input_positional
-    if not input_path:
-        input_path = "benchmarks/results/quality_maps_and_audit/literature_20_extracted.json"
-
-    try:
-        records = load_literature_records(input_path)
-        if args.paper_id:
-            wanted = {p.strip() for p in args.paper_id}
-            records = [r for r in records if r.paper_id in wanted]
-            if not records:
-                raise ValueError(f"No matching paper_id in {sorted(wanted)}")
-        suite = run_literature_audit_suite(
-            records,
-            handoff_out_path=args.handoff_json,
-            report_out_path=args.out_json,
-        )
-    except (ValueError, OSError, FileNotFoundError, KeyError, json.JSONDecodeError) as exc:
-        print(f"kane3d audit-literature error: {exc}", file=sys.stderr)
-        return 2
-
-    report = suite["report"]
-    if args.json:
-        print(json.dumps(report, indent=2, sort_keys=True, allow_nan=False))
-    else:
-        print(
-            f"kane3d Anti-Hero Literature Envelope Audit ({report['paper_count']} papers)  "
-            f"[Monotonicity={'PASS' if report['all_envelopes_monotonic'] else 'FAIL'}]"
-        )
-        print("=" * 112)
-        counts = report["classification_counts"]
-        for cls_name, cnt in counts.items():
-            print(f"  {cls_name:<38} : {cnt}")
-        det_counts = report.get("detector_classification_counts") or {}
-        active_det = {k: v for k, v in det_counts.items() if k != "NOT_A_DETECTOR_CLAIM" and v > 0}
-        if active_det:
-            print("-" * 112)
-            for d_name, cnt in active_det.items():
-                print(f"  [Detector] {d_name:<27} : {cnt}")
-        print("-" * 112)
-        hdr = (
-            f"{'ID':<4} {'Year':>4} {'Mat':<5} {'Category':<23} "
-            f"{'mu_rep':>8} {'[pess, nom, clean]':>26} {'D*_rep':>10} {'Verdict / Detector'}"
-        )
-        print(hdr)
-        print("-" * 112)
-        for row in report["summary_table"]:
-            mu_r = f"{row['reported_mobility_cm2_Vs']:.3g}" if row["reported_mobility_cm2_Vs"] is not None else "-"
-            if row["nominal_mobility_cm2_Vs"] is not None:
-                env_s = (
-                    f"[{row['pessimistic_mobility_cm2_Vs']:.2g}, "
-                    f"{row['nominal_mobility_cm2_Vs']:.2g}, "
-                    f"{row['clean_ceiling_mobility_cm2_Vs']:.3g}]"
-                )
-            else:
-                env_s = "-"
-            ds_r = f"{row['reported_d_star_jones']:.2e}" if row["reported_d_star_jones"] is not None else "-"
-            det_cls = row.get("detector_classification")
-            verdict_str = (
-                f"{row['classification']} [{det_cls}]"
-                if (det_cls and det_cls != "NOT_A_DETECTOR_CLAIM")
-                else row["classification"]
-            )
-            print(
-                f"{row['paper_id']:<4} {row['year']:>4} {row['material']:<5} {row['category']:<23} "
-                f"{mu_r:>8} {env_s:>26} {ds_r:>10} {verdict_str}"
-            )
-        if args.out_json:
-            print(f"\n  Audit report saved : {args.out_json}")
-        if args.handoff_json:
-            print(f"  Handoff batch saved: {args.handoff_json}")
-
-    return 0 if bool(report["all_envelopes_monotonic"]) else 1
 
 
 def _cmd_ui(args: argparse.Namespace) -> int:
+    if getattr(args, "studio", False):
+        from kane3d.web.studio_server import serve_studio
+
+        return int(
+            serve_studio(
+                host=str(args.host),
+                port=int(args.port),
+                open_browser=not bool(getattr(args, "headless", False)),
+            )
+        )
+
     import importlib.util
     import subprocess
 
@@ -761,24 +499,304 @@ def _cmd_ui(args: argparse.Namespace) -> int:
     return int(proc.returncode)
 
 
-def _cmd_studio(args: argparse.Namespace) -> int:
-    from kane3d.web.studio_server import main as studio_server_main
+def _cmd_discover(args: argparse.Namespace) -> int:
+    from dataclasses import asdict
+    from kane3d import __version__
+    from kane3d.discovery.oracle import verify_all_oracle_gates
+    from kane3d.discovery import (
+        MinimaxOptimizationBudget,
+        challenge_oracle_anomaly,
+        evaluate_3d_transverse_slab_crossover,
+        evaluate_champion_mdl_law,
+        evaluate_oracle_comparison,
+        get_canonical_discovery_configs,
+        simulate_q1_auger_phase_space_blockade,
+        simulate_q2_hgte_meg_solid_survival,
+        simulate_q3_q6_superlattice_phonons_and_cooling,
+        simulate_q4_dyadic_polaronic_superabsorption,
+        simulate_q5_floquet_topological_switching,
+        simulate_q7_ligand_telegraph_1f_noise,
+        simulate_q10_ferroelectric_domain_wall_conveyor,
+    )
 
-    argv = [f"--host={args.host}", f"--port={args.port}", f"--device={args.device}"]
-    if args.print_limits_only:
-        argv.append("--print-limits-only")
-    return int(studio_server_main(argv))
+    if args.energy_grid_n <= 0:
+        print("--energy-grid-n must be a positive integer", file=sys.stderr)
+        return 2
+    if args.refined and args.zone not in ("A0", "A2"):
+        print("--refined requires --zone A0 (PbS) or --zone A2 (PbSe)", file=sys.stderr)
+        return 2
+    want_gpu = args.dynamics_backend == "gpu"
+    if want_gpu:
+        from kane3d.discovery.dynamics import _HAS_CUPY
+        if args.dynamics in ("none", "slab_3d") or not _HAS_CUPY:
+            print("GPU dynamics requires a working CuPy device and a supported Q probe.", file=sys.stderr)
+            return 2
+    cfgs = get_canonical_discovery_configs(lz=int(args.lz), seed=int(args.seed))
+    zone_keys = ["A0", "A1", "A2", "A3", "A4"] if args.zone == "all" else [str(args.zone).upper()]
+    fast_budget = MinimaxOptimizationBudget(
+        de_popsize_total=10,
+        de_maxiter=6,
+        n_local_restarts=1,
+        powell_maxiter=2,
+        powell_maxfev=80,
+        lbfgsb_maxiter=8,
+        lbfgsb_maxfun=80,
+    )
+
+    zone_reports: List[Dict[str, Any]] = []
+    all_gates_ok = True
+    for zk in zone_keys:
+        cfg = cfgs[zk]
+        try:
+            res = evaluate_oracle_comparison(
+                cfg, tier=str(args.tier), energy_grid_n=args.energy_grid_n, refined=args.refined,
+            )
+        except (ValueError, ArithmeticError, MemoryError) as exc:
+            print(f"Transport evaluation failed for {zk} ({exc})", file=sys.stderr)
+            return 2
+        extra = res.extra_observables
+        mdl_eval = evaluate_champion_mdl_law(res, zk)
+        try:
+            verify_all_oracle_gates(
+                unitarity_residual=res.unitarity_residual,
+                hermiticity_residual=res.hermiticity_residual,
+                kirchhoff_current_residual=res.kirchhoff_current_residual,
+                monomer_limit_residual=res.monomer_limit_residual,
+            )
+            gates_ok = 0 <= extra["buttiker_probe_current_residual"] < 1.e-10
+        except AssertionError:
+            gates_ok = False
+        all_gates_ok = all_gates_ok and gates_ok
+
+        minimax_summary: Optional[Dict[str, Any]] = None
+        if not args.skip_minimax and zk != "A0":
+            adv = challenge_oracle_anomaly(
+                res,
+                tier=str(args.tier),
+                seed=int(args.seed),
+                budget=fast_budget,
+            )
+            cert = adv.recommended_certificate
+            minimax_summary = {
+                "protocol": cert.protocol_id,
+                "sep_over_sigma": round(float(cert.sep_over_sigma), 3),
+                "passed_3sigma_gate": bool(cert.passed_3sigma_gate),
+                "naive_dc_sep_over_sigma": round(float(adv.naive_dc_certificate.sep_over_sigma), 3),
+            }
+
+        zone_reports.append(
+            {
+                "zone": zk,
+                "material": cfg.material,
+                "shape": [cfg.nx, cfg.ny, cfg.lz],
+                "temperature_K": cfg.temperature_K,
+                "config": asdict(cfg),
+                "backend": extra["transport_backend"],
+                "disorder_stream": extra["disorder_stream"],
+                "hamiltonian_sha256": extra["hamiltonian_sha256"],
+                "transport_model": extra["transport_model"],
+                "grid_storage_dtype": extra["grid_storage_dtype"],
+                "energy_grid_points": extra["energy_grid_points"],
+                "energy_grid_n": extra["energy_grid_n"],
+                "refined": extra["refined"],
+                "energy_grid_mode": extra["energy_grid_mode"],
+                "energy_rule_sha256": extra["energy_rule_sha256"],
+                "refinement": extra["refinement"],
+                "grid_convergence_checked": extra["grid_convergence_checked"],
+                "conductance_definition": extra["conductance_definition"],
+                "current_probe_model": extra["current_probe_model"],
+                "trap_channel_model": extra["trap_channel_model"],
+                "voltage_probe_fallback": extra["voltage_probe_fallback"],
+                "integrated_probe_residual_eV": extra["integrated_probe_residual_eV"],
+                "voltage_probe_iterations": extra["voltage_probe_iterations"],
+                "voltage_probe_restart": extra["voltage_probe_restart"],
+                "voltage_probe_relative_residual": extra["voltage_probe_relative_residual"],
+                "voltage_probe_terminal_mismatch_eV": extra["voltage_probe_terminal_mismatch_eV"],
+                "voltage_probe_conservation_defect": extra["voltage_probe_conservation_defect"],
+                "probe_residual": extra["buttiker_probe_current_residual"],
+                "hermiticity_residual": res.hermiticity_residual,
+                "monomer_limit_residual": res.monomer_limit_residual,
+                "quantum_j_dark_A_cm2": res.quantum_j_dark_A_cm2,
+                "classical_j_dark_A_cm2": res.classical_j_dark_A_cm2,
+                "quantum_absorption_int": res.quantum_absorption_int,
+                "classical_absorption_int": res.classical_absorption_int,
+                "prediction_audit": "not_assessed_single_case" if zk != "A0" else "not_applicable",
+                "precision_policy": res.precision_policy,
+                "quantum_conductance_G0": res.quantum_conductance_G0,
+                "classical_conductance_G0": res.classical_conductance_G0,
+                "quantum_fano_factor": res.quantum_fano_factor,
+                "j_anomaly_score": res.j_anomaly_score,
+                "unitarity_residual": res.unitarity_residual,
+                "kirchhoff_residual": res.kirchhoff_current_residual,
+                "conservation_gates_passed": gates_ok,
+                "mdl_law": mdl_eval,
+                "path_b_minimax": minimax_summary,
+            }
+        )
+
+    dyn_mode = str(args.dynamics)
+    dyn_reports: Dict[str, Any] = {}
+    smoke_flag = bool(args.smoke)
+    probes = {
+        "q1_auger": simulate_q1_auger_phase_space_blockade,
+        "q2_meg": simulate_q2_hgte_meg_solid_survival,
+        "q3_q6_cooling": simulate_q3_q6_superlattice_phonons_and_cooling,
+        "q4_superabsorption": simulate_q4_dyadic_polaronic_superabsorption,
+        "q5_floquet": simulate_q5_floquet_topological_switching,
+        "q7_1f_noise": simulate_q7_ligand_telegraph_1f_noise,
+        "q10_conveyor": simulate_q10_ferroelectric_domain_wall_conveyor,
+    }
+    for key, probe in probes.items():
+        if dyn_mode in (key, "all"):
+            dyn_reports[key] = probe(smoke=smoke_flag, use_gpu=want_gpu)
+    if dyn_mode in ("slab_3d", "all"):
+        dyn_reports["slab_3d"] = evaluate_3d_transverse_slab_crossover(tier=str(args.tier), smoke=smoke_flag)
+
+    conservation = {key: {name: bool(value) for name, value in row.items()
+                          if name.endswith(("_gate_passed", "_gates_passed"))}
+                    for key, row in dyn_reports.items()}
+    zone_gates = all_gates_ok
+    all_gates_ok = zone_gates and all(all(r.values()) for r in conservation.values())
+    payload = {
+        "schema": "kane3d.discovery.cli_report.v2",
+        "zone_conservation_gates_passed": bool(zone_gates),
+        "dynamics_conservation_checks": conservation,
+        "dynamics_backend_requested": args.dynamics_backend,
+        "dynamics_grid": ("smoke" if smoke_flag else "full") if dyn_reports else None,
+        "version": __version__,
+        "seed": int(args.seed),
+        "scope": "refined" if args.refined else "screening",
+        "refined": args.refined,
+        "tier": str(args.tier),
+        "all_conservation_gates_passed": bool(all_gates_ok),
+        "zones": zone_reports,
+        "dynamics": dyn_reports,
+    }
+
+    if args.out:
+        out_p = Path(args.out)
+        out_p.parent.mkdir(parents=True, exist_ok=True)
+        out_p.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+
+    if args.json:
+        print(json.dumps(payload, indent=2, sort_keys=True))
+    else:
+        print(f"kane3d quantum and classical {payload['scope']} (tier={args.tier}, L_z={args.lz})")
+        if args.refined:
+            print("CPU transport passed the conductance drift check. Holdout prediction is unaudited.")
+        else:
+            print("Transport uses NumPy/SciPy on CPU. Grid convergence and holdout prediction are unaudited.")
+        print("=" * 104)
+        print(
+            f"{'Zone':<6} {'Mat':<8} {'T(K)':>5} {'G_Q (G0)':>12} {'G_C (G0)':>12} "
+            f"{'J_anom':>10} {'MDL Pred':>10} {'Path-B':>12} {'Gates':<6}"
+        )
+        print("-" * 104)
+        for zr in zone_reports:
+            mdl_p = zr["mdl_law"].get("mdl_prediction", zr["mdl_law"].get("quantum_over_classical_conductance", 0.0))
+            mm = zr["path_b_minimax"]
+            mm_str = f"{mm['sep_over_sigma']:.1f} sigma" if mm is not None else "baseline"
+            g_str = "PASS" if zr["conservation_gates_passed"] else "FAIL"
+            print(
+                f"{zr['zone']:<6} {zr['material']:<8} {zr['temperature_K']:>5.0f} "
+                f"{zr['quantum_conductance_G0']:>12.3e} {zr['classical_conductance_G0']:>12.3e} "
+                f"{zr['j_anomaly_score']:>10.3f} {float(mdl_p):>10.3f} {mm_str:>12} {g_str:<6}"
+            )
+        if dyn_reports:
+            print("-" * 104)
+            for key, row in dyn_reports.items():
+                print(f"{key} [{row['backend']}]  {row['scope']}")
+            print("The probes are illustrative models. Review each numerical check in the JSON report.")
+        if args.out:
+            print(f"Saved JSON report to: {args.out}")
+    return 0 if all_gates_ok else 1
+
+
+def _cmd_export_handoff(args: argparse.Namespace) -> int:
+    from zipfile import BadZipFile
+    from kane3d.solvers.atom_to_pixel_handoff import (
+        ARRAY_KEYS, ATOM_TO_PIXEL_SCHEMA_VERSION, export_atom_to_pixel_handoff,
+    )
+
+    try:
+        body = json.loads(args.input.read_text(encoding="utf-8"))
+        if (not isinstance(body, dict) or
+                body.get("schema_version", ATOM_TO_PIXEL_SCHEMA_VERSION) != ATOM_TO_PIXEL_SCHEMA_VERSION):
+            raise ValueError("Expected atom-to-pixel v1 input sections")
+        if args.arrays:
+            with np.load(args.arrays, allow_pickle=False) as data:
+                arrays = {k: data[k] for k in ARRAY_KEYS}
+        else:
+            arrays = {k: body["arrays"][k] for k in ARRAY_KEYS}
+        manifest, archive = export_atom_to_pixel_handoff(
+            args.out, args.stem, meta=body["meta"], optical_kubo_meta=body["optical_kubo"],
+            transport_miniband=body["transport_miniband"], provenance=body["provenance"],
+            vibrational_lines=body.get("vibrational", ()), **arrays,
+        )
+    except (KeyError, ValueError, TypeError, OSError, EOFError, BadZipFile) as exc:
+        print(f"kane3d export-handoff: {exc}", file=sys.stderr)
+        return 2
+    print(json.dumps({"json": str(manifest), "npz": str(archive)}))
+    return 0
+
+
+def _cmd_paired(args: argparse.Namespace) -> int:
+    from kane3d.discovery.paired import write_example
+    from kane3d.discovery.oracle.valleys import ValleyControls
+
+    try:
+        report = write_example(
+            args.out, material=args.material, lz=args.lz, nx=args.nx, ny=args.ny, seed=args.seed,
+            controls=ValleyControls(leakage=args.leakage, probe_scale=args.probe_scale,
+                                    splitting=args.splitting, intervalley_fraction=args.intervalley_fraction,
+                                    phase_enabled=not args.disable_phase),
+            paths=args.paths, stream=args.stream, refined=args.refined,
+        )
+    except (ValueError, OSError, ArithmeticError, np.linalg.LinAlgError) as exc:
+        print(f"kane3d paired: {exc}", file=sys.stderr)
+        return 2
+    print(json.dumps({
+        "even_G_Q_G0": report["even"]["G_Q_G0"],
+        "odd_G_Q_G0": report["odd"]["G_Q_G0"],
+        "pair": report["pair"], "output": str(Path(args.out) / "pair.json"),
+    }, indent=2, allow_nan=False))
+    return 0 if report["pair"]["accepted"] else 1
+
+
+def _cmd_gamma(args: argparse.Namespace) -> int:
+    from kane3d.observables.gamma import gamma_response, save_gamma_example
+
+    try:
+        data = gamma_response(args.neck_nm, args.direction)
+        if args.out is not None:
+            save_gamma_example(data, args.out)
+    except (ValueError, ArithmeticError, OSError) as exc:
+        print(f"kane3d gamma: {exc}", file=sys.stderr)
+        return 2
+    print(json.dumps(data, indent=2, allow_nan=False))
+    return 0 if data["passed"] else 1
 
 
 def build_parser() -> argparse.ArgumentParser:
+    from kane3d import __version__
+
     parser = argparse.ArgumentParser(
         prog="kane3d",
         description=(
-            "kane3d: Spurious-free 3D 8-band Kane k·p (Burt-Foreman + 3D Pikus-Bir strain) "
-            "and atomistic tight-binding engine."
+            "Kane3D models electronic states in semiconductor nanostructures and "
+            "transport in disordered quantum-dot columns."
         ),
     )
+    parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     sub = parser.add_subparsers(dest="command", required=True)
+
+    export = sub.add_parser("export-handoff", help="Validate and export an atom-to-pixel v1 JSON/NPZ bundle.")
+    export.add_argument("--input", type=Path, required=True,
+                        help="JSON sections: meta, optical_kubo, transport_miniband, provenance, optional vibrational.")
+    export.add_argument("--arrays", type=Path, help="Input NPZ; otherwise use the JSON arrays object.")
+    export.add_argument("--out", type=Path, required=True, help="Output directory")
+    export.add_argument("--stem", default="atom_to_pixel", help="New filename stem for both files")
+    export.set_defaults(func=_cmd_export_handoff)
 
     # kane3d run <spec.yaml|json> [--out DIR]
     p_run = sub.add_parser("run", help="Run a declarative YAML/JSON simulation spec.")
@@ -873,151 +891,137 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Run Streamlit in headless mode without auto-opening a browser window.",
     )
+    p_ui.add_argument(
+        "--studio",
+        action="store_true",
+        help="Launch the zero-dependency Three.js kane3d Studio server instead of Streamlit.",
+    )
     p_ui.set_defaults(func=_cmd_ui)
 
-    # kane3d studio [--host 127.0.0.1] [--port 8502] [--device auto|cpu|cuda:N]
+    # kane3d studio [--port 8502] [--host 127.0.0.1] [--no-browser]
     p_studio = sub.add_parser(
         "studio",
-        help="Launch the local Studio HTTP server and hardware governor API.",
-        description="Launch the local Studio HTTP server and hardware governor API.",
+        help="Launch the zero-dependency Three.js kane3d Studio web backend.",
+    )
+    p_studio.add_argument(
+        "--port",
+        type=int,
+        default=8502,
+        help="Port for the kane3d Studio HTTP server (default: 8502).",
     )
     p_studio.add_argument(
         "--host",
         type=str,
         default="127.0.0.1",
-        help="Bind address for the Studio server (default: 127.0.0.1).",
+        help="Bind address for the kane3d Studio HTTP server (default: 127.0.0.1).",
     )
     p_studio.add_argument(
-        "--port",
-        type=_port_int,
-        default=8502,
-        help="Port for the Studio server, in 0..65535 (default: 8502).",
+        "--no-browser",
+        action="store_true",
+        help="Start kane3d Studio without auto-opening a web browser tab.",
     )
     p_studio.add_argument(
         "--device",
         type=str,
         default="auto",
-        help="Compute device: auto|cpu|cuda:N (default: auto).",
+        help="Compute device: auto | cpu | cuda | cuda:N (default: auto, the GPU with most free memory, else CPU).",
     )
     p_studio.add_argument(
         "--print-limits-only",
         action="store_true",
-        help="Print probed hardware and simulation budget limits as JSON and exit.",
+        help="Print the resolved compute device and simulation budget as JSON and exit without starting the server.",
     )
     p_studio.set_defaults(func=_cmd_studio)
 
-    # kane3d energy-diagram --config <yaml_path> --out-dir <dir> [--json]
-    p_energy = sub.add_parser(
-        "energy-diagram",
-        help="Compute and export a certified band-energy diagram.",
+    # kane3d discover [--zone A0|A1|A2|A3|A4|all]
+    p_disc = sub.add_parser(
+        "discover",
+        help="Screen quantum and classical columns, archived MDL expressions and simulated minimax checks.",
     )
-    p_energy.add_argument(
-        "--config",
+    p_disc.add_argument(
+        "--zone",
         type=str,
-        required=True,
-        help="Path to the energy-diagram YAML configuration.",
+        choices=("A0", "A1", "A2", "A3", "A4", "all"),
+        default="A1",
+        help="Preset (A0=PbS at 300 K, A1=HgTe neck at 77 K, A2=PbSe parity at 77 K, A3=HgTe Auger at 70 K, A4=CsPbBr3 collective absorption at 15 K, all).",
     )
-    p_energy.add_argument(
-        "--out-dir",
+    p_disc.add_argument("--lz", type=int, default=10, help="Column transport length L_z in QDs (default: 10).")
+    p_disc.add_argument("--seed", type=int, default=101, help="Deterministic disorder seed (default: 101).")
+    p_disc.add_argument(
+        "--tier",
         type=str,
-        required=True,
-        help="Directory for exported energy-diagram artifacts.",
+        default="cpu-ci",
+        help="Precision policy for the CPU column calculation (default cpu-ci).",
     )
-    p_energy.add_argument(
-        "--json",
+    p_disc.add_argument(
+        "--skip-minimax",
         action="store_true",
-        help="Emit the structured solver result as JSON.",
+        help="Skip Path-B minimax dirty-film protocol certification for fast single-column screening.",
     )
-    p_energy.set_defaults(func=_cmd_energy_diagram)
+    p_disc.add_argument("--dynamics-backend", choices=("cpu", "gpu"), default="cpu",
+                        help="Require CuPy for optional Q probes. Transport and slab solves use CPU.")
+    p_disc.add_argument(
+        "--dynamics",
+        type=str,
+        choices=(
+            "none",
+            "q1_auger",
+            "q2_meg",
+            "q3_q6_cooling",
+            "q4_superabsorption",
+            "q5_floquet",
+            "q7_1f_noise",
+            "q10_conveyor",
+            "slab_3d",
+            "all",
+        ),
+        default="none",
+        help="Optional mesoscopic dynamical probe to execute (default: none).",
+    )
+    p_disc.add_argument(
+        "--smoke",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="Use fast smoke grid sizes for optional --dynamics probes (default: --smoke; pass --no-smoke for larger illustrative grids).",
+    )
+    p_disc.add_argument("--energy-grid-n", type=int, default=48,
+                        help="Base screening grid size. The default preserves historical spacing.")
+    p_disc.add_argument("--refined", action="store_true",
+                        help="Check conductance on successive resonance panels for A0 or A2. "
+                             "The screening base is unused.")
+    p_disc.add_argument("--json", action="store_true", help="Emit machine-readable JSON discovery report.")
+    p_disc.add_argument("--out", type=str, default=None, help="Optional JSON output file path.")
+    p_disc.set_defaults(func=_cmd_discover)
 
-    # kane3d predict-superlattice [--spec <yaml|json>] [--material ...] [--json]
-    p_cqd = sub.add_parser(
-        "predict-superlattice",
-        help="Predict disordered CQD superlattice DC electrical transport, IR absorption, and device handoff.",
-    )
-    p_cqd.add_argument(
-        "--spec",
-        type=str,
-        default=None,
-        help="Optional YAML or JSON SuperlatticeQualitySpec file.",
-    )
-    p_cqd.add_argument("--material", type=str, default=None, help="CQD material: HgTe, PbSe, or PbS.")
-    p_cqd.add_argument(
-        "--topology",
-        type=str,
-        default=None,
-        help="Superlattice topology: square_2d, honeycomb_2d, or simple_cubic_3d.",
-    )
-    p_cqd.add_argument("--core-diameter-nm", type=float, default=None, help="Core QD diameter [nm].")
-    p_cqd.add_argument("--polydispersity", type=float, default=None, help="Fractional size polydispersity sigma_D/D.")
-    p_cqd.add_argument("--neck-diameter-nm", type=float, default=None, help="Epitaxial neck diameter [nm] (0 for pure ligand).")
-    p_cqd.add_argument("--ligand-length-nm", type=float, default=None, help="Inter-dot ligand gap [nm].")
-    p_cqd.add_argument("--ligand-barrier-ev", type=float, default=None, help="Ligand tunnel barrier height [eV].")
-    p_cqd.add_argument("--broken-neck-fraction", type=float, default=None, help="Broken-neck bond fraction in [0, 1].")
-    p_cqd.add_argument("--neck-disorder", type=float, default=None, help="Fractional neck-width disorder.")
-    p_cqd.add_argument("--trap-density-cm3", type=float, default=None, help="Mid-gap trap density [cm^-3].")
-    p_cqd.add_argument("--trap-depth-frac", type=float, default=None, help="Trap depth below CBM as fraction of gap.")
-    p_cqd.add_argument("--doping-cm3", type=float, default=None, help="Net doping concentration [cm^-3] (+n, -p).")
-    p_cqd.add_argument("--kappa-matrix", type=float, default=None, help="Ligand/matrix dielectric constant.")
-    p_cqd.add_argument("--temperature-k", type=float, default=None, help="Operating temperature [K].")
-    p_cqd.add_argument("--scattering-time-fs", type=float, default=None, help="Optional scattering time override [fs].")
-    p_cqd.add_argument(
-        "--supercell",
-        type=int,
-        nargs=3,
-        default=None,
-        metavar=("NX", "NY", "NZ"),
-        help="Supercell repeat shape (Nx Ny Nz).",
-    )
-    p_cqd.add_argument("--realizations", type=int, default=None, help="Number of disorder realizations.")
-    p_cqd.add_argument("--n-k-twist", type=int, default=None, help="Twist boundary condition grid per periodic axis.")
-    p_cqd.add_argument("--seed", type=int, default=None, help="Deterministic RNG seed.")
-    p_cqd.add_argument("--out-json", type=str, default=None, help="Optional path to save full report JSON.")
-    p_cqd.add_argument("--handoff-json", type=str, default=None, help="Optional path to save Wave 2 handoff JSON.")
-    p_cqd.add_argument("--json", action="store_true", help="Print JSON handoff payload to stdout.")
-    p_cqd.set_defaults(func=_cmd_predict_superlattice)
+    paired = sub.add_parser("paired", help="Audit a matched PbSe or PbS pair on independent thermal grids.")
+    paired.add_argument("--material", choices=("PbSe", "PbS"), default="PbSe")
+    paired.add_argument("--nx", type=int, default=2)
+    paired.add_argument("--ny", type=int, default=2)
+    paired.add_argument("--lz", type=int, default=6)
+    paired.add_argument("--seed", type=int, default=101)
+    paired.add_argument("--stream", choices=("paired", "discover"), default="paired",
+                        help="Use the paired PCG64 stream or reproduce the structural draws of discover.")
+    paired.add_argument("--leakage", type=float, default=.045)
+    paired.add_argument("--probe-scale", type=float, default=1.)
+    paired.add_argument("--splitting", type=float, default=.08,
+                        help="Valley-shift multiplier for site disorder.")
+    paired.add_argument("--intervalley-fraction", type=float,
+                        help="Override the thermal fraction of the shared reservoir linewidth (0 to 1).")
+    paired.add_argument("--refined", action="store_true",
+                        help="Also check both parities on resonance panels (1x1 or 2x2, "
+                             "length 3–20, active probes); retain screening for comparison.")
+    paired.add_argument("--paths", action="store_true",
+                        help="Resolve transmitted weight by reservoir visits on the audited grid.")
+    paired.add_argument("--disable-phase", action="store_true")
+    paired.add_argument("--out", type=Path, required=True, help="A new or empty output directory")
+    paired.set_defaults(func=_cmd_paired)
 
-    # kane3d audit-literature [input] [--input <json>] [--out-json <path>] [--handoff-json <path>] [--json]
-    p_lit = sub.add_parser(
-        "audit-literature",
-        help="Run zero-curve-fit anti-hero literature quality envelope + BLIP/Pecunia-2025 audit.",
-    )
-    p_lit.add_argument(
-        "input_positional",
-        nargs="?",
-        default=None,
-        help="Optional positional path to literature_20_extracted.json.",
-    )
-    p_lit.add_argument(
-        "--input",
-        type=str,
-        default=None,
-        help="Path to extracted literature JSON (default: benchmarks/results/quality_maps_and_audit/literature_20_extracted.json).",
-    )
-    p_lit.add_argument(
-        "--out-json",
-        type=str,
-        default=None,
-        help="Optional path to save full structured literature audit report JSON.",
-    )
-    p_lit.add_argument(
-        "--handoff-json",
-        type=str,
-        default=None,
-        help="Optional path to save cqd-ir-sim photodetector & 9-point operating batch JSON.",
-    )
-    p_lit.add_argument(
-        "--paper-id",
-        action="append",
-        default=None,
-        help="Optional paper_id filter (repeatable, e.g. --paper-id P07).",
-    )
-    p_lit.add_argument(
-        "--json",
-        action="store_true",
-        help="Emit structured JSON audit report to stdout.",
-    )
-    p_lit.set_defaults(func=_cmd_audit_literature)
+    gamma = sub.add_parser("gamma", help="Test projected HgTe gap slopes and optical polarization.")
+    gamma.add_argument("--neck-nm", type=float, default=2.5, help="Neck diameter in nm (2.2, 2.4, 2.5, 2.8, 3.0, 3.2).")
+    gamma.add_argument("--direction", type=float, nargs=3, metavar=("X","Y","Z"), default=(1.,1.,1.),
+                       help="A nonzero direction in reciprocal-cell coordinates.")
+    gamma.add_argument("--out", type=Path, help="Write a ray report and a separate meridian figure.")
+    gamma.set_defaults(func=_cmd_gamma)
 
     return parser
 

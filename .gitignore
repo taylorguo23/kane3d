@@ -7,6 +7,7 @@ dist/
 build/
 .DS_Store
 site/
+studio/node_modules/
 paper/scipost_codebases/*.aux
 paper/scipost_codebases/*.bbl
 paper/scipost_codebases/*.blg

@@ -1,0 +1,373 @@
+\section{Worked Usage Examples and Reproducibility}
+\label{sec:tutorials}
+
+This section documents installation, four runnable workflows covering the command-line interface, the 3D strained plane-wave Python API, the Track~A multi-material GPU tight-binding engine, and the Track~B amortized multiscale superlattice pipeline, together with the commands required to reproduce all benchmarks and v2.1.0 release gates.
+
+\subsection{Installation and environment setup}
+\label{sec:install}
+
+\texttt{kane3d} v2.1.0 requires Python 3.11 or newer.
+Core dependencies are NumPy (\texttt{>=2.0}), SciPy (\texttt{>=1.14}), Matplotlib (\texttt{>=3.8}), and PyYAML (\texttt{>=6.0}).
+Optional extras in \texttt{pyproject.\allowbreak toml} isolate accelerator and interface stacks.
+The \texttt{gpu} extra adds \texttt{cupy-\allowbreak cuda12x} (\texttt{>=13.0}) for CUDA 12 matrix-free 3D-FFT and atomistic tight-binding kernels.
+The \texttt{jax} extra installs \texttt{jax} (\texttt{>=0.4.30}) for differentiable elasticity and inverse design; install \texttt{jax[cuda12]} on NVIDIA GPUs.
+The \texttt{web} extra installs Streamlit (\texttt{>=1.38}) and Plotly (\texttt{>=5.24}) for the interactive 3D workbench.
+The \texttt{docs} extra installs MkDocs, Material for MkDocs, and \texttt{mkdocstrings} for API documentation.
+Two extra groups, \texttt{io} (\texttt{h5py}) and \texttt{dev} (\texttt{pytest}, \texttt{openpyxl}), add HDF5 export and test tooling.
+
+Before running multi-worker CPU jobs or \texttt{pytest}, set all BLAS and OpenMP thread counts to 1 so process-level $k$-point parallelism does not oversubscribe CPU cores.
+For containerized runs, the repository includes a \texttt{Dockerfile} based on \texttt{python:3.12-slim} that sets all three thread variables to 1 and configures \texttt{ENTRYPOINT ["kane3d"]}.
+
+\begin{lstlisting}[language=bash]
+# Core CPU install and optional extras
+pip install kane3d
+pip install "kane3d[gpu]"       # CuPy CUDA 12x GPU backend
+pip install "kane3d[jax]"       # Differentiable JAX backend
+pip install "kane3d[web,docs]"  # Streamlit UI and MkDocs API docs
+
+# Pin BLAS and OpenMP threads on multi-core CPUs
+export OPENBLAS_NUM_THREADS=1
+export OMP_NUM_THREADS=1
+export MKL_NUM_THREADS=1
+
+# Containerized CLI build and smoke check
+docker build -t kane3d:2.1.0 .
+docker run --rm -v "$PWD:/work" -w /work kane3d:2.1.0 presets
+\end{lstlisting}
+
+\subsection{Example 1: declarative YAML CLI and SHA-256 audit}
+\label{sec:ex_cli}
+
+Declarative production runs read a YAML or JSON \texttt{SimulationSpec} (\texttt{kane3d.\allowbreak schema.\allowbreak spec}) that records geometry, material provenance, solver settings, and Loop-2 numerical gates in one file.
+The excerpt below reproduces the canonical 14~nm $\{100\}$ HgTe/CdTe nanocrystal cage specification in \texttt{examples/\allowbreak hgte\_\allowbreak cdte\_\allowbreak 14nm\_\allowbreak cage.\allowbreak yaml}.
+It pairs the Novik et~al.\ \cite{Novik2005} parameter cards with Burt-Foreman operator ordering \cite{Burt1992,Foreman1993}, 3D cubic Khachaturyan-Eshelby strain \cite{Khachaturyan1983}, and mixed-precision \texttt{c64\_\allowbreak ritz128} diagonalization.
+
+\begin{lstlisting}
+name: hgte_cdte_14nm_cage
+material_preset: hgte_cdte_novik_2005
+geometry:
+  morphology: "200_cage"
+  a_nm: 14.0
+  xbar: 0.25
+  w_inter_nm: 0.6
+  grid_n: 48
+solver:
+  backend: kane8_pw
+  ordering: burt_foreman
+  include_strain: true
+  strain_mode: eshelby_3d
+  pw_cutoff_M: 4
+  num_bands: 16
+  sigma_eV: 0.07
+  precision: c64_ritz128
+  max_spurious_weight_gate: 0.02
+k_path_labels: ["G", "X", "M", "R", "G"]
+k_path_points:
+  - [0.0, 0.0, 0.0]
+  - [0.5, 0.0, 0.0]
+  - [0.5, 0.5, 0.0]
+  - [0.5, 0.5, 0.5]
+  - [0.0, 0.0, 0.0]
+points_per_segment: 4
+compute_optics: true
+compute_topology: true
+output_dir: runs/hgte_cdte_14nm_cage
+\end{lstlisting}
+
+The commands below audit all built-in presets against the Vep\v{r}ek-\hspace{0pt}Steiger-\hspace{0pt}Witzigmann ellipticity criteria \cite{Veprek2007}, execute the 13-$k$-point 3D cage run ($257$ plane waves, dimension $2{,}056$), verify the SHA-256 run bundle and Loop-2 gates, and start the optional Streamlit and Plotly 3D workbench.
+
+\begin{lstlisting}[language=bash]
+# Inspect DOI-cited material presets and ellipticity margins
+kane3d presets --ordering burt_foreman
+
+# Run declarative YAML spec and emit a SHA-256 run bundle
+kane3d run examples/hgte_cdte_14nm_cage.yaml --out runs/cage_14nm
+
+# Verify arrays.npz and manifest.json digests plus Loop-2 gates
+kane3d audit runs/cage_14nm
+kane3d audit runs/cage_14nm --json
+
+# Launch the optional Streamlit + Plotly 3D workbench
+kane3d ui --port 8501 --host localhost
+\end{lstlisting}
+
+On this specification, \texttt{kane3d run} obtains a strained $\Gamma$-point gap of $0.19472\,\mathrm{eV}$ (VBM at $-0.03251\,\mathrm{eV}$, CBM at $+0.16221\,\mathrm{eV}$) and a peak interband optical absorption of $7{,}810\,\mathrm{cm}^{-1}$ with lowest allowed transition at $0.1947\,\mathrm{eV}$.
+The automated Loop-2 checks report an original-Hamiltonian residual of $9.83 \times 10^{-7}\,\mathrm{eV}$ ($\le 10^{-5}\,\mathrm{eV}$), a Kramers splitting of $2.30 \times 10^{-13}\,\mathrm{eV}$ ($\le 10^{-5}\,\mathrm{eV}$), and a maximum high-$k$ weight of $1.974\%$ ($< 2.00\%$).
+Both commands read or write \texttt{arrays.\allowbreak npz} and \texttt{manifest.\allowbreak json} under schema \texttt{kane3d.\allowbreak bundle.\allowbreak v1}.
+They exit with status~0 only when both SHA-256 digests and all three Loop-2 gates pass.
+
+\subsection{Example 2: 3D strained Burt-Foreman PW-Kane8 and GPU MF-FFT}
+\label{sec:ex_pw}
+
+At spherical plane-wave cutoffs $M \ge 5$ (dimension $\ge 4{,}120$), dense assembly scales as $O(N_{\mathrm{PW}}^2)$ in memory and $O(N_{\mathrm{PW}}^3)$ in diagonalization time (Section~\ref{sec:pw_solvers}).
+The Python script below builds a 3D strained Burt-Foreman \texttt{PlaneWaveKane8} model at $M = 5$ ($515$ plane waves, dimension $4{,}120$) with 3D Khachaturyan-Eshelby Pikus-Bir coupling \cite{BirPikus1974,Khachaturyan1983}.
+It extracts 16 interior states at $\Gamma$ using the matrix-free 3D-FFT bulk-block solver \texttt{solve\_\allowbreak pw\_\allowbreak mffft\_\allowbreak gpu\_\allowbreak k} \cite{SaadSchultz1986}, then computes Kubo-Greenwood absorption $\alpha(\omega)$ and $\Gamma$-point spatial inversion parity \cite{FuKane2007}.
+
+\begin{lstlisting}[language=Python]
+import numpy as np
+from kane3d.materials.database import get_material_pair
+from kane3d.schema.spec import GeometrySpec
+from kane3d.geometry.fields import generate_composition_field
+from kane3d.hamiltonians.kane8_pw import PlaneWaveKane8
+from kane3d.solvers.pw_mffft_gpu import solve_pw_mffft_gpu_k
+from kane3d.observables.optics import compute_optical_absorption
+from kane3d.topology.invariants import compute_inversion_parity_kane8
+
+core, wall = get_material_pair("hgte_cdte_novik_2005")
+geom = GeometrySpec(
+    morphology="200_cage", a_nm=14.0, xbar=0.25,
+    w_inter_nm=0.6, grid_n=48,
+)
+comp = generate_composition_field(geom)
+model = PlaneWaveKane8(
+    comp, core, wall, M=5, ordering="burt_foreman",
+    include_strain=True, strain_mode="eshelby_3d",
+)
+res = solve_pw_mffft_gpu_k(
+    model, k_frac=(0.0, 0.0, 0.0), num_bands=16,
+    sigma=0.07, backend="auto", dtype="c128", tol=1e-8,
+)
+vx, vy, vz = model.velocity_matrices((0.0, 0.0, 0.0))
+opt = compute_optical_absorption(
+    res.energies, res.eigenvectors, vx, vy, vz,
+    fermi_eV=0.07, cell_volume_nm3=model.a_nm**3,
+)
+occ = np.flatnonzero(res.energies < 0.07)
+par = compute_inversion_parity_kane8(
+    res.eigenvectors, model.n_vecs, occ, layout=model.layout,
+)
+print(f"dim={model.dim}, max_res={res.max_residual:.2e} eV")
+print(f"outer_w={100*res.max_outer_shell_weight:.3f}%, "
+      f"delta_G={par['delta']}, "
+      f"peak_alpha={np.max(opt['alpha_cm1']):.1f} cm^-1")
+\end{lstlisting}
+
+Setting \texttt{backend="auto"} dispatches to CuPy on CUDA GPUs and falls back to SciPy FFTs on CPUs with identical calling code.
+Because \texttt{solve\_\allowbreak pw\_\allowbreak mffft\_\allowbreak gpu\_\allowbreak k} avoids dense $N_{\mathrm{PW}} \times N_{\mathrm{PW}}$ matrix assembly, scaling to $M = 7$ or $M = 8$ (dimensions $11{,}352$ and $16{,}872$) requires changing only the integer cutoff \texttt{M}.
+To certify completeness inside an energy window $[E_{\min}, E_{\max}]$ rather than requesting a fixed band count around $\sigma$, replace \texttt{solve\_\allowbreak pw\_\allowbreak mffft\_\allowbreak gpu\_\allowbreak k} with \texttt{solve\_\allowbreak pw\_\allowbreak mffft\_\allowbreak feast\_\allowbreak gpu\_\allowbreak k} \cite{Polizzi2009}.
+
+\subsection{Example 3: Track~A multi-material GPU tight-binding}
+\label{sec:ex_gpu_tb}
+
+The v2.1.0 Track~A \texttt{kane3d.\allowbreak gpu\_\allowbreak tb} engine generalizes matrix-free single-GPU tight-binding to vacuum-pored colloidal quantum-dot (CQD) supercrystals, block-sparse void skipping, quantized \texttt{int8} bond strain, and multi-material Zincblende and IV-VI Rocksalt parameter cards (Section~\ref{sec:gpu_tb}).
+The script below runs three core Track~A workflows in one self-contained pipeline:
+(1)~building a disordered, vacuum-pored, passivated, and \texttt{int8} Eshelby-strained HgTe CQD supercrystal via \texttt{build\_\allowbreak disordered\_\allowbreak cqd\_\allowbreak supercrystal\_\allowbreak mask}, \texttt{BlockSparse\allowbreak Zincblende\allowbreak Stencil.\allowbreak from\_\allowbreak qd\_\allowbreak mask} (\texttt{block\_\allowbreak size=4}), and \texttt{build\_\allowbreak analytic\_\allowbreak radial\_\allowbreak strain\_\allowbreak q}, followed by Lanczos-bounded KPM DOS (\texttt{compute\_\allowbreak kpm\_\allowbreak dos}) \cite{Weisse2006} and strictly 4-vector Kubo-Greenwood optical absorption (\texttt{compute\_\allowbreak kubo\_\allowbreak optical\_\allowbreak conductivity}) \cite{Yuan2010,Fan2021};
+(2)~solving interior band-edge eigenstates and inverse participation ratios (IPR) on a rocksalt IV-VI PbS quantum dot (\texttt{get\_\allowbreak material\_\allowbreak card("PbS")}) \cite{Poddubny2012PbS} with Batched GPU Chebyshev Filter Diagonalization (\texttt{solve\_\allowbreak chebfd}) \cite{Pieper2016}; and
+(3)~computing exact interior eigenstates on an $85{,}184$-atom HgTe/CdTe cage via the zero-\texttt{inv\_\allowbreak k} Schur-complement \texttt{FFT-VCA} preconditioner (\texttt{solve\_\allowbreak matrixfree\_\allowbreak fft\_\allowbreak vca}) \cite{SaadSchultz1986,HalaszBalents2012}.
+
+\begin{lstlisting}[language=Python]
+import numpy as np
+from kane3d.hamiltonians.materials_library import get_material_card
+from kane3d.gpu_tb.qd_geometries import (
+    build_disordered_cqd_supercrystal_mask,
+    build_single_qd_mask,
+)
+from kane3d.gpu_tb.block_sparse_stencil import (
+    BlockSparseZincblendeStencil,
+    build_analytic_radial_strain_q,
+)
+from kane3d.gpu_tb.stencil_rocksalt_cuda import (
+    MatrixFreeRocksaltStencil,
+)
+from kane3d.gpu_tb.stencil_cuda import MatrixFreeZincblendeStencil
+from kane3d.gpu_tb.kpm_and_chefsi import compute_kpm_dos
+from kane3d.gpu_tb.kubo_optical_gpu import (
+    compute_kubo_optical_conductivity,
+)
+from kane3d.gpu_tb.chebfd_gpu import solve_chebfd
+from kane3d.gpu_tb.fft_vca_gpu import solve_matrixfree_fft_vca
+
+# 1. Vacuum-pored passivated + int8 analytic Eshelby radial strained HgTe CQD array
+hgte = get_material_card("HgTe")
+mask = build_disordered_cqd_supercrystal_mask(
+    n=64, n_dots_per_axis=4, core_diameter_nm=6.5,
+    neck_diameter_nm=1.8, polydispersity_sigma=0.08,
+    vacuum_pores=True, a_ref_A=6.4615, seed=42,
+)
+bs0 = BlockSparseZincblendeStencil.from_qd_mask(
+    mask, params=hgte, block_size=4,
+    passivation_anion_shift_eV=-15.0,
+    passivation_cation_shift_eV=+15.0,
+)
+strain_q, s_max = build_analytic_radial_strain_q(
+    bs0, qd_mask=mask, mismatch_eps=-0.015, neck_strain_eps=0.012,
+)
+st = BlockSparseZincblendeStencil.from_qd_mask(
+    mask, params=hgte, block_size=4,
+    passivation_anion_shift_eV=-15.0,
+    passivation_cation_shift_eV=+15.0,
+    bond_strain_q=strain_q, strain_scale_max=s_max,
+)
+kpm = compute_kpm_dos(
+    st, n_moments=512, n_random=4, bounds_method="lanczos",
+    backend="auto", dtype="c64", gap_center_eV=0.05,
+)
+omega = np.linspace(0.0, 1.5, 151)
+kubo = compute_kubo_optical_conductivity(
+    st, axis="x", fermi_eV=0.05, temperature_K=300.0,
+    omega_eV=omega, broadening_eV=0.03, n_random=1,
+    backend="auto", dtype="c64",
+)
+print(f"KPM gap={kpm.estimated_gap_eV:.4f} eV, "
+      f"peak_alpha={np.max(kubo.alpha_cm1):.1f} cm^-1")
+
+# 2. Multi-material PbS Rocksalt QD via Batched GPU ChebFD
+pbs = get_material_card("PbS")
+qd_pbs = build_single_qd_mask(
+    shape="sphere", core_diameter_nm=3.0, n=12,
+    a_ref_A=pbs.a0_A, lattice="rocksalt",
+)
+st_pbs = MatrixFreeRocksaltStencil.from_2bit_masks(
+    repeat=(12, 12, 12), anion_codes=qd_pbs.anion_codes,
+    cation_codes=qd_pbs.cation_codes,
+    params=pbs.to_gpu_stencil_params(), a_ref_A=pbs.a0_A,
+)
+cfd = solve_chebfd(
+    st_pbs, e_window=(-0.6, 1.2), subspace_dim=16, tol=1e-6,
+    backend="auto", filter_dtype="c64", ritz_dtype="c128",
+    compute_ipr=True,
+)
+print(f"PbS ChebFD states={len(cfd.energies)}, "
+      f"Kramers={cfd.kramers_max_splitting_eV:.2e} eV")
+
+# 3. Zero-inv_k Schur FFT-VCA interior states (n=22, 85,184 atoms)
+st22 = MatrixFreeZincblendeStencil.from_morphology(
+    "200_cage", n=22, xbar=0.25,
+)
+res_si = solve_matrixfree_fft_vca(
+    st22, k_frac=(0.0, 0.0, 0.0), num_bands=16, sigma=0.05,
+    tol=1e-7, gmres_tol=1e-8, c64_precond=True,
+)
+print(f"FFT-VCA max_res={res_si.max_residual_eV:.2e} eV")
+\end{lstlisting}
+
+Switching to any other built-in zincblende or rocksalt material card (e.g., \texttt{"InAs"}, \texttt{"CdSe"}, \texttt{"HgTe\_\allowbreak sp3d5s\_\allowbreak star"}, \texttt{"PbSe"}, or \texttt{"PbTe"}) requires changing only the string passed to \texttt{get\_\allowbreak material\_\allowbreak card}; \texttt{backend="auto"} dispatches automatically to CUDA kernels when CuPy is installed and falls back transparently to CPU execution on workstations without a GPU.
+
+\subsection{Example 4: Track~B amortized multiscale pipeline}
+\label{sec:ex_multiscale}
+
+For device-scale disordered superlattices containing $10^3\text{--}10^4$ coupled quantum dots ($>10^8$ equivalent atoms), the Track~B multiscale stack amortizes atomistic Schur downfolding \cite{Lowdin1951} through an $SU(2)\times\mathcal{T}$-equivariant quaternion low-rank surrogate (\texttt{Equivariant\allowbreak LoRA\allowbreak Dimer\allowbreak Surrogate}) \cite{Hu2022LoRA} with quantized \texttt{KV-Cache} routing.
+The listing below fits the surrogate, assembles a 3D CQD superlattice sparse CSR Hamiltonian via \texttt{assemble\_\allowbreak superlattice\_\allowbreak csr}, converges self-consistent 3D FFT Poisson-Schr\"{o}dinger electrostatics under gate bias via \texttt{solve\_\allowbreak self\_\allowbreak consistent\_\allowbreak poisson\_\allowbreak schrodinger}, and exports and verifies a tamper-evident \texttt{kane3d.\allowbreak bundle.\allowbreak v2} transport bundle.
+
+\begin{lstlisting}[language=Python]
+import numpy as np
+from kane3d.multiscale.lora_dimer_tb import (
+    EquivariantLoRADimerSurrogate,
+    build_synthetic_quaternion_dimer_dataset,
+)
+from kane3d.electrostatics.poisson_3d import (
+    solve_self_consistent_poisson_schrodinger,
+)
+from kane3d.io.transport_export import (
+    export_cqd_transport_bundle,
+    verify_cqd_transport_bundle,
+)
+
+# 1. Fit SU(2)xT-equivariant quaternion LoRA dimer surrogate
+samples = build_synthetic_quaternion_dimer_dataset(
+    n_samples=24, n_modes=4, include_velocity=True, seed=7,
+)
+sur = EquivariantLoRADimerSurrogate(
+    n_modes=4, lora_rank=2, poly_degree=2, use_kv_cache=True,
+)
+sur.fit(samples, prepopulate_cache=True)
+
+# 2. Assemble 3D CQD superlattice CSR via KV-cached MoE routing
+grid = (8, 8, 8)
+rng = np.random.default_rng(777)
+feats = rng.normal(0.0, 0.015, size=(int(np.prod(grid)), 5))
+asm = sur.assemble_superlattice_csr(
+    feats, grid_shape=grid, periodic=(True, True, False),
+)
+
+# 3. Self-consistent 3D FFT Poisson-Schrodinger under gate bias
+ps = solve_self_consistent_poisson_schrodinger(
+    asm.H_csr, grid_shape=grid, spacing_nm=8.0, kappa=12.0,
+    temperature_K=300.0, doping_cm3=2.0e17, bc="dirichlet_z",
+    phi_z_bc_V=(-0.25, +0.35), n_orb_per_dot=4, n_val_per_dot=2,
+    dot_radius_nm=3.0, tol_V=1e-6, max_iter=25,
+)
+
+# 4. Export & audit tamper-evident kane3d.bundle.v2
+sl = asm.superlattice
+export_cqd_transport_bundle(
+    "runs/cqd_transport_v2",
+    H_onsite=sl.onsite_blocks, edge_src=sl.edge_src,
+    edge_dst=sl.edge_dst, T_coupling=sl.coupling_blocks,
+    U_charging_eV=np.full(asm.n_qd, 0.04),
+    phi_electrostatic_V=ps.phi_V.ravel(),
+    parameter_card_doi="10.1103/PhysRevB.85.035103",
+    material_system="HgTe/CdTe CQD-SL",
+)
+ver = verify_cqd_transport_bundle("runs/cqd_transport_v2")
+print(f"converged={ps.converged}, iters={ps.n_iterations}, "
+      f"bundle_v2_ok={ver.passed}")
+\end{lstlisting}
+
+Raising \texttt{grid} to \texttt{(20, 20, 25)} ($10{,}000$ dots) or \texttt{(22, 22, 21)} ($10{,}164$ dots) exercises the exact Track~B $10^8$-atom-equivalent benchmark configuration evaluated in Section~\ref{sec:benchmarks}; passing an explicit \texttt{exact\_\allowbreak dimer\_\allowbreak evaluator} to \texttt{assemble\_\allowbreak superlattice\_\allowbreak csr} enables anomaly-gated MoE fallback to exact overlapping Wannier-patch downfolding on high-strain defect necks.
+
+\subsection{Example 5: Zero-fit quantum-vs-classical discovery and Path-B minimax protocol check}
+\label{sec:ex_discovery}
+
+The \texttt{kane3d discover} CLI subcommand and \texttt{kane3d.\allowbreak discovery} Python API evaluate matched Quantum~Q versus Classical~C mesoscopic transport/optical columns, zero-macro bare-primitive MDL predictions, Path-B minimax dirty-film separability certificates, and dynamical superlattice probes in a few lines:
+
+\begin{lstlisting}[language=Python]
+from kane3d.discovery import (
+    challenge_oracle_anomaly,
+    evaluate_champion_mdl_law,
+    evaluate_oracle_comparison,
+    get_canonical_discovery_configs,
+    simulate_q2_hgte_meg_solid_survival,
+)
+
+cfgs = get_canonical_discovery_configs(lz=12, seed=101)
+res_a2 = evaluate_oracle_comparison(cfgs["A2"], tier="cpu-ci")
+mdl_a2 = evaluate_champion_mdl_law(res_a2, "A2")
+adv_a2 = challenge_oracle_anomaly(res_a2, tier="cpu-ci", seed=101)
+q2_meg = simulate_q2_hgte_meg_solid_survival(smoke=True)
+print(f"A2 J_anom={res_a2.j_anomaly_score:.2f}, MDL={mdl_a2['mdl_prediction']:.2f}, "
+      f"Path-B={adv_a2.recommended_certificate.sep_over_sigma:.1f} sigma, "
+      f"Q2 peak IQE={100.0 * q2_meg['peak_iqe_point']['internal_quantum_efficiency']:.1f}%")
+\end{lstlisting}
+
+\subsection{Reproducing paper benchmarks and release verification}
+\label{sec:reproduce}
+
+All v2.1.0 release verification gates, manuscript figure generators, and Track~A/B GPU benchmark drivers are included in the repository and run with single commands:
+
+\begin{lstlisting}[language=bash]
+# Run all v2.1.0 release gates (wheel, 482 tests, MkDocs, LaTeX)
+bash scripts/verify_release_v21.sh
+
+# Reproduce manuscript benchmark tables and figures
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 \
+  python scripts/reproduce_paper.py
+
+# Run Track A1-A3 and Track B v2.1.0 GPU benchmarks
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 \
+  python benchmarks/bench_kane3d_v2_1_gpu.py --track ALL
+
+# Run v2.3 multi-physics QDSL validation suites (colab-t4 | colab-l4 | colab-a100 | desktop-gtx1070-smoke)
+python benchmarks/run_v23_physics_validation_cases.py --case all --tier colab-a100 \
+  --out-dir benchmarks/v2_3_outputs
+python scripts/ingest_v23_cases_into_manuscript.py --outputs-dir benchmarks/v2_3_outputs \
+  --paper-dir paper/scipost_codebases --overlay-root src/kane3d
+
+# Verify v2.4 zero-fit discovery predicates (D1-D6), regenerate Fig. 14 & macros, or run CLI discovery
+python scripts/verify_neoai_discovery_predicates.py --outputs-dir benchmarks/neoai_discovery_outputs
+python scripts/generate_neoai_discovery_manuscript_assets.py --outputs-dir benchmarks/neoai_discovery_outputs \
+  --paper-dir paper/scipost_codebases
+kane3d discover --zone all --lz 12 --dynamics q2_meg
+\end{lstlisting}
+
+Each reproducibility artifact covers a distinct verification stage:
+\begin{itemize}
+\item \textbf{v2.1.0 release gate script.}
+Running \texttt{bash scripts/\allowbreak verify\_\allowbreak release\_\allowbreak v21.\allowbreak sh} validates \texttt{LICENSE}, \texttt{CITATION.\allowbreak cff}, \texttt{.\allowbreak zenodo.\allowbreak json}, \texttt{CHANGELOG.\allowbreak md}, and \texttt{Dockerfile} metadata, performs a public hygiene audit, installs a clean wheel into a fresh virtual environment, runs all 482 Loop~1 to Loop~3 \texttt{pytest} cases, builds API documentation via \texttt{mkdocs build --strict}, and compiles this Userguide with strict rejection of undefined references, undefined citations, and overfull boxes exceeding $5\,\mathrm{pt}$.
+\item \textbf{Manuscript figure and table driver.}
+Executing \texttt{scripts/\allowbreak reproduce\_\allowbreak paper.\allowbreak py} regenerates all publication figures and summary tables from archived benchmark artifacts under \texttt{benchmarks/} (with optional \texttt{--run-\allowbreak cpu-\allowbreak benchmarks} and \texttt{--run-\allowbreak gpu-\allowbreak benchmarks} flags for fresh execution).
+\item \textbf{v2.1.0 Track~A/B GPU benchmark suite.}
+Executing \texttt{benchmarks/\allowbreak bench\_\allowbreak kane3d\_\allowbreak v2\_\allowbreak 1\_\allowbreak gpu.\allowbreak py} with \texttt{--track ALL} runs the full Track~A1 (block-sparse + \texttt{int8} analytic Eshelby radial strain + multi-material Zincblende and Rocksalt KPM/Kubo), Track~A2 (\texttt{Hutch++} Kubo-Bastin, optical $f$-sum rule, and $\mathcal{O}(\sqrt{M})$ checkpointed adjoints), Track~A3 (Batched GPU \texttt{ChebFD} across multi-material QDs), and Track~B (Wannier-patch downfolding, $10{,}000$-QD \texttt{LoRA} assembly, $10{,}164$-QD Poisson-Schr\"{o}dinger, hybrid \texttt{QTT}, and \texttt{kane3d.\allowbreak bundle.\allowbreak v2}) campaign; pass \texttt{--cpu-\allowbreak smoke} for fast CPU checks or \texttt{--track} with \texttt{A1}, \texttt{A2}, \texttt{A3}, or \texttt{B} for a single track.
+\item \textbf{Cloud GPU notebook.}
+For interactive GPU onboarding without local CUDA installation, \texttt{notebooks/\allowbreak kane3d\_\allowbreak colab\_\allowbreak gpu\_\allowbreak quickstart.\allowbreak ipynb} runs the material ellipticity audit, strained 14~nm cage bands, optical absorption, SHA-256 bundle audit, and JAX \texttt{vmap} GPU benchmark in Google Colab, with its executed NVIDIA L4 reference output archived in \texttt{notebooks/\allowbreak kane3d\_\allowbreak colab\_\allowbreak gpu\_\allowbreak quickstart\_\allowbreak output.\allowbreak ipynb}.
+\end{itemize}

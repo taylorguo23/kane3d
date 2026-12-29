@@ -1,0 +1,184 @@
+\section{Software Architecture and Verification Framework}
+\label{sec:architecture}
+
+\texttt{kane3d} v2.4.0 organizes its codebase into 17 Python 3.11+ subpackages under \texttt{src/\allowbreak kane3d/}.
+Optional dependency extras for \texttt{jax}, \texttt{gpu} (CuPy/CUDA), \texttt{io} (HDF5), \texttt{web} (Streamlit and Plotly), \texttt{dev}, and \texttt{docs} are declared in \texttt{pyproject.\allowbreak toml}.
+The architecture decouples physical model definitions from numerical linear-algebra, GPU kernel, and multiscale compression backends.
+Geometry, mechanics, Hamiltonian, and downfolding builders emit immutable dataclasses, standard NumPy arrays, or duck-typed linear operators.
+Post-processing routines in \texttt{observables} and \texttt{topology}, as well as electrostatics and transport exporters in \texttt{electrostatics} and \texttt{io}, consume those outputs directly without depending on specific eigensolver implementations.
+Command-line entrypoints import heavy solver and GPU modules lazily inside each subcommand, so lightweight commands such as \texttt{kane3d presets} and \texttt{kane3d audit} execute without initializing JAX or CUDA runtimes.
+
+\begin{table}[tbp]
+\centering
+\caption{Modular package layout of \texttt{kane3d} v2.4.0 across all 17 subpackages under \texttt{src/\allowbreak kane3d/}. Continuum, Track~A GPU atomistic, Track~B multiscale, multi-physics validation, and zero-fit quantum discovery layers share uniform material provenance and verification interfaces.}
+\label{tab:modules}
+{\scriptsize
+\setlength{\tabcolsep}{3.2pt}
+\renewcommand{\arraystretch}{0.95}
+\noindent\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}l p{4.0cm} p{8.0cm}@{}}
+\toprule
+Subpackage & \raggedright Primary modules & \raggedright Responsibility and architectural layer \tabularnewline
+\midrule
+\texttt{materials} & \raggedright \texttt{database.\allowbreak py} & \raggedright DOI-tracked \texttt{Kane8Material} cards, \texttt{None != 0} checks, Vep\v{r}ek ellipticity \cite{Veprek2007}, \texttt{U\_\allowbreak CART\_\allowbreak TO\_\allowbreak NOVIK}, $E_g(x,T)$ \cite{Hansen1982}. \tabularnewline
+\texttt{schema} & \raggedright \texttt{spec.\allowbreak py} & \raggedright Declarative \texttt{SimulationSpec}, \texttt{GeometrySpec}, and \texttt{SolverSpec} dataclasses with YAML/JSON serialization. \tabularnewline
+\texttt{geometry} & \raggedright \texttt{fields.\allowbreak py} & \raggedright 3D periodic composition fields $\chi(\mathbf{r})$ and exact Fourier coefficients across 8 morphologies (\texttt{200\_\allowbreak cage}, \texttt{1d\_\allowbreak qw}, \texttt{spherical\_\allowbreak qd}, etc.). \tabularnewline
+\texttt{mechanics} & \raggedright \texttt{elasticity.\allowbreak py}, \texttt{pikus\_\allowbreak bir.\allowbreak py}, \texttt{vff\_\allowbreak and\_\allowbreak ligands.\allowbreak py} & \raggedright 3D FFT Khachaturyan-Eshelby elasticity \cite{Khachaturyan1983}, Novik-basis Pikus-Bir strain \cite{BirPikus1974}, Keating VFF \cite{Martin1970}, and facet $sp^3$ ligands \cite{LeeOyafuso2004}. \tabularnewline
+\texttt{hamiltonians} & \raggedright \texttt{kane8\_\allowbreak pw.\allowbreak py}, \texttt{atomistic\_\allowbreak sk.\allowbreak py}, \texttt{materials\_\allowbreak library.\allowbreak py} & \raggedright 3D PW Burt-Foreman 8-band Kane \cite{Burt1992,Foreman1993} with BIA and velocity; 19 DOI ZB+RS+$Pm\bar{3}m$ SK cards, \texttt{from\_\allowbreak dict}/\texttt{from\_\allowbreak json}, wired VFF/ligands/vacuum \texttt{AtomisticSKModel} and \texttt{RocksaltSKModel}. \tabularnewline
+\texttt{solvers} & \raggedright \texttt{pw\_\allowbreak solvers.\allowbreak py}, \texttt{pw\_\allowbreak mffft\_\allowbreak gpu.\allowbreak py}, \texttt{fft\_\allowbreak vca.\allowbreak py} & \raggedright Dense \texttt{c64\_\allowbreak ritz128}, CPU/GPU matrix-free FFT shift-invert GMRES \cite{SaadSchultz1986} and FEAST \cite{Polizzi2009}, and CPU block-circulant \texttt{FFT-VCA}. \tabularnewline
+\texttt{gpu\_\allowbreak tb} & \raggedright \texttt{stencil\_\allowbreak cuda.\allowbreak py}, \texttt{stencil\_\allowbreak rocksalt\_\allowbreak cuda.\allowbreak py}, \texttt{stencil\_\allowbreak perovskite\_\allowbreak cuda.\allowbreak py}, \texttt{qd\_\allowbreak geometries.\allowbreak py}, \texttt{block\_\allowbreak sparse\_\allowbreak stencil.\allowbreak py}, \texttt{kpm\_\allowbreak and\_\allowbreak chefsi.\allowbreak py}, \texttt{chebfd\_\allowbreak gpu.\allowbreak py}, \texttt{kubo\_\allowbreak optical\_\allowbreak gpu.\allowbreak py}, \texttt{kubo\_\allowbreak hutchpp.\allowbreak py}, \texttt{cheb\_\allowbreak adjoint.\allowbreak py}, \texttt{fft\_\allowbreak vca\_\allowbreak gpu.\allowbreak py} & \raggedright Track~A zero-CSR GPU engine: 2-bit ZB (2-anion)/RS/$Pm\bar{3}m$ stencils, 2D/3D QDSL builders, $B^3$ void skipping \cite{Dao2022FlashAttention} + \texttt{int8} analytic Eshelby radial strain, Lanczos KPM + core-LDOS \cite{Weisse2006}, stoichiometric batched \texttt{ChebFD} \cite{Pieper2016}, 4-vec TBPM Kubo ($W(t_{\max})\le 10^{-3}$) \cite{Yuan2010}, linear-in-$M$ \texttt{Hutch++} \cite{Meyer2021HutchPP} Kubo-Bastin \cite{Garcia2015}, $\mathcal{O}(\sqrt{M})$ checkpointed adjoints \cite{Griewank2000}, and Schur \texttt{FFT-VCA}. \tabularnewline
+\texttt{multiscale} & \raggedright \texttt{wannier\_\allowbreak patch.\allowbreak py}, \texttt{lora\_\allowbreak dimer\_\allowbreak tb.\allowbreak py}, \texttt{qtt\_\allowbreak hybrid.\allowbreak py} & \raggedright Track~B compression ($D\sim 10^9 \to D_{\mathrm{eff}}\sim 10^5$): Wannier-patch L\"{o}wdin/Schur downfolding \cite{Lowdin1951} + $>5\%$ cut-bond guard, $SU(2)\times\mathcal{T}$ q-\texttt{LoRA} \cite{Hu2022LoRA} + \texttt{KV-Cache}/\texttt{MoE}, Hybrid QTT + sparse defects \cite{Khoromskij2011}. \tabularnewline
+\texttt{electrostatics} & \raggedright \texttt{poisson\_\allowbreak 3d.\allowbreak py} & \raggedright Self-consistent 3D FFT and variable-$\kappa(\mathbf{r})$ PCG Poisson-Schr\"{o}dinger electrostatics with charging energy $U_c$ on $10{,}000$-QD arrays. \tabularnewline
+\texttt{observables} & \raggedright \texttt{optics.\allowbreak py}, \texttt{auger\_\allowbreak and\_\allowbreak exciton.\allowbreak py} & \raggedright Kubo-Greenwood absorption $\alpha(\omega)$, DOS, localization IPR, direct and Brus \cite{Brus1984} exciton binding, Auger Fourier-tail metrics, and band unfolding. \tabularnewline
+\texttt{topology} & \raggedright \texttt{invariants.\allowbreak py}, \texttt{quantum\_\allowbreak geometry.\allowbreak py} & \raggedright High-$k$ spurious weight, Kramers splitting, inversion parity, $\mathbb{Z}_2$ Wilson loops \cite{FuKane2007}, FHS Chern \cite{Fukui2005}, QGT, BCD, CPGE, $G_{\mathrm{surf}}$, localizer. \tabularnewline
+\texttt{jax\_\allowbreak backend} & \raggedright \texttt{kane8\_\allowbreak jax.\allowbreak py}, \texttt{inverse\_\allowbreak design.\allowbreak py} & \raggedright Pure-JAX differentiable Eshelby + Pikus-Bir + Burt-Foreman PW engine, degeneracy-safe \texttt{safe\_\allowbreak eigh} VJP, and inverse design. \tabularnewline
+\texttt{io} & \raggedright \texttt{bundle.\allowbreak py}, \texttt{transport\_\allowbreak export.\allowbreak py}, \texttt{interop.\allowbreak py} & \raggedright Tamper-evident SHA-256 run bundles (\texttt{bundle.\allowbreak v1}) and CQD transport bundles (\texttt{bundle.\allowbreak v2}), plus Wannier90 \texttt{*\_\allowbreak hr.\allowbreak dat}, XYZ, and VTK exporters. \tabularnewline
+\texttt{physics\_\allowbreak cases} & \raggedright \texttt{case1\_\allowbreak hgte\_\allowbreak fet\_\allowbreak coherence.\allowbreak py}, \texttt{case2\_\allowbreak pbs\_\allowbreak thermal\_\allowbreak crossover.\allowbreak py}, \texttt{case3\_\allowbreak perovskite\_\allowbreak collective\_\allowbreak optics.\allowbreak py} & \raggedright End-to-end QDSL validation suites: 3D gated HgTe FET coherence, rocksalt PbS $\partial E_g/\partial T$ \& polaronic $\mu(T)$, and $\mathrm{CsPbBr_3}$/$\mathrm{ABO_3}$ superfluorescence \& GPU \texttt{cuFFT} dTWA. \tabularnewline
+\texttt{discovery} & \raggedright \texttt{oracle}, \texttt{hunter}, \texttt{minimax}, \texttt{audit}, \texttt{runner}, \texttt{dynamics.\allowbreak py} & \raggedright Zero-fit Path-A quantum-vs-classical comparator + 16-level AMS \cite{Buttiker1988,CerouGuyader2007}, macro-free bare-primitive MDL distiller \cite{Rissanen1978,Machta2013}, Path-B minimax dirty-film protocols \cite{Rau2007}, and dynamical CQD probes. \tabularnewline
+\texttt{cli} & \raggedright \texttt{main.\allowbreak py} & \raggedright Lazy-loaded CLI subcommands: \texttt{run}, \texttt{audit}, \texttt{benchmark}, \texttt{presets}, \texttt{discover}, \texttt{studio}, and \texttt{ui}. \tabularnewline
+\texttt{web} & \raggedright \texttt{app.\allowbreak py} & \raggedright Headless-testable backend and interactive bilingual (EN/ZH) Streamlit + Plotly 3D workbench. \tabularnewline
+\bottomrule
+\end{tabular}%
+}%
+}
+\end{table}
+
+Table~\ref{tab:modules} lists all 17 subpackages under \texttt{src/\allowbreak kane3d/}.
+Figure~\ref{fig:architecture} maps the execution flow from declarative specifications and custom material cards through the continuum 8-band Kane path and the Two-Track atomistic architecture (Track~A direct GPU operator-trace and Track~B amortized multiscale) into automated Loop-2 auditing and SHA-256 bundles.
+
+\begin{figure}[tbp]
+\centering
+{\scriptsize
+\setlength{\fboxsep}{4.5pt}
+\begin{tabular}{@{}c@{}}
+\fcolorbox{scipostdeepblue}{scipostdeepblue!5}{%
+\parbox{\dimexpr0.97\textwidth-2\fboxsep-2\fboxrule\relax}{\centering
+\textbf{1. Declarative input, custom cards, and interfaces}\\
+YAML/JSON \texttt{SimulationSpec} (\texttt{schema}) \quad $|$ \quad Custom SK \texttt{from\_\allowbreak dict}/\texttt{from\_\allowbreak json} \quad $|$ \quad Python API \quad $|$ \quad \texttt{cli} / \texttt{web}
+}} \\[3pt]
+$\downarrow$ \\[2pt]
+\fcolorbox{scipostdeepblue}{scipostdeepblue!5}{%
+\parbox{\dimexpr0.97\textwidth-2\fboxsep-2\fboxrule\relax}{\centering
+\textbf{2. Provenance, 19-card ZB+RS+$Pm\bar{3}m$ library, geometry, and mechanics}\\
+\texttt{materials} (\texttt{None != 0}, Vep\v{r}ek ellipticity, \texttt{U\_\allowbreak CART\_\allowbreak TO\_\allowbreak NOVIK}) \quad+\quad \texttt{materials\_\allowbreak library} (19 DOI cards, \texttt{verify\_\allowbreak bulk\_\allowbreak bands})\\
+\texttt{geometry} + \texttt{qd\_\allowbreak geometries} (2-bit masks) \quad+\quad \texttt{mechanics}: Eshelby/Pikus-Bir (continuum) $|$ wired Keating VFF + $sp^3$ ligands (atomistic)
+}} \\[3pt]
+$\downarrow$ \\[2pt]
+\begin{tabular}{@{}p{0.31\textwidth}@{\hspace{0.015\textwidth}}p{0.32\textwidth}@{\hspace{0.015\textwidth}}p{0.31\textwidth}@{}}
+\fcolorbox{scipostdeepblue}{scipostdeepblue!4}{%
+\parbox[c][2.85cm][c]{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}{\centering
+\textbf{3A. Continuum PW Kane-8}\\
+\texttt{kane8\_\allowbreak pw} (Burt-Foreman + BIA)\\
+\rule{0.92\linewidth}{0.4pt}\\
+Dense \texttt{c64\_\allowbreak ritz128} + JAX \texttt{safe\_\allowbreak eigh} (\texttt{pw\_\allowbreak solvers}, \texttt{jax\_\allowbreak backend})\\[2pt]
+Matrix-free 3D-FFT bulk-block GMRES / FEAST ($M \le 8$, \texttt{pw\_\allowbreak mffft\_\allowbreak gpu})
+}} &
+\fcolorbox{scipostdeepblue}{scipostdeepblue!4}{%
+\parbox[c][2.85cm][c]{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}{\centering
+\textbf{3B. Track A: $10^8$-Scale GPU TB}\\
+2-bit ZB (2-an.)+RS+$Pm\bar{3}m$, $B^3$ void-skip, \texttt{int8} Eshelby\\
+\rule{0.92\linewidth}{0.4pt}\\
+Lanczos KPM, Batched \texttt{ChebFD}, streamed \texttt{CheFSI}, Schur \texttt{FFT-VCA}\\[2pt]
+4-vec TBPM Kubo, linear-$M$ \texttt{Hutch++} KB, $\mathcal{O}(\sqrt{M})$ adjoints (\texttt{gpu\_\allowbreak tb})
+}} &
+\fcolorbox{scipostdeepblue}{scipostdeepblue!4}{%
+\parbox[c][2.85cm][c]{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}{\centering
+\textbf{3C. Track B: Multiscale TB}\\
+$D \sim 10^9 \to D_{\mathrm{eff}} \sim 10^5$\\
+\rule{0.92\linewidth}{0.4pt}\\
+Wannier-patch L\"{o}wdin/Schur + $>5\%$ cut-bond guard (\texttt{multiscale})\\[2pt]
+q-\texttt{LoRA} + \texttt{KV-Cache}/\texttt{MoE}, 3D FFT Poisson (\texttt{electrostatics}), Hybrid QTT
+}}
+\end{tabular} \\[3pt]
+$\downarrow$ \\[2pt]
+\fcolorbox{scipostdeepblue}{scipostdeepblue!5}{%
+\parbox{\dimexpr0.97\textwidth-2\fboxsep-2\fboxrule\relax}{\centering
+\textbf{4. Observables, inverse design, Loop-2 audit, and tamper-evident export}\\
+\texttt{observables} (Kubo $\alpha(\omega)$, excitons, Auger, unfolding) \quad $|$ \quad \texttt{topology} (Wilson $\mathbb{Z}_2$, FHS Chern, QGT/BCD/CPGE, localizer) \quad $|$ \quad Adjoints\\
+Loop-2 gates: $\|H\psi - E\psi\|_2 \le 10^{-5}\,\mathrm{eV}$, $\Delta E_K \le 10^{-5}\,\mathrm{eV}$, high-$k < 2\%$, cut-bond $\le 5\%$, exact lattice $f$-sum\\
+\texttt{io.\allowbreak bundle} (\texttt{bundle.\allowbreak v1}) \quad $|$ \quad \texttt{io.\allowbreak transport\_\allowbreak export} (\texttt{bundle.\allowbreak v2}, SHA-256 + TRS) \quad $|$ \quad \texttt{io.\allowbreak interop}: Wannier90, XYZ, VTK
+}}
+\end{tabular}
+}
+\caption{End-to-end software architecture of \texttt{kane3d} v2.1.0 across its 15 subpackages. One provenance-checked foundation drives continuum 8-band Kane PW solvers alongside the Two-Track GPU atomistic (Track~A) and amortized multiscale (Track~B) engines into Loop-2 verification and SHA-256 \texttt{v1}/\texttt{v2} bundles.}
+\label{fig:architecture}
+\end{figure}
+
+\subsection{Material provenance and continuum ellipticity}
+\label{sec:provenance}
+
+The continuum (\texttt{materials.\allowbreak database}) and atomistic (\texttt{hamiltonians.\allowbreak atomistic\_\allowbreak sk}, \texttt{materials\_\allowbreak library}) registries enforce a strict \texttt{None != 0} rule.
+Every required field on the immutable \texttt{Kane8Material} dataclass is checked by \texttt{\_\allowbreak require\_\allowbreak finite}, which rejects \texttt{None}, booleans, non-finite numbers, and negative spin-orbit splittings ($\Delta_{\mathrm{SO}}$) or Kane energies ($E_P$) with a \texttt{ValueError}.
+Optional elastic stiffnesses ($C_{11}, C_{12}, C_{44}$), lattice constants ($a_0$), Pikus-Bir deformation potentials ($a_c, a_v, b, d$), modified Luttinger $\kappa$, and bulk inversion asymmetry coefficients remain \texttt{None} when unknown.
+Requesting strain coupling on a material card that lacks elastic or deformation fields raises an explicit error instead of substituting zero.
+
+Built-in continuum cards carry provenance fields (\texttt{source}, \texttt{doi}, \texttt{temperature\_\allowbreak K}).
+They include the canonical HgTe/CdTe Novik parameters (\texttt{hgte\_\allowbreak cdte\_\allowbreak novik\_\allowbreak 2005}) \cite{Novik2005} and the updated W\"{u}rzburg \texttt{kdotpy} set (\texttt{hgte\_\allowbreak cdte\_\allowbreak beugeling\_\allowbreak 2026}) \cite{Beugeling2025}.
+Finite-temperature band-gap shifts use the Hansen-Schmit-Casselman relation \texttt{hgte\_\allowbreak bandgap\_\allowbreak T} \cite{Hansen1982}.
+
+Before assembling any continuum Hamiltonian, \texttt{check\_\allowbreak ellipticity} verifies the Vep\v{r}ek-Steiger-Witzigmann continuum ellipticity conditions \cite{Veprek2007} on both core and barrier materials and returns an \texttt{EllipticityReport}.
+The check tests four scalar inequalities: non-negative conduction-band curvature $1 + 2F \ge 0$, axial heavy-hole positivity $\gamma_1 - 2\gamma_2 > 0$, axial light-hole positivity $\gamma_1 + 2\gamma_2 > 0$, and diagonal $[111]$ positivity $\gamma_1 - 2\gamma_3 > 0$.
+It also constructs the exact $9\times 9$ Cartesian $(p_m, k_i)$ valence coercivity matrix under either Burt-Foreman ordering ($N_+ - N_- = -2(3\kappa + 1)$ in units of $\hbar^2/(2m_0)$, with Roth default $\kappa = \gamma_3 - \gamma_1/3 + 2\gamma_2/3 - 2/3$ when $\kappa$ is \texttt{None}) or symmetric ordering ($N_+ = N_- = -3\gamma_3$) and reports its minimum eigenvalue.
+
+The helper \texttt{build\_\allowbreak cartesian\_\allowbreak to\_\allowbreak novik\_\allowbreak unitary} defines the exact $8\times 8$ unitary matrix \texttt{U\_\allowbreak CART\_\allowbreak TO\_\allowbreak NOVIK} ($U$) so kinetic Burt-Foreman and Pikus-Bir strain blocks share one basis.
+This transformation maps the Cartesian spin-orbital basis to the Novik $|J, m_J\rangle$ ordering \cite{Novik2005}:
+\begin{equation}
+\begin{aligned}
+\mathcal{B}_{\mathrm{cart}} &= \bigl(S_\uparrow, S_\downarrow, X_\uparrow, Y_\uparrow, Z_\uparrow, X_\downarrow, Y_\downarrow, Z_\downarrow\bigr), \\
+\mathcal{B}_{\mathrm{Novik}} &= \bigl(\Gamma_{6,+1/2}, \Gamma_{6,-1/2}, \Gamma_{8,+3/2}, \Gamma_{8,+1/2}, \Gamma_{8,-1/2}, \Gamma_{8,-3/2}, \Gamma_{7,+1/2}, \Gamma_{7,-1/2}\bigr), \\
+H_{\mathrm{Novik}} &= U^\dagger H_{\mathrm{cart}} U.
+\end{aligned}
+\label{eq:cart_to_novik}
+\end{equation}
+All Cartesian kinetic and strain operators rotate via Eq.~\eqref{eq:cart_to_novik}, matching direct analytical Novik formulas to $2.2\times 10^{-16}\,\mathrm{eV}$.
+
+\subsection{Multi-material Slater-Koster library and wired nanocrystal mechanics}
+\label{sec:multimaterial_lib}
+
+On the atomistic side, \texttt{hamiltonians.\allowbreak materials\_\allowbreak library} (\texttt{ALL\_\allowbreak MATERIAL\_\allowbreak CARDS}) ships 19 DOI-verified bulk Slater-Koster parameter cards transcribed verbatim from primary literature across zincblende, rocksalt, and cubic $Pm\bar{3}m$ halide perovskite crystal structures:
+\begin{itemize}
+\item \textbf{Zincblende cards (8 core + 5 multi-orbital variants).}
+Core cards cover \texttt{HgTe}, \texttt{CdTe}, \texttt{HgSe}, \texttt{CdSe}, \texttt{ZnSe}, \texttt{ZnS}, \texttt{InAs}, and \texttt{GaAs}, supplemented by five higher-orbital variants (\texttt{HgTe\_\allowbreak sp3d5s\_\allowbreak star}, \texttt{CdTe\_\allowbreak sp3d5s\_\allowbreak star}, \texttt{CdSe\_\allowbreak sp3d5s\_\allowbreak star}, \texttt{CdSe\_\allowbreak sapra2002}, and \texttt{GaAs\_\allowbreak sp3d5s\_\allowbreak star}) spanning $sp^3s^*$, $sp^3d^5s^*$, and $sp^3d^5$ bases with atomic spin-orbit coupling \cite{Vogl1983,Jancu1998,HalaszBalents2012,AllanDelerue2012HgTe,Tan2013}.
+Both common-anion (e.g., HgTe/CdTe, HgSe/CdSe, InAs/GaAs) and mixed-anion two-anion core/shell pairs (e.g., CdSe/ZnS, CdSe/ZnSe, ZnSe/ZnS) assemble natively through \texttt{make\_\allowbreak zb\_\allowbreak heterostructure} \cite{Sapra2002,Malkoc2025,Nestoklon2004,Usman2011,Benchamekh2014} using published valence-band offsets and execute on GPU with zero extra VRAM bytes.
+\item \textbf{Rocksalt cards (3 lead chalcogenides).}
+\texttt{PbS} and \texttt{PbSe} use $sp^3d^5s^*+\mathrm{SOC}$ with 6 octahedral nearest neighbors \cite{Poddubny2012PbS}, while \texttt{PbTe} uses $sp^3+\mathrm{SOC}$ with 6 octahedral nearest neighbors and 12 FCC second-nearest neighbors \cite{Bukala2012PbTe,Lent1986}.
+\texttt{RocksaltSKParams} drives both explicit CSR supercells (\texttt{RocksaltSKModel}) and the GPU stencil (\texttt{to\_\allowbreak gpu\_\allowbreak stencil\_\allowbreak params} $\to$ \texttt{gpu\_\allowbreak tb.\allowbreak stencil\_\allowbreak rocksalt\_\allowbreak cuda}) to $<10^{-13}\,\mathrm{eV}$ bulk parity.
+\item \textbf{Cubic $Pm\bar{3}m$ halide perovskite cards (3 lead-halide compounds).}
+\texttt{CsPbBr3}, \texttt{CsPbI3}, and \texttt{CsPbCl3} use verbatim Nestoklon et al.\ $sp^3d^5s^*+\mathrm{SOC}$ parameters on the 4-active-site $\mathrm{PbX_3}$ corner-sharing octahedral network (direct gap at the $R$ point, $\le 0.04\,\mathrm{meV}$ bulk accuracy) \cite{Nestoklon2023,Kirstein2022,BoyerRichard2016,Nestoklon2018,Nestoklon2021}, driving \texttt{MatrixFreePerovskiteStencil} (\texttt{gpu\_\allowbreak tb.\allowbreak stencil\_\allowbreak perovskite\_\allowbreak cuda}) with native $B=4$ block-sparse void skipping.
+\end{itemize}
+Every built-in card passes exact \texttt{verify\_\allowbreak bulk\_\allowbreak bands} certification at $\Gamma$, $X$, $L$, and $R$, confirming Hermiticity ($<10^{-15}\,\mathrm{eV}$), Kramers degeneracy ($<10^{-14}\,\mathrm{eV}$), direct-gap location ($\Gamma$ for zincblende, $L$ for rocksalt, $R$ for cubic perovskites), inverted vs.\ normal band ordering, and published $E_g$ and $\Delta_{\mathrm{SO}}$ within $2\,\mathrm{meV}$.
+Users can register custom materials via \texttt{ZincblendeSKParams.\allowbreak from\_\allowbreak dict}/\allowbreak\texttt{from\_\allowbreak json} and \texttt{RocksaltSKParams.\allowbreak from\_\allowbreak dict}/\allowbreak\texttt{from\_\allowbreak json}, which enforce the same \texttt{None != 0} validation and orbital-channel completeness checks.
+
+In \texttt{kane3d} v2.1.0, atomistic mechanics and surface chemistry are wired directly into \texttt{AtomisticSKModel} assembly rather than living as post-hoc utilities.
+Passing relaxed coordinates from \texttt{keating\_\allowbreak vff\_\allowbreak relax} \cite{Martin1970} (via \texttt{geom.\allowbreak frac} or \texttt{coords\_\allowbreak A}) automatically updates bond direction cosines and Harrison bond-length scaling while preserving exact Bloch gauge invariance and bit-identical unrelaxed compatibility; on relaxed zincblende nanostructures, this coupling produces $\max|H(\mathrm{VFF}) - H(\mathrm{unrelaxed})| = 9.93\,\mathrm{meV}$.
+Simultaneously, \texttt{AtomisticSKModel} supports open and mixed boundary conditions such as \texttt{periodic=\allowbreak(False,\allowbreak False,\allowbreak False)} for vacuum-carved nanocrystals (via \texttt{active\_\allowbreak atoms} or \texttt{vacuum\_\allowbreak mask}) together with direct \texttt{apply\_\allowbreak facet\_\allowbreak ligand\_\allowbreak passivation} \cite{LeeOyafuso2004,AllanDelerue2004} integration; on a spherical CdSe quantum dot, thiol passivation cleanly expels all 24 mid-gap surface dangling-bond states down to 0 while preserving exact Hermiticity and Kramers symmetry.
+
+\subsection{Three-loop verification, SHA-256 bundles, and CLI}
+\label{sec:verification}
+
+\texttt{kane3d} v2.1.0 enforces a three-loop verification framework across 482 automated \texttt{pytest} cases in 24 test modules (tagged with \texttt{loop1}, \texttt{loop2}, \texttt{loop3}, and \texttt{slow} markers in \texttt{pyproject.\allowbreak toml}) and its runtime bundle exporters:
+\begin{itemize}
+\item \textbf{Loop 1 (analytic, symmetry, and operator-parity gates).}
+Tests verify exact bulk 8-band Kane parity, Hermiticity, time-reversal Kramers degeneracy, Cartesian-to-Novik unitary invariance, 3D Eshelby stress equilibrium $\nabla\cdot\boldsymbol{\sigma} = 0$, continuum ellipticity \cite{Veprek2007}, JAX-vs-NumPy parity ($2.22\times 10^{-16}\,\mathrm{eV}$), and custom-VJP autodiff against finite differences ($4.26\times 10^{-10}$).
+Atomistic and multiscale Loop-1 suites further certify bulk $\Gamma/X/L$ bands across all 19 ZB/RS/$Pm\bar{3}m$ material cards, wired VFF and ligand passivation, 2-bit zincblende and rocksalt stencils, $B^3$ block-sparse void-skipping and exact continuum Lam\'e--Eshelby radial stress continuity ($\sigma_{rr}(R_c^+)/\sigma_{rr}(R_c^-) = +1.000000$), true 2-anion \texttt{CdSe/\allowbreak ZnS} ($<2\times 10^{-16}$ CSR parity), and cubic $Pm\bar{3}m$ perovskite stencils ($8.61\times 10^{-17}$ parity), Lanczos-bounded KPM, batched \texttt{ChebFD}, 4-vector TBPM Kubo optics, linear-in-$M$ \texttt{Hutch++} Kubo-Bastin conductivity, $\mathcal{O}(\sqrt{M})$ checkpointed Chebyshev reverse-mode adjoints, Wannier-patch symplectic SVD and Schur downfolding, $SU(2)\times\mathcal{T}$ quaternion \texttt{LoRA}, 3D FFT Poisson-Schr\"{o}dinger electrostatics, Hybrid QTT + sparse defect compression, and \texttt{kane3d.\allowbreak bundle.\allowbreak v2} integrity.
+\item \textbf{Loop 2 (numerical quality, conservation, and falsification gates).}
+Every continuum production solve records three hard thresholds in \texttt{gate\_\allowbreak report}: original-Hamiltonian eigenpair residual $\|H\psi - E\psi\|_2 \le 10^{-5}\,\mathrm{eV}$ for mixed-precision \texttt{c64\_\allowbreak ritz128} ($\le 10^{-6}\,\mathrm{eV}$ for \texttt{c128}, raised to $100\times\texttt{tol}$ when a looser tolerance is requested), maximum Kramers doublet splitting $\Delta E_K \le 10^{-5}\,\mathrm{eV}$ at time-reversal-invariant momenta, and high-$k$ outer-shell / Nyquist spurious weight strictly below $2\%$ (\texttt{max\_\allowbreak spurious\_\allowbreak weight\_\allowbreak gate = 0.02}; on the $14\,\mathrm{nm}$ HgTe/CdTe cage at $M=5$, this weight remains below $0.06\%$ vs.\ over $99.6\%$ for collocated finite differences).
+In v2.1.0, Track~A and Track~B enforce matching runtime physics guards: exact stoichiometric electron counting plus orbital-character and TRIM even-state/Kramers certification in \texttt{ChebFD}, dynamic Kubo window decay ($W(t_{\max})\le 10^{-3}$) and $<1\%$ sub-gap positivity checks, exact lattice optical $f$-sum certification and adaptive full-rank variance fallback in Kubo/\texttt{Hutch++} traces, plus the $>5\%$ cut-bond boundary-weight falsification guard (\texttt{check\_\allowbreak cut\_\allowbreak bond\_\allowbreak boundary\_\allowbreak weight}) that rejects severed-neck Wannier-patch projections.
+\item \textbf{Loop 3 (cross-code and experimental anchors).}
+Automated regression checks reproduce the 1D HgTe/$\mathrm{Hg}_{0.3}\mathrm{Cd}_{0.7}\mathrm{Te}$ quantum-well topological band-inversion critical thickness $d_c \in [6.22, 6.46]\,\mathrm{nm}$, matching \texttt{kdotpy} \cite{Beugeling2025} and K\"{o}nig et al.\ ($d_c \approx 6.3\,\mathrm{nm}$) \cite{Konig2007}, verify room-temperature HgTe quantum-dot optical gaps coupling 3D Burt-Foreman confinement, Eshelby strain, and the Hansen-Schmit-Casselman thermal shift \cite{Hansen1982}, and anchor bulk gaps and spin-orbit splittings across the 19-card ZB/RS/$Pm\bar{3}m$ library and the v2.3 device and collective-optics validation suite (\texttt{kane3d.\allowbreak physics\_\allowbreak cases}).
+\end{itemize}
+
+Tamper-evident archival spans two versioned bundle schemas.
+For continuum and single-run workflows, \texttt{kane3d.\allowbreak io.\allowbreak bundle} (\texttt{kane3d.\allowbreak bundle.\allowbreak v1}) writes a compressed NumPy archive (\texttt{arrays.\allowbreak npz}) and canonical manifest (\texttt{manifest.\allowbreak json}) storing software versions, the full \texttt{SimulationSpec} snapshot, DOI material provenance, ellipticity audit data, timings, the Loop-2 \texttt{gate\_\allowbreak report}, and dual SHA-256 digests (\texttt{arrays.\allowbreak npz} and \texttt{manifest\_\allowbreak content\_\allowbreak sha256}), verified via \texttt{audit\_\allowbreak run\_\allowbreak bundle}.
+For Track~B multiscale CQD transport handoff, \texttt{kane3d.\allowbreak io.\allowbreak transport\_\allowbreak export} introduces \texttt{kane3d.\allowbreak bundle.\allowbreak v2}, writing \texttt{transport\_\allowbreak arrays.\allowbreak npz} (onsite Wannier blocks $H_{\mathrm{on}}^{(q)}$, inter-dot couplings $T_{pq}$, velocity matrices $v_{\mathrm{eff}}$, dot charging energies $U_c$, and converged 3D potentials $\phi$), \texttt{metadata.\allowbreak json}, and a self-verifying \texttt{manifest\_\allowbreak sha256.\allowbreak json}.
+Calling \texttt{verify\_\allowbreak cqd\_\allowbreak transport\_\allowbreak bundle} checks every file's SHA-256 digest and byte size alongside Hermiticity, coupling adjointness, velocity Hermiticity, and Kramers time-reversal symmetry, failing on any single-byte mutation or symmetry violation.
+
+The command-line interface in \texttt{kane3d.\allowbreak cli.\allowbreak main} exposes five subcommands that wrap this workflow:
+\begin{itemize}
+\item \texttt{kane3d run <spec> [{-}{-}out DIR]} loads a YAML or JSON \texttt{SimulationSpec}, runs the 3D solver and diagnostics, writes a SHA-256 bundle when \texttt{{-}{-}out} is given, and exits with code~0 only when all Loop-2 gates pass.
+\item \texttt{kane3d audit <bundle\_dir> [{-}{-}json]} invokes \texttt{audit\_\allowbreak run\_\allowbreak bundle} and prints a text or JSON pass/fail report.
+\item \texttt{kane3d benchmark [{-}{-}M 3|4] [{-}{-}strain/{-}{-}no-strain]} runs the $14\,\mathrm{nm}$ $\{100\}$ HgTe/CdTe cage benchmark (with optional \texttt{{-}{-}precision} and \texttt{{-}{-}out} flags).
+\item \texttt{kane3d presets [{-}{-}ordering burt\_foreman|symmetric]} lists all built-in DOI-cited material cards alongside their live Vep\v{r}ek-Steiger-Witzigmann ellipticity margins.
+\item \texttt{kane3d ui [{-}{-}port 8501] [{-}{-}host localhost]} launches the optional interactive Streamlit and Plotly 3D workbench in \texttt{kane3d.\allowbreak web.\allowbreak app}.
+\end{itemize}
+For ecosystem interoperability, \texttt{kane3d.\allowbreak io.\allowbreak interop} exports tight-binding Hamiltonians to Wannier90 \texttt{*\_\allowbreak hr.\allowbreak dat}, atomic structures to Extended XYZ, and 3D composition, strain, and probability-density fields to ParaView legacy ASCII VTK format.

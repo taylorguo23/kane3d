@@ -1,0 +1,10 @@
+# Keep source and frozen evidence reproducible on Windows checkouts.
+* text=auto eol=lf
+*.png -text
+*.npz -text
+*.gz -text
+*.zip -text
+*.pdf -text
+*.npy -text
+*.ipynb -text
+examples/phonon/reference/** -text

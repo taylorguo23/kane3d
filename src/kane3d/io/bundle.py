@@ -232,7 +232,7 @@ def save_run_bundle(
         "schema_version": BUNDLE_SCHEMA_VERSION,
         "created_utc": datetime.now(timezone.utc).isoformat(),
         "software": {
-            "kane3d": getattr(kane3d, "__version__", "1.0.0"),
+            "kane3d": getattr(kane3d, "__version__", "0.1.0"),
             "python": platform.python_version(),
             "numpy": np.__version__,
             "scipy": scipy.__version__,

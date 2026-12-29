@@ -1,0 +1,509 @@
+\section{Benchmarks and Verification}
+\label{sec:benchmarks}
+
+This section reports continuum and atomistic scaling benchmarks on CPU and single-GPU hardware, live CUDA parity across 1-bit, two-anion, rocksalt, halide-perovskite, and block-sparse Eshelby-strained stencils, Track~A1/A2/A3 and Track~B v2.1.0 verification, Mode~B \texttt{FFT-VCA} kernel bakeoffs, and published Loop-3 validation against direct experimental and cross-code nanostructure literature (complementing the direct method comparisons in Figures~\ref{fig:direct_method_comp} and~\ref{fig:peer_ecosystem}).
+All verified numerical outputs are archived under \texttt{benchmarks/\allowbreak v2\_\allowbreak 1\_\allowbreak outputs/}.
+
+\subsection{Hardware setup and continuum 8-band Kane scaling}
+\label{sec:bench_pw}
+
+Desktop CPU benchmarks ran on an Intel Core i5-13490F processor pinned to single-threaded BLAS (\texttt{OPENBLAS\_\allowbreak NUM\_\allowbreak THREADS=1}, \texttt{OMP\_\allowbreak NUM\_\allowbreak THREADS=1}, \texttt{MKL\_\allowbreak NUM\_\allowbreak THREADS=1}).
+Legacy collocated 3D finite-difference (\texttt{FD8}) reference sweeps of a 5-$k$-point, $14\,\mathrm{nm}$ $\{100\}$ HgTe/CdTe superlattice cage require $27.46\,\mathrm{s}$ on the Intel Core i5-13490F ($63.41\,\mathrm{s}$ on Apple M1) and carry $99.985\%$ Nyquist-mode spurious weight (Section~\ref{sec:pw_fermion_doubling}).
+Large-memory GPU suites (Track~A1 $10^8$-to-$2.62\times 10^8$-atom scaling, rocksalt/perovskite superlattices, and Track~A3 3D/2D QDSLs plus $1.68\times 10^7$-atom trap-QD \texttt{ChebFD}) ran on one cloud NVIDIA A100-SXM4-40GB GPU ($39.494\,\mathrm{GiB}$ usable VRAM, compute capability 8.0, $1{,}555\,\mathrm{GB/s}$ HBM2e, CuPy 14.0.1); dense JAX $M=7$, P1 CUDA parity, and Mode~B \texttt{MF-FFT}/\texttt{FFT-VCA} ran on one cloud NVIDIA L4 GPU ($22.034\,\mathrm{GiB}$ usable VRAM, compute capability 8.9, $300.0\,\mathrm{GB/s}$ GDDR6, JAX 0.11.1); Track~A2 GPU transport and Track~B GPU Poisson--Schr\"odinger ran on one NVIDIA Tesla T4 ($14.563\,\mathrm{GiB}$ usable VRAM, compute capability 7.5).
+
+\begin{table}[tbp]
+\centering
+\caption{NVIDIA L4 single-GPU scaling of the 3D 8-band Kane plane-wave solver on the $14\,\mathrm{nm}$ $\{100\}$ HgTe/CdTe superlattice cage. Dense JAX \texttt{vmap} runs ($M=3$ to $6$) batch 5 $k$-points; the v2.1.0 dense JAX $M=7$ benchmark (\texttt{c64+r128} across 3 timed runs at mid-gap $\sigma=0.075\,\mathrm{eV}$, with \texttt{c128} hitting live OOM) directly tests the GPU memory wall. Matrix-free \texttt{MF-FFT} extracts 16 interior bands at $\Gamma$ across 5 runs for \texttt{c64} ($M=5,6$) and \texttt{c128} ($M=7,8$), and 3 runs for \texttt{c64} ($M=7,8$).}
+\label{tab:bench_pw}
+{\scriptsize
+\setlength{\tabcolsep}{2.8pt}
+\renewcommand{\arraystretch}{0.96}
+\noindent\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}l l l l r l l l l@{}}
+\toprule
+Solver / precision & $M$ (dim) & Matvec (ms) & Solve/$k$ (s) & GMRES & Max res (eV) & Kramers (eV) & Outer $k$ (\%) & VRAM / dense (GiB) \\
+\midrule
+JAX \texttt{c64+r128} & 3 (984) & n/a & 0.0176 & n/a & dense & $5.19\times 10^{-12}$ & 3.510 & n/a / 0.014 \\
+JAX \texttt{c64+r128} & 4 (2,056) & n/a & 0.1045 & n/a & dense & $1.50\times 10^{-11}$ & 0.372 & n/a / 0.063 \\
+JAX \texttt{c64+r128} & 5 (4,120) & n/a & 0.7176 & n/a & dense & $8.01\times 10^{-12}$ & 0.059 & n/a / 0.253 \\
+JAX \texttt{c64+r128} & 6 (7,400) & n/a & 3.7200 & n/a & dense & $5.32\times 10^{-12}$ & 0.0095 & n/a / 0.816 \\
+JAX \texttt{c64+r128} & 7 (11,352) & n/a & 12.041 [12.02,12.07] & n/a & $7.64\times 10^{-6}$ & $7.57\times 10^{-12}$ & 0.0022 & 9.63 / 1.92 \\
+JAX \texttt{c128} & 5 (4,120) & n/a & 3.8545 & n/a & dense & $6.94\times 10^{-16}$ & 0.059 & n/a / 0.253 \\
+JAX \texttt{c128} & 7 (11,352) & \multicolumn{6}{l}{5-$k$ \texttt{vmap} OOM (\texttt{syevBatched} $>16.53\,\mathrm{GiB}$ default XLA pool on $22.0\,\mathrm{GiB}$ L4)} & OOM / 1.92 \\
+\midrule
+MF-FFT \texttt{c64} & 5 (4,120) & 0.835 [0.83,0.89] & 37.06 [36.99,39.84] & 69.7 & $2.06\times 10^{-6}$ & $1.99\times 10^{-12}$ & 0.0609 & 0.46 / 0.25 \\
+MF-FFT \texttt{c64} & 6 (7,400) & 0.851 [0.84,0.87] & 45.45 [45.06,45.74] & 64.0 & $1.57\times 10^{-6}$ & $8.57\times 10^{-13}$ & 0.0098 & 0.78 / 0.82 \\
+MF-FFT \texttt{c64} & 7 (11,352) & 0.860 [0.85,0.89] & 46.45 [46.30,46.47] & 64.0 & $1.56\times 10^{-6}$ & $5.29\times 10^{-13}$ & 0.0023 & 1.34 / 1.92 \\
+MF-FFT \texttt{c64} & 8 (16,872) & 0.837 [0.83,0.86] & 45.19 [44.86,45.24] & 62.4 & $7.39\times 10^{-6}$ & $7.38\times 10^{-11}$ & 0.0004 & 1.78 / 4.24 \\
+MF-FFT \texttt{c128} & 7 (11,352) & 1.058 [1.06,1.08] & 15.86 [15.78,17.91] & 26.2 & $8.29\times 10^{-10}$ & $8.33\times 10^{-17}$ & 0.0023 & 1.13 / 1.92 \\
+MF-FFT \texttt{c128} & 8 (16,872) & 1.662 [1.66,1.67] & 20.85 [20.82,20.93] & 26.2 & $8.17\times 10^{-10}$ & $2.22\times 10^{-16}$ & 0.0004 & 1.50 / 4.24 \\
+\bottomrule
+\end{tabular}%
+}%
+}
+\end{table}
+
+Table~\ref{tab:bench_pw} and Figure~\ref{fig:pw_mffft} compare dense GPU \texttt{JAX} diagonalization ($M=3$ to $7$) against matrix-free CuPy \texttt{MF-FFT} ($M=5$ to $8$).
+At $M=7$ ($\dim=11{,}352$), dense \texttt{c64+r128} extracts the verified $0.1957\,\mathrm{eV}$ mid-gap spectrum in $12.041\,\mathrm{s}$ and $9.625\,\mathrm{GiB}$ peak VRAM ($0.0022\%$ outer-shell weight), whereas 5-$k$ \texttt{vmap} dense \texttt{c128} exceeds JAX's default $16.53\,\mathrm{GiB}$ ($75\%$) XLA pool on the $22.0\,\mathrm{GiB}$ L4 during batched \texttt{syevBatched} workspace allocation.
+Matrix-free \texttt{MF-FFT c128} reaches $M=8$ ($\dim=16{,}872$) in $20.85\,\mathrm{s}$ and $1.50\,\mathrm{GiB}$ VRAM ($2.83\times$ smaller than one $4.24\,\mathrm{GiB}$ dense matrix alone) with $0.0004\%$ outer-$k$ weight and $8.17\times 10^{-10}\,\mathrm{eV}$ residual.
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=0.96\textwidth]{figures/fig1_pw_spurious_and_mffft.pdf}
+\caption{Continuum 3D 8-band Kane convergence and NVIDIA L4 GPU scaling on the $14\,\mathrm{nm}$ $\{100\}$ HgTe/CdTe cage. (a)~Maximum outer-shell high-$k$ spectral weight versus spherical plane-wave cutoff $M$ compared against collocated \texttt{FD8} Nyquist contamination ($99.985\%$) and the Loop-2 gate ($2.0\%$). (b)~Wall time per $k$-point versus dimension $N = 8N_{\mathrm{PW}}$ comparing dense JAX (\texttt{c64+r128} and \texttt{c128} live $M=7$ OOM) against matrix-free \texttt{MF-FFT}.}
+\label{fig:pw_mffft}
+\end{figure}
+
+\subsection{Track A1: CUDA parity, \texorpdfstring{$2.62\times 10^8$}{2.62e8}-atom block-sparse + Eshelby strain, \texorpdfstring{$1.34\times 10^8$}{1.34e8}-atom CQD physics, rocksalt, and perovskite scaling}
+\label{sec:bench_100m}
+
+Live NVIDIA L4 silicon parity (\texttt{p1\_\allowbreak cuda\_\allowbreak parity\_\allowbreak v21.\allowbreak json}, Table~\ref{tab:bench_p1}) certifies every Track~A1 CUDA kernel against explicit \texttt{complex128} CSR or finite-difference reference evaluation to machine precision: $2.41\times 10^{-16}$ to $3.65\times 10^{-16}$ across all seven 1-bit zincblende cases ($72{,}960\times$--$243{,}158\times$ CSR/mask compression), $3.13\times 10^{-16}$ for block-sparse + \texttt{int8} analytic Eshelby matvec ($1.64\times 10^{-16}$ fused \texttt{f64} moments), $1.98\times 10^{-16}$ for true two-anion \texttt{CdSe/\allowbreak ZnS}, $2.11\times 10^{-16}$ (\texttt{PbS}) and $3.05\times 10^{-16}$ (\texttt{PbTe}) for rocksalt, and $8.61\times 10^{-17}$ ($1.25\times 10^{-16}$ velocity) for cubic $Pm\bar{3}m$ $\mathrm{CsPbBr_3}$.
+
+\begin{table}[tbp]
+\centering
+\caption{Live NVIDIA L4 CUDA verification of the 1-bit-per-cation stencil (\texttt{P1}, top) against explicit \texttt{AtomisticSKModel} \texttt{complex128} CSR assembly, plus v2.1.0 live L4 silicon parity (\texttt{p1\_\allowbreak cuda\_\allowbreak parity\_\allowbreak v21.\allowbreak json}, bottom) across block-sparse Eshelby, true 2-anion \texttt{CdSe/\allowbreak ZnS}, rocksalt \texttt{PbS}/\texttt{PbTe}, and cubic $Pm\bar{3}m$ $\mathrm{CsPbBr_3}$.}
+\label{tab:bench_p1}
+{\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{0.96}
+\noindent\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}l l l l r r l l@{}}
+\toprule
+Morphology & Basis & $n$ (atoms) & $\mathbf{k}_{\mathrm{frac}}$ & Mask (B) & CSR/Mask & Matvec \texttt{c128} & Cheb \texttt{c128} \\
+\midrule
+\texttt{200\_\allowbreak cage} & $sp^3s^*$ & 4 (512) & $(0,0,0)$ & 32 & $72{,}962\times$ & $2.51\times 10^{-16}$ & $1.41\times 10^{-16}$ \\
+\texttt{200\_\allowbreak cage} & $sp^3s^*$ & 4 (512) & $(0.15,0.25,0.35)$ & 32 & $72{,}962\times$ & $2.99\times 10^{-16}$ & $1.57\times 10^{-16}$ \\
+\texttt{110\_\allowbreak edge} & $sp^3s^*$ & 4 (512) & $(0,0,0)$ & 32 & $72{,}962\times$ & $2.59\times 10^{-16}$ & $1.45\times 10^{-16}$ \\
+\texttt{spherical\_\allowbreak qd} & $sp^3s^*$ & 4 (512) & $(0,0,0)$ & 32 & $72{,}962\times$ & $2.41\times 10^{-16}$ & $1.38\times 10^{-16}$ \\
+\texttt{200\_\allowbreak cage} & $sp^3d^5s^*$ & 3 (216) & $(0.15,0.25,0.35)$ & 14 & $243{,}158\times$ & $3.65\times 10^{-16}$ & $2.21\times 10^{-16}$ \\
+\texttt{200\_\allowbreak cage} & $sp^3s^*$ & 10 (8k) & $(0,0,0)$ & 500 & $72{,}960\times$ & $2.56\times 10^{-16}$ & $1.41\times 10^{-16}$ \\
+\texttt{200\_\allowbreak cage} & $sp^3s^*$ & 22 (85.2k) & $(0,0,0)$ & 5,324 & $72{,}960\times$ & $2.51\times 10^{-16}$ & $1.40\times 10^{-16}$ \\
+\midrule
+\multicolumn{8}{@{}l}{\textit{v2.1.0 live L4 CUDA parity (\texttt{complex128} vs.\ exact CSR / finite-difference reference):}} \\
+\multicolumn{8}{@{}l}{BlockSparse + Eshelby: matvec $3.13\times 10^{-16}$, fused/SRAM KPM $1.88\times 10^{-16}$ ($1.64\times 10^{-16}$ \texttt{f64} mom.), vel.\ $2.73\times 10^{-15}$} \\
+\multicolumn{8}{@{}l}{2-anion \texttt{CdSe/\allowbreak ZnS}: $1.98\times 10^{-16}$ (MF \& BS) $|$ Rocksalt \texttt{PbS} $2.11\times 10^{-16}$, \texttt{PbTe} $3.05\times 10^{-16}$ $|$ $\mathrm{CsPbBr_3}$: $8.61\times 10^{-17}$ ($1.25\times 10^{-16}$ vel.)} \\
+\bottomrule
+\end{tabular}%
+}%
+}
+\end{table}
+
+Table~\ref{tab:bench_p2}, Table~\ref{tab:bench_a1_physics}, and Figure~\ref{fig:100m_gpu} report Track~A1 single-GPU scaling and disordered CQD physics on one NVIDIA A100-SXM4-40GB GPU.
+Skipping empty $4\times 4\times 4$ vacuum blocks saves $62.2\%$--$62.6\%$ of state-vector VRAM and delivers a $2.11\times$--$2.59\times$ Chebyshev step speedup over unstrained dense stencils ($18.756\,\mathrm{ms}$ vs.\ $48.644\,\mathrm{ms}$ at $n=256$).
+At $n=320$ ($262.14\mathrm{M}$ box-equivalent atoms, $40.06\mathrm{M}$ active crystal atoms across $8{,}000$ coupled QDs, where dense 2-vector storage hits OOM), block-sparse execution completes full $M=2{,}048$ global KPM ($59.63\,\mathrm{s}$) and core-LDOS ($59.65\,\mathrm{s}$) in $15.31\,\mathrm{GiB}$ VRAM ($E_g^{\mathrm{core}} = 0.2178\,\mathrm{eV}$).
+On dense $32^3$-QD ($134.22\mathrm{M}$ active-atom) HgTe/CdTe supercrystals, core-projected LDOS eliminates the $2.33\times$ CdTe-barrier dilution ($1.028\to 0.4522\,\mathrm{eV}$, matching the $0.442\,\mathrm{eV}$ unit-cell \texttt{ChebFD} gap within $10.2\,\mathrm{meV}$) and resolves the $-94.1\,\mathrm{meV}$ Lifshitz polydispersity redshift ($0.3581\,\mathrm{eV}$ at $\sigma_d=10\%$), while window-converged 4-vector Kubo optics ($W(t_{\max}) < 10^{-3}$, $T=300\,\mathrm{K}$) yields $0.00\%$--$0.03\%$ unclipped negative ratios and monotonic Urbach tail broadening ($E_U = 47.6 \to 66.0 \to 77.5\,\mathrm{meV}$).
+Cubic $Pm\bar{3}m$ $\mathrm{CsPbBr_3}$ scales to $36^3 = 46{,}656$ coupled nanocubes ($119.44\mathrm{M}$ box $\mathrm{ABX_3}$ / $39.34\mathrm{M}$ active $\mathrm{BX_3}$ atoms, $786.8\mathrm{M}$ active orbitals) in $77.3\,\mathrm{s}$ and $29.14\,\mathrm{GiB}$ ($E_g = 3.227\,\mathrm{eV}$, zero negative DOS; because 2-u.c.\ inter-cube gaps are narrower than $B=4$, \texttt{void\_\allowbreak block\_\allowbreak fraction} $= 0.05\%$).
+Table~\ref{tab:open_lit_100m} compares these verified single-GPU runs against open-literature large-scale tight-binding and pseudopotential codes.
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=0.98\textwidth]{figures/fig2_100m_gpu_scaling.pdf}
+\caption{Track~A1 single-GPU scaling and $>10^8$-atom disordered CQD physics on one NVIDIA A100-SXM4-40GB ($39.494\,\mathrm{GiB}$ VRAM). (a)~Memory footprint versus box-equivalent atoms up to $262.1\mathrm{M}$ ZB ($15.31\,\mathrm{GiB}$) and $119.4\mathrm{M}$ $Pm\bar{3}m$ $\mathrm{CsPbBr_3}$ ($29.14\,\mathrm{GiB}$). (b)~Chebyshev step latency showing $2.11\times$--$2.59\times$ void-skipping speedup and $31.6\,\mathrm{s/vec}$ fused-\texttt{f64} KPM at $134.2\mathrm{M}$ active atoms. (c)~Core-LDOS KPM resolving the $0.452\,\mathrm{eV}$ ordered gap and polydispersity redshift alongside the $0.000\,\mathrm{eV}$ pure bulk HgTe negative control. (d)~Window-converged 4-vector single-particle Kubo absorption ($W(t_{\max})\le 10^{-3}$, $300\,\mathrm{K}$).}
+\label{fig:100m_gpu}
+\end{figure}
+
+\begin{table}[tbp]
+\centering
+\caption{Track~A1 single-GPU NVIDIA A100-SXM4-40GB scaling (\texttt{P2} v2.1.0) in $sp^3s^*+\mathrm{SOC}$ ($d_{\mathrm{loc}}=10$). Part~A: $B=4$ block-sparse void skipping plus \texttt{int8} analytic Eshelby radial strain on vacuum-pored core/shell HgTe/CdTe CQD arrays ($n=64$ to $320$). Part~B: fused \texttt{float64}-reduction KPM ($M=512$, $R=2$) on dense periodic \texttt{200\_\allowbreak cage} supercells.}
+\label{tab:bench_p2}
+{\scriptsize
+\setlength{\tabcolsep}{3.2pt}
+\renewcommand{\arraystretch}{0.96}
+\noindent\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}l l l r l r l r@{}}
+\toprule
+\multicolumn{8}{@{}l}{\textit{Part A: $B=4$ Block-Sparse + \texttt{int8} analytic Eshelby radial strain (vacuum-pored HgTe/CdTe core/shell QDs)}} \\
+$n$ ($L$ nm) & Box atoms (QDs) & Active / Alloc atoms & VRAM save & 2-vec / 4-vec (GiB) & Dense (ms) & BS / SRAM (ms) & Speedup \\
+\midrule
+64 (41.35) & 2.10M (64) & 0.32M / 0.78M & 62.2\% & 0.12 / 0.24 & 0.894 & 0.424 / 0.461 & $2.11\times$ \\
+128 (82.71) & 16.78M (512) & 2.55M / 6.19M & 62.6\% & 0.94 / 1.86 & 6.957 & 2.952 / 3.248 & $2.36\times$ \\
+256 (165.41) & 134.22M (4,096) & 20.57M / 49.94M & 62.3\% & 7.56 / 15.00 & 48.644 & 18.756 / 20.779 & $2.59\times$ \\
+288 (186.09) & 191.10M (5,832) & 29.19M / 70.89M & 62.4\% & 10.72 / 21.29 & 65.654 & 26.659 / 29.235 & $2.46\times$ \\
+320 (206.77) & 262.14M (8,000) & 40.06M / 97.18M & 62.4\% & 14.70 / 29.18 & OOM & 44.227 / 40.193 & n/a \\
+\midrule
+\multicolumn{8}{@{}l}{\textit{Part B: Fused \texttt{float64}-reduction KPM ($M=512$, $R=2$, dense periodic \texttt{200\_\allowbreak cage}, zero negative DOS)}} \\
+$n$ ($L$ nm) & Active atoms (Dim $D$) & E2E (ms/mv) & A100 wall (s/vec) & v1 L4 (s/vec) & CSR \texttt{c128} (GiB) & Neg.\ DOS & VRAM (GiB) \\
+\midrule
+22 (14.22) & 85.2k ($8.52\times 10^5$) & 0.135 & 0.074 (0.037) & 0.275 & 0.3 & 0 & 0.516 \\
+64 (41.35) & 2.10M ($2.10\times 10^7$) & 1.649 & 0.904 (0.452) & 2.238 & 7.8 & 0 & 0.914 \\
+128 (82.71) & 16.78M ($1.68\times 10^8$) & 13.504 & 7.400 (3.700) & 18.110 & 75.5 & 0 & 3.102 \\
+233 (150.55) & 101.19M ($1.01\times 10^9$) & 86.777 & 47.554 (23.777) & 118.130 & 455.4 & 0 & 15.684 \\
+256 (165.41) & 134.22M ($1.34\times 10^9$) & 115.148 & 63.101 (31.550) & 160.930 & 604.0 & 0 & 20.602 \\
+\bottomrule
+\end{tabular}%
+}%
+}
+\end{table}
+
+\begin{table}[tbp]
+\centering
+\caption{Track~A1 single-GPU NVIDIA A100-SXM4-40GB verification reporting both box-equivalent and active crystal atoms across the pure bulk HgTe negative control, $134.2\mathrm{M}$-atom disordered HgTe/CdTe CQD supercrystals ($M=2{,}048$ global DOS + core-LDOS), window-converged 4-vector Kubo--Greenwood optics ($W(t_{\max})<10^{-3}$, $300\,\mathrm{K}$), rocksalt IV--VI, and cubic $Pm\bar{3}m$ $\mathrm{CsPbBr_3}$ superlattices.}
+\label{tab:bench_a1_physics}
+{\scriptsize
+\setlength{\tabcolsep}{2.8pt}
+\renewcommand{\arraystretch}{0.96}
+\noindent\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}l l l l l l l l@{}}
+\toprule
+System / regime & $n$ / box at. & Active at.\ (orb.) & Glob./core $E_g$ & KPM (s, GiB) & Kubo at. & Kubo peak ($E_U$) & Kubo (s, GiB) \\
+\midrule
+Pure bulk HgTe ctrl & 64 (2.10M) & 2.10M (21.0M) & 0.000 / n/a (F) & n/a & n/a & n/a & n/a \\
+Ordered $32^3$ HgTe/CdTe & 256 (134.2M) & 134.2M (1.34B) & 1.028 / 0.452 & 238.1 (20.60) & 56.6M act & 20,789 (48 meV) & 515.1 (17.46) \\
+Polydisperse ($\sigma=10\%$) & 256 (134.2M) & 134.2M (1.34B) & 1.124 / 0.358 & 238.6 (20.60) & 56.6M act & 24,165 (66 meV) & 515.4 (17.46) \\
+Disord.+perc.+interdiff. & 256 (134.2M) & 134.2M (1.34B) & 1.222 / 0.381 & 239.7 (20.60) & 56.6M act & 23,218 (78 meV) & 516.6 (17.46) \\
+BS vac.+Eshelby $16^3$ & 256 (134.2M) & 20.57M (206M) & 0.489 / 0.217 & 61.3 (8.22) & 134.2M box & 51,264 & 597.9 (15.62) \\
+Rocksalt PbTe ($sp^3$) & 256 (134.2M) & 21.51M (172M) & 1.002 / n/a & 118.8 (16.70) & n/a & n/a & n/a \\
+Rocksalt PbS ($sp^3d^5s^*$) & 128 (16.78M) & 3.51M (70.2M) & 1.003 / n/a & 31.4 (5.66) & 16.78M box & 99,992 & 983.7 (10.62) \\
+Perovskite $\mathrm{CsPbBr_3}$ & $288^3$ (119.4M) & 39.34M $\mathrm{BX_3}$ (787M) & 3.227 / n/a & 77.3 (29.14) & n/a & n/a & n/a \\
+\bottomrule
+\end{tabular}%
+}%
+}
+\end{table}
+
+\begin{table}[tbp]
+\centering
+\caption{Comparison of \texttt{kane3d} v2.1.0 with established open-literature large-scale atomistic tight-binding and empirical-pseudopotential codes across hardware target, maximum verified scale, linear-scaling response, interior eigensolvers, and strain/chemistry/multiscale capabilities.}
+\label{tab:open_lit_100m}
+{\scriptsize
+\setlength{\tabcolsep}{3.0pt}
+\renewcommand{\arraystretch}{0.96}
+\noindent\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}l p{2.0cm} p{2.3cm} p{2.3cm} p{2.1cm} p{2.5cm}@{}}
+\toprule
+Code & \raggedright Target hardware & \raggedright Verified scale & \raggedright Spectral, optics \& DC & \raggedright Interior eigenstates & \raggedright Strain, chemistry \& multiscale \tabularnewline
+\midrule
+\texttt{KITE} \cite{Joao2020} & \raggedright CPU OpenMP nodes & \raggedright Up to $3.6\times 10^9$ at. / multi-B orb. & \raggedright KPM DOS/LDOS, Kubo optics, Hall DC & \raggedright None (spectral KPM) & \raggedright User TB tables; no VFF or multiscale \tabularnewline
+\texttt{TBPLaS 2.0} \cite{Li2023TBPLaS,Li2026TBPLaS2} & \raggedright CPU/MPI + CUDA GPU & \raggedright Multi-billion orbitals & \raggedright TBPM DOS, Kubo optics/DC, Chern & \raggedright Sparse Lanczos \& FEAST & \raggedright General TB; no $B^3$ void skipping \tabularnewline
+\texttt{GPUQT} \cite{Fan2018GPUQT,Fan2021} & \raggedright Single/multi-GPU CUDA & \raggedright $>10^7$ sites on GPU & \raggedright GPU LSQT VAC/MSD DC & \raggedright None (time-evol.) & \raggedright Arbitrary neighbor lists / MD \tabularnewline
+\texttt{NEMO 3-D} \cite{Klimeck2007} & \raggedright Distributed MPI HPC & \raggedright $5.2\times 10^7$ at.\ ($1.04\mathrm{B}$ $sp^3d^5s^*$ orb.) & \raggedright Band-edge optical dipoles & \raggedright Matrix-free MPI Lanczos / folded & \raggedright $6.4\times 10^7$-at.\ real Keating VFF \tabularnewline
+\texttt{NEMO5} \cite{Steiger2011NEMO5,Fonseca2013NEMO5} & \raggedright Distributed MPI HPC & \raggedright Multi-million atoms & \raggedright NEGF quantum transport & \raggedright MPI Lanczos / contour & \raggedright VFF, 3D P--S, $\mathbf{k}\cdot\mathbf{p}$ + TB \tabularnewline
+\texttt{OMEN} \cite{Luisier2006OMEN} & \raggedright Supercomputer MPI + GPU & \raggedright Multi-million atoms ($1.44\,\mathrm{Pflop/s}$) & \raggedright Full-band $sp^3d^5s^*$ NEGF & \raggedright Direct/iterative MPI & \raggedright Ballistic/phonon devices \tabularnewline
+\texttt{PESCAN} \cite{Canning2000PESCAN} & \raggedright Distributed MPI HPC & \raggedright $\sim 10^6$ atoms (EPM) & \raggedright Many-body CI excitons & \raggedright Folded-spectrum CG & \raggedright Real VFF + dielectric CI \tabularnewline
+\texttt{kane3d} v2.1.0 & \raggedright Single NVIDIA A100/L4/T4 GPU & \raggedright $134.2\mathrm{M}$ active ($262.1\mathrm{M}$ ZB / $119.4\mathrm{M}$ $Pm\bar{3}m$ box) & \raggedright Fused-\texttt{f64} KPM, 4-vec Kubo, \texttt{Hutch++} DC & \raggedright $16.78\mathrm{M}$-at.\ \texttt{ChebFD}, Schur \texttt{FFT-VCA} & \raggedright \texttt{int8} analytic Eshelby (+CPU VFF), 19 cards, Track~B \tabularnewline
+\bottomrule
+\end{tabular}%
+}%
+}
+\end{table}
+
+\subsection{Track A3 and Mode B: external-benchmarked QDs, perovskites, 2D/3D QDSLs, 16.78M-atom trap-QD \texttt{ChebFD}, and zero-\texttt{inv\_\allowbreak k} \texttt{FFT-VCA}}
+\label{sec:bench_vca}
+
+Figures~\ref{fig:perovskite_2d_qdsl} and~\ref{fig:multimaterial_chebfd} and Table~\ref{tab:bench_a3} summarize Track~A3 stoichiometric batched GPU \texttt{ChebFD} verification across all 19 crystal cards.
+All $32/32$ single QDs ($3$--$10\,\mathrm{nm}$ across HgTe, PbS, PbSe, PbTe, CdSe, InAs), $12/12$ cubic $Pm\bar{3}m$ $\mathrm{CsPbBr_3}$ and $\mathrm{CsPbI_3}$ nanocubes ($1.8$--$8.2\,\mathrm{nm}$) \cite{Protesescu2015,Brennan2017,Nestoklon2023}, $7/7$ two-anion \texttt{CdSe/\allowbreak ZnS} ($-160.7\,\mathrm{meV}$ shift) and \texttt{HgTe/\allowbreak CdTe} ($-73.3\,\mathrm{meV}$ shift) core/shells, $7/7$ 3D necked HgTe ($W_e \le 106.2\,\mathrm{meV}$, $E_g: 0.2445\to 0.1044\,\mathrm{eV}$) and PbTe ($W_h \le 62.3\,\mathrm{meV}$, $E_g: 0.8189\to 0.7086\,\mathrm{eV}$) QDSLs, and $4/4$ 2D square and honeycomb PbSe/HgTe QDSLs \cite{Kalesaki2013,Kalesaki2014,Beugeling2015} converge to $4.25\times 10^{-10}$--$4.44\times 10^{-7}\,\mathrm{eV}$ residuals with TRIM Kramers splittings $\le 3.46\times 10^{-11}\,\mathrm{eV}$.
+On multi-million-atom trap-QD supercrystals ($111\mathrm{k} \to 2.10\mathrm{M} \to 16.78\mathrm{M}$ active atoms, $167.8\mathrm{M}$ spin-orbitals), GPU-resident \texttt{complex128} Rayleigh--Ritz \texttt{ChebFD} extracts 6 interior trap states in $776.2\,\mathrm{s}$ and $33.50\,\mathrm{GiB}$ VRAM ($3.15\times 10^{-7}\,\mathrm{eV}$ residual, $1.31\times 10^{-13}\,\mathrm{eV}$ Kramers splitting, scale-invariant $93.7\%$ trap-core hole localization across $152\times$ volume growth).
+Tables~\ref{tab:bench_p3a} and~\ref{tab:bench_p3b} verify the $9{,}200\,\mathrm{B}$ zero-\texttt{inv\_\allowbreak k} Schur \texttt{FFT-VCA} kernel bakeoff ($2{,}917{,}777\times$ memory reduction at $n=128$) and Shift-Invert convergence ($7.15\times 10^{-7}\,\mathrm{eV}$ at $n=22$, $85{,}184$ atoms).
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=0.98\textwidth]{figures/fig3_perovskite_and_2d_qdsl.pdf}
+\caption{v2.1.0 chemistry and geometry extensions verified against published experiments and tight-binding literature. (a)~Cubic $Pm\bar{3}m$ $\mathrm{CsPbBr_3}$ ($3^3$--$14^3$ u.c.) and $\mathrm{CsPbI_3}$ ($3^3$--$12^3$ u.c.) nanocube single-particle and Brus-corrected optical gaps versus Protesescu et al.\ \cite{Protesescu2015}, Brennan et al.\ \cite{Brennan2017}, and Nestoklon et al.\ \cite{Nestoklon2023}. (b)~2D square and honeycomb QDSL fundamental gaps versus Kalesaki et al.\ \cite{Kalesaki2013,Kalesaki2014} and Beugeling et al.\ \cite{Beugeling2015}. (c)~True two-anion \texttt{CdSe/\allowbreak ZnS} ($1.98\times 10^{-16}$ CSR parity) and \texttt{HgTe/\allowbreak CdTe} core/shell shifts alongside exact Eshelby stress continuity ($\sigma_{rr}(R^+)/\sigma_{rr}(R^-)=+1.000000$) and CPU Keating VFF shift ($4.26\,\mathrm{meV}$).}
+\label{fig:perovskite_2d_qdsl}
+\end{figure}
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=0.98\textwidth]{figures/fig4_multimaterial_qd_and_chebfd.pdf}
+\caption{Track~A3 batched GPU \texttt{ChebFD} verification against external literature. (a)~Converged single-QD confinement curves $E_g(d)$ across six material families ($32/32$ QDs) overlaid with Moreels et al.\ \cite{Moreels2007,Moreels2009}, Weidman et al.\ \cite{Weidman2014}, Allan \& Delerue \cite{AllanDelerue2004,AllanDelerue2012HgTe}, Murphy et al.\ \cite{Murphy2006}, Yu et al.\ \cite{Yu2003}, Dabbousi et al.\ \cite{Dabbousi1997}, and Guzelian et al.\ \cite{Guzelian1996}. (b)~Monotonic 3D necked QDSL conduction ($W_e$) and valence ($W_h$) miniband widths for HgTe and PbTe. (c)~Multi-million-atom trap-QD \texttt{ChebFD} accuracy ($111\mathrm{k}\to 2.10\mathrm{M}\to 16.78\mathrm{M}$ active atoms, $93.7\%$ trap localization).}
+\label{fig:multimaterial_chebfd}
+\end{figure}
+
+\begin{table}[tbp]
+\centering
+\caption{Track~A3 GPU \texttt{ChebFD} benchmarks (v2.1.0): (Part~A) $32/32$ converged $3$--$10\,\mathrm{nm}$ single QDs + $12/12$ cubic $Pm\bar{3}m$ perovskite nanocubes; (Part~B) true 2-anion core/shells ($7/7$), CPU Keating VFF, 3D QDSLs ($7/7$), and 2D QDSLs ($4/4$); (Part~C) multi-million-atom trap-QD interior \texttt{ChebFD} on NVIDIA A100-SXM4-40GB.}
+\label{tab:bench_a3}
+{\scriptsize
+\setlength{\tabcolsep}{3.0pt}
+\renewcommand{\arraystretch}{0.95}
+\noindent\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}l l l l l l l@{}}
+\toprule
+Material & Lat./basis & $d/L$ (nm) & $E_g$ SP (Brus) (eV) & Max res (eV) & Max $\Delta E_K$ (eV) & External benchmark \\
+\midrule
+HgTe & ZB / $sp^3d^5s^*$ & 3--10 (5) & $1.188\to 0.195$ & $1.98\times 10^{-7}$ & $2.49\times 10^{-12}$ & Allan 2012 \& Anchor 2 ($\le 4\%$) \\
+HgTe & ZB / $sp^3s^*$ & 3--10 (5) & $0.707\to 0.007$ & $7.05\times 10^{-8}$ & $1.91\times 10^{-12}$ & Strictly interband ($\mathrm{VBM}<0$) \\
+PbS & RS / $sp^3d^5s^*$ & 3--8 (5) & $1.224\to 0.567$ (0.530) & $4.97\times 10^{-8}$ & $8.24\times 10^{-14}$ & Moreels 2009 / Weidman 2014 \\
+PbSe & RS / $sp^3d^5s^*$ & 3--8 (5) & $1.081\to 0.551$ (0.523) & $1.15\times 10^{-7}$ & $3.45\times 10^{-13}$ & Moreels 2007 / Allan 2004 \\
+PbTe & RS / $sp^3$ & 3--8 (4) & $1.259\to 0.665$ (0.646) & $1.90\times 10^{-7}$ & $3.46\times 10^{-11}$ & Murphy 2006 (surf $\le 14.4\%$) \\
+CdSe & ZB / $sp^3s^*$ & 3--8 (4) & $2.764\to 1.988$ (1.885) & $1.41\times 10^{-7}$ & $8.53\times 10^{-13}$ & Yu 2003 / Dabbousi 1997 \\
+InAs & ZB / $sp^3s^*$ & 3--9 (4) & $1.632\to 0.676$ (0.630) & $3.78\times 10^{-8}$ & $2.16\times 10^{-12}$ & Guzelian 1996 \\
+$\mathrm{CsPbBr_3}$ & $Pm\bar{3}m$ / $sp^3d^5s^*$ & 1.8--8.2 (6) & $4.089\to 2.537$ (2.406) & $1.90\times 10^{-7}$ & $2.71\times 10^{-12}$ & Protesescu 2015 / Brennan 2017 \\
+$\mathrm{CsPbI_3}$ & $Pm\bar{3}m$ / $sp^3d^5s^*$ & 1.9--7.5 (6) & $3.452\to 1.851$ (1.739) & $5.60\times 10^{-8}$ & $2.03\times 10^{-12}$ & Nestoklon 2023 (5 K) \\
+\midrule
+\multicolumn{7}{@{}l}{\textit{Part B: Core/shells ($7/7$), CPU Keating VFF, 3D QDSLs ($7/7$), and 2D square/honeycomb QDSLs ($4/4$)}} \\
+\multicolumn{2}{@{}l}{Core/shell \texttt{HgTe/\allowbreak CdTe} (4.5 nm)} & $t=0\to 2.0$ & $0.3492\to 0.2759$ & \multicolumn{3}{l}{Shift $-73.3\,\mathrm{meV}$ (all $\mathrm{VBM}<0$)} \\
+\multicolumn{2}{@{}l}{2-anion \texttt{CdSe/\allowbreak ZnS} (3.5 nm)} & $t=0\to 1.2$ & $2.5494\to 2.3887$ & \multicolumn{3}{l}{Shift $-160.7\,\mathrm{meV}$ (CSR parity $1.98\times 10^{-16}$)} \\
+\multicolumn{2}{@{}l}{Wired CPU Keating VFF (512 at.)} & $|\Delta r|=0.0167\,\text{\AA}$ & $|\Delta H|=10.65\,\mathrm{meV}$ & \multicolumn{3}{l}{Max eigenstate shift $= 4.26\,\mathrm{meV}$} \\
+\multicolumn{2}{@{}l}{3D QDSL HgTe ($d_c=5.4\,\mathrm{nm}$)} & $d_n=0\to 3.5$ & $0.2445\to 0.1044$ & \multicolumn{3}{l}{$W_e\le 106.2$, $W_h\le 13.0\,\mathrm{meV}$ ($\Delta E_K\le 1.7\times 10^{-11}$)} \\
+\multicolumn{2}{@{}l}{3D QDSL PbTe ($d_c=5.0\,\mathrm{nm}$)} & $d_n=0\to 2.5$ & $0.8189\to 0.7086$ & \multicolumn{3}{l}{$W_e\le 28.1$, $W_h\le 62.3\,\mathrm{meV}$ ($\Delta E_K\le 1.3\times 10^{-12}$)} \\
+\multicolumn{2}{@{}l}{2D QDSL PbSe sq.\ ($n=7,8$) / hc.} & $d_c=2.8$--$3.6$ & $0.844, 0.810, 0.950$ & \multicolumn{3}{l}{$W_e=41$--$99$, $W_h=44$--$125\,\mathrm{meV}$ (Kalesaki 2013/14)} \\
+\multicolumn{2}{@{}l}{2D QDSL HgTe honeycomb ($n=12$)} & $d_c=3.0, d_n=1.3$ & $0.4534$ ($\Gamma$) & \multicolumn{3}{l}{$W_e=10.42$, $W_h=6.63\,\mathrm{meV}$ (Beugeling 2015)} \\
+\midrule
+\multicolumn{7}{@{}l}{\textit{Part C: Multi-million-atom trap-QD interior \texttt{ChebFD} on A100-40GB (6 interior states, \texttt{c128} Rayleigh--Ritz)}} \\
+$n=24$ (110.6k at.) & $27$ QDs & $10.14\,\mathrm{s}$ & $1.99\,\mathrm{GiB}$ & $5.61\times 10^{-8}$ & $1.92\times 10^{-14}$ & 93.7\% trap hole weight \\
+$n=64$ (2.10M at.) & $512$ QDs & $146.74\,\mathrm{s}$ & $15.22\,\mathrm{GiB}$ & $7.07\times 10^{-7}$ & $1.29\times 10^{-12}$ & 93.7\% trap hole weight \\
+$n=128$ (16.78M at.) & $4{,}096$ QDs & $776.22\,\mathrm{s}$ & $33.50\,\mathrm{GiB}$ & $3.15\times 10^{-7}$ & $1.31\times 10^{-13}$ & 93.7\% trap hole weight \\
+\bottomrule
+\end{tabular}%
+}%
+}
+\end{table}
+
+\begin{table}[tbp]
+\centering
+\caption{Zero-\texttt{inv\_\allowbreak k} Schur-complement \texttt{FFT-VCA} CUDA kernel bakeoff (\texttt{P3A}, 5 timed runs per variant on NVIDIA L4) in $sp^3s^*+\mathrm{SOC}$ using a constant $9{,}200\,\mathrm{B}$ device buffer.}
+\label{tab:bench_p3a}
+{\scriptsize
+\setlength{\tabcolsep}{4.2pt}
+\renewcommand{\arraystretch}{0.96}
+\noindent\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}l l r l l l l@{}}
+\toprule
+$n$ (atoms) & Stored \texttt{inv\_\allowbreak k} (\texttt{c64}) & Memory ratio & Register (ms) & Shared (ms) & Rel.\ diff & Winner \\
+\midrule
+22 (85.2k) & 129.98 MiB & $14{,}815\times$ & 3.436 [3.42,4.19] & 3.415 [3.40,3.56] & $4.75\times 10^{-7}$ & shared \\
+64 (2.10M) & 3.125 GiB & $364{,}722\times$ & 48.307 [47.81,48.33] & 49.917 [48.90,50.00] & $4.63\times 10^{-7}$ & register \\
+128 (16.78M) & 25.000 GiB & $2{,}917{,}777\times$ & 448.215 [444.76,449.37] & 452.063 [451.12,453.49] & $4.72\times 10^{-7}$ & register \\
+\bottomrule
+\end{tabular}%
+}%
+}
+\end{table}
+
+\begin{table}[tbp]
+\centering
+\caption{End-to-end zero-CSR, zero-\texttt{inv\_\allowbreak k} Mode~B interior eigensolves (\texttt{P3B}) on NVIDIA L4 using the $9{,}200\,\mathrm{B}$ register Schur \texttt{FFT-VCA} preconditioner.}
+\label{tab:bench_p3b}
+{\scriptsize
+\setlength{\tabcolsep}{4.2pt}
+\renewcommand{\arraystretch}{0.96}
+\noindent\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}l l r r r l l l@{}}
+\toprule
+Solver mode & $n$ (atoms) & Wall (s) & VRAM (GiB) & Avg GMRES & Max res (eV) & Kramers (eV) & Certification \\
+\midrule
+Shift-Invert \texttt{c128} & 10 (8,000) & 23.55 & 0.314 & 71.2 & $1.07\times 10^{-9}$ & $9.71\times 10^{-17}$ & converged \\
+Shift-Invert \texttt{c128} & 16 (32,768) & 12.90 & 0.604 & 47.4 & $4.16\times 10^{-8}$ & $3.47\times 10^{-16}$ & converged \\
+Shift-Invert \texttt{c128} & 22 (85,184) & 72.49 & 1.170 & 156.5 & $7.15\times 10^{-7}$ & $1.15\times 10^{-13}$ & converged \\
+FEAST \texttt{c64} (0.08 eV) & 22 (85,184) & 73.83 & 0.639 & 60.0 & $2.16\times 10^{-2}$ & $1.82\times 10^{-2}$ & uncertified (cap) \\
+FEAST \texttt{c64} (0.08 eV) & 48 (884,736) & 256.15 & 3.838 & 60.0 & $1.00\times 10^{-1}$ & $6.12\times 10^{-3}$ & uncertified (cap) \\
+FEAST \texttt{c64} (0.08 eV) & 64 (2.10M) & 597.35 & 7.816 & 60.0 & $9.85\times 10^{-2}$ & $3.55\times 10^{-3}$ & uncertified (cap) \\
+\bottomrule
+\end{tabular}%
+}%
+}
+\end{table}
+
+\subsection{Track A2 (\texttt{Hutch++} Kubo--Bastin DC and 3D adjoints) and Track B (real atomistic 10,000-QD multiscale pipeline)}
+\label{sec:bench_tracks_a2_b}
+
+Figure~\ref{fig:tracks_a2_b} and Table~\ref{tab:bench_tracks_a2_b} report live v2.1.0 verification across Track~A2 and Track~B.
+On a $\dim=256$ synthetic exponential-spectrum CPU benchmark ($m=24$), deflated \texttt{Hutch++} reduces trace MSE by $76.4\times$ ($0.621\%$ vs.\ $6.644\%$ median error); on a real 3D $sp^3s^*+\mathrm{SOC}$ HgTe/CdTe QDSL ($n=8$, $4{,}096$ atoms, Tesla T4, where $3/8$ band-edge $E_F$ points use deflation and $5/8$ broad-band $E_F$ points trigger the flat-spectrum Hutchinson fallback), it resolves a 12-decade mid-gap drop ($6.68\times 10^{-10}$ vs.\ $555.2\,\mathrm{S/cm}$) and the $1S$--$1P$ minigap ($3.81\,\mathrm{S/cm}$) on a 3D $sp^3s^*+\mathrm{SOC}$ HgTe/CdTe QDSL ($n=8$, $4{,}096$ atoms, Tesla T4), matches exact dense bandpass optics to $0.492\%$ L2, and satisfies the exact lattice optical $f$-sum rule to $7.97\times 10^{-4}$.
+Checkpointed $\mathcal{O}(\sqrt{M})$ Chebyshev reverse-mode differentiation stores 45 checkpoints at $M=512$ ($11.38\times$ memory saving), matches 3D central finite differences to $7.37\times 10^{-10}$, and recovers target 3D tight-binding parameters to $0.258\%$ maximum error under 52-step AdamW optimization.
+On Track~B, the Loop-2 guard rejects naive disjoint cuts on a 3D 256-atom necked HgTe/CdTe dimer ($45.23\%$ cut weight $>5\%$), whereas overlapping Wannier-patch Schur downfolding achieves $0.0\%$ cut weight and $0.2478\,\mathrm{meV}$ MAE ($\Delta E_K = 1.39\times 10^{-16}\,\mathrm{eV}$; $0.0286\,\mathrm{meV}$ trimer MAE on a 14-QD spinor array).
+Trained on 22 real 3D 256-atom Wannier-patch dimers ($1.40\,\mathrm{meV}$ MAE across 4 held-out 256-atom dimers), the $SU(2)\times\mathcal{T}$ quaternion \texttt{LoRA} surrogate assembles a $20\times 20\times 25 = 10{,}000$-QD array ($D_{\mathrm{eff}}=40{,}000$, $8{,}385\times$ compression, $33.54\mathrm{M}$ equivalent atoms at $R=3\,\mathrm{nm}$) in $21.42\,\mathrm{s}$ with $98.79\%$ \texttt{KV-Cache} hits and 28 live exact-Schur \texttt{MoE} fallbacks ($1.39\times 10^{-17}$ TRS error); 3D FFT Poisson--Schr\"odinger converges a gated $22\times 22\times 21 = 10{,}164$-QD slab in 21 iterations ($351.4\,\mathrm{s}$ on Tesla T4, $3.05\times 10^{-7}\,\mathrm{V}$ residual); blind \texttt{HybridQTTSparsePotential} compresses smooth and $1\%$-defected potentials by $210.1\times$, $111.5\times$, and $36.53\times$; and \texttt{kane3d.\allowbreak bundle.\allowbreak v2} passes SHA-256, Hermiticity, and TRS audits on real $4^3$ subarrays.
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=0.98\textwidth]{figures/fig5_llm_inspired_tracks_a2_and_b.pdf}
+\caption{Verification of Track~A2 and Track~B in \texttt{kane3d} v2.1.0. (a)~Linear-in-$M$ GPU \texttt{Hutch++} Kubo--Bastin DC conductivity across $E_F\in[-0.60,+1.00]\,\mathrm{eV}$ on a 3D HgTe/CdTe QDSL ($n=8$, $4{,}096$ atoms, Tesla T4) resolving a 12-decade gap and $1S$--$1P$ minigap. (b)~Real 3D atomistic Wannier-patch Schur downfolding ($0.248\,\mathrm{meV}$ MAE), $10{,}000$-QD \texttt{LoRA}/\texttt{MoE} ($1.40\,\mathrm{meV}$ val MAE), and $10{,}164$-QD GPU Poisson--Schr\"odinger convergence. (c)~Blind hybrid QTT + sparse defect compression ($210.1\times$, $111.5\times$, $36.5\times$) and $\mathcal{O}(\sqrt{M})$ 3D adjoint checkpointing ($11.38\times$).}
+\label{fig:tracks_a2_b}
+\end{figure}
+
+\begin{table}[tbp]
+\centering
+\caption{Live v2.1.0 verification summary for Track~A2 and Track~B.}
+\label{tab:bench_tracks_a2_b}
+{\scriptsize
+\setlength{\tabcolsep}{2.8pt}
+\renewcommand{\arraystretch}{0.96}
+\noindent\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}l l l l l l@{}}
+\toprule
+Benchmark & Dev. & System / setup & Primary metric & Accuracy / symmetry & Gate / timing \\
+\midrule
+\texttt{Hutch++} vs naive & CPU & $\dim=256$, $m=24$, 25 trials & $76.4\times$ lower MSE & $0.621\%$ vs $6.644\%$ med. & Flat guard 0.992 (PASS) \\
+Kubo--Bastin DC & GPU & 3D QDSL $n=8$ (4,096 at.) & $6.68\times 10^{-10}$ vs $555\,\mathrm{S/cm}$ & 12-dec gap; $1S$--$1P$ $3.81$ & $9.22$--$10.56\,\mathrm{s}$ / $E_F$ \\
+Bandpass opt./$f$-sum & GPU & 3D $sp^3s^*$ $n=2$ (64 at.) & $1.506$ vs $1.499\times 10^6\,\mathrm{cm^{-1}}$ & $0.492\%$ L2; $f$-sum $7.97\times 10^{-4}$ & $11.96\,\mathrm{s}$ (PASS) \\
+3D $\mathcal{O}(\sqrt{M})$ adjoint & CPU & 3D $sp^3s^*$ (64 at., $M=512$) & 45 ckpts ($11.38\times$ save) & Grad vs FD $7.37\times 10^{-10}$ & $0.258\%$ AdamW recov. \\
+\midrule
+Wannier-patch 3D & CPU & 256-at.\ necked dimer & Disjoint cut $0.4523$ & Overlap MAE $0.2478\,\mathrm{meV}$ & REJECT; $\Delta E_K\,1.39\times 10^{-16}$ \\
+Wannier-patch 14-QD & CPU & Spinor CQD (56 states) & Dimer $0.4073\,\mathrm{meV}$ & Trimer MAE $0.0286\,\mathrm{meV}$ & $\Delta E_K\,5.00\times 10^{-16}\,\mathrm{eV}$ \\
+$\mathbb{H}$-\texttt{LoRA} + \texttt{MoE} & CPU & $20\times 20\times 25$ (10k QDs) & $8{,}385\times$ comp.; 28 \texttt{MoE} fb. & Val MAE $1.40\,\mathrm{meV}$; $\mathcal{T}\,1.39\times 10^{-17}$ & $21.42\,\mathrm{s}$ ($98.79\%$ KV hit) \\
+3D FFT P--S & GPU & $22\times 22\times 21$ (10,164 QDs) & 21 iters ($351.4\,\mathrm{s}$) & Final res $3.05\times 10^{-7}\,\mathrm{V}$ & $E_F=-0.0969\,\mathrm{eV}$ (conv.) \\
+Blind QTT ($2^{16}$) & CPU & 2-scale / gate+str / $+1\%$ def. & $210.1\times$ / $111.5\times$ / $36.5\times$ & Err $1.0\times 10^{-13}$--$8.9\times 10^{-12}$ & Noise $1.50\times$ (honest) \\
+\texttt{bundle.\allowbreak v2} export & CPU & Real $4^3$ downfolded array & 64 QDs, 288 edges & SHA-256, Herm.\ \& $\mathcal{T}$ & PASS \\
+\bottomrule
+\end{tabular}%
+}%
+}
+\end{table}
+
+\subsection{Published Loop-3 cross-code and experimental nanostructure anchors}
+\label{sec:bench_loop3}
+
+Figure~\ref{fig:loop3} and Table~\ref{tab:bench_loop3} report the two Loop-3 cross-code and experimental regression anchors.
+Anchor~1 tracks the signed subband gap $E_1 - H_1$ of a 1D $[001]$ $\mathrm{HgTe/Hg_{0.3}Cd_{0.7}Te}$ quantum well across $d \in [4.5, 9.0]\,\mathrm{nm}$, obtaining $d_c = 6.46\,\mathrm{nm}$ (Novik 2005 strained), $6.45\,\mathrm{nm}$ (\texttt{kdotpy} strained), and $6.22\,\mathrm{nm}$ (unstrained), bracketing the experimental $d_c \approx 6.3\,\mathrm{nm}$ topological inversion point \cite{Konig2007,Konig2008,Buttner2011,Novik2005,Beugeling2025}.
+Anchor~2 sweeps 3D spherical HgTe/CdTe quantum dots across $D \in [3.5, 11.0]\,\mathrm{nm}$ at $0\,\mathrm{K}$ and $300\,\mathrm{K}$ \cite{Hansen1982}, agreeing within $<4\%$ with both atomistic \texttt{HgTe\_\allowbreak sp3d5s\_\allowbreak star} \texttt{ChebFD} (Allan \& Delerue 2012 \cite{AllanDelerue2012HgTe}) and colloidal mid-infrared optical measurements (Keuleyan et al.\ \cite{Keuleyan2011}, Lhuillier et al.\ \cite{Lhuillier2012}).
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=0.96\textwidth]{figures/fig6_loop3_anchors.pdf}
+\caption{Published Loop-3 validation anchors computed with \texttt{kane3d} v2.1.0 with direct experimental and tight-binding overlays. (a)~Anchor~1: 1D $[001]$ HgTe quantum-well critical inversion thickness $d_c$ overlaid with K\"onig et al.\ \cite{Konig2008} and B\"uttner et al.\ \cite{Buttner2011}. (b)~Anchor~2: 3D spherical HgTe/CdTe continuum 8-band Kane $E_g(D)$ ($0\,\mathrm{K}$ and $300\,\mathrm{K}$) overlaid with atomistic $sp^3d^5s^*$ tight-binding \cite{AllanDelerue2012HgTe} and colloidal optical data \cite{Keuleyan2011,Lhuillier2012}.}
+\label{fig:loop3}
+\end{figure}
+
+\begin{table}[tbp]
+\centering
+\caption{Summary of published Loop-3 validation anchors in \texttt{kane3d} v2.1.0.}
+\label{tab:bench_loop3}
+{\scriptsize
+\setlength{\tabcolsep}{4.0pt}
+\renewcommand{\arraystretch}{0.96}
+\noindent\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}l l l l l@{}}
+\toprule
+Validation anchor & Configuration & \texttt{kane3d} v2.1.0 result & Published reference & Residual / Kramers gate \\
+\midrule
+Anchor 1 (1D $[001]$ QW) & Novik 2005 + Eshelby strain & $d_c = 6.46\,\mathrm{nm}$ & $6.3\,\mathrm{nm}$ \cite{Konig2007,Konig2008,Buttner2011,Beugeling2025} & $\le 4.1\times 10^{-15}\,\mathrm{eV}$ / $\le 9.2\times 10^{-15}\,\mathrm{eV}$ \\
+Anchor 1 (1D $[001]$ QW) & \texttt{kdotpy} card + Eshelby strain & $d_c = 6.45\,\mathrm{nm}$ & $6.3\,\mathrm{nm}$ \cite{Beugeling2025} & $\le 4.1\times 10^{-15}\,\mathrm{eV}$ / $\le 9.2\times 10^{-15}\,\mathrm{eV}$ \\
+Anchor 1 (1D $[001]$ QW) & Novik 2005 unstrained & $d_c = 6.22\,\mathrm{nm}$ & $6.3\,\mathrm{nm}$ \cite{Novik2005} & $\le 4.1\times 10^{-15}\,\mathrm{eV}$ / $\le 9.2\times 10^{-15}\,\mathrm{eV}$ \\
+Anchor 2 (3D HgTe QD) & PW-Kane8 ($D=3.5\to 11\,\mathrm{nm}$, 300 K) & $0.91\to 0.21\,\mathrm{eV}$ & Exp.\ \cite{Keuleyan2011,Lhuillier2012} \& TB \cite{AllanDelerue2012HgTe} &Loop-2 PASS ($<2\%$ high-$k$) \\
+Anchor 2 (3D HgTe QD) & Atomistic \texttt{HgTe\_\allowbreak sp3d5s\_\allowbreak star} & $1.188\to 0.195\,\mathrm{eV}$ & Allan \& Delerue \cite{AllanDelerue2012HgTe} ($\le 4\%$) & $\le 1.98\times 10^{-7}\,\mathrm{eV}$ / $\le 2.5\times 10^{-12}\,\mathrm{eV}$ \\
+\bottomrule
+\end{tabular}%
+}%
+}
+\end{table}
+
+\clearpage
+\subsection{End-to-end physical validation suites: gated HgTe QDSL FETs, rocksalt PbS thermal crossovers, and collective perovskite superfluorescence}
+\label{sec:bench_v23_cases}
+
+To complement the Track~A/B algorithmic scaling benchmarks and Loop-3 single-nanostructure anchors above, Figures~\ref{fig:v23_case1_hgte}--\ref{fig:v23_case3_perovskite} and Table~\ref{tab:v23_physics_cases} report three end-to-end multi-physics superlattice validation suites generated via \texttt{kane3d.\allowbreak physics\_\allowbreak cases} and audited by the fail-closed SHA-256 macro pipeline (\texttt{scripts/\allowbreak ingest\_\allowbreak v23\_\allowbreak cases\_\allowbreak into\_\allowbreak manuscript.\allowbreak py}). \vTwoThreeProvenanceNote
+
+\paragraph{Case 1: Dense 93-point Fermi/coherence crossover, bond percolation, and self-consistent 3D gated HgTe QDSL FETs.}
+Figure~\ref{fig:v23_case1_hgte}(a) replaces v2.1.0's coarse 8-point Fermi check with a \cOneNEfPoints-point Nyquist-safe log-PCHIP sweep across phase-coherence broadening $\eta \in [8, 100]\,\mathrm{meV}$ in a $10$-mode $C^1$ epitaxially necked ($L_{\mathrm{rod}} = 0.000\,\mathrm{nm}$) 3D HgTe QDSL, capturing the collapse of the $1S_e$--$1P_e$ minigap peak-to-valley ratio from $\cOneCoherencePeakValleyEightmeV\times$ ($\eta = 8\,\mathrm{meV}$) to $\cOneCoherencePeakValleyOneZeroZeromeV\times$ ($\eta = 100\,\mathrm{meV}$) as dephasing washes out coherent miniband interference \cite{Lan2020,Zhang2024}.
+In Figure~\ref{fig:v23_case1_hgte}(b), projecting $H$ and $M_x$ onto the unwrapped two-terminal spanning backbone separates true DC bond percolation across $p_{\mathrm{neck}} \in [1.0, 0.30]$ from unprojected finite-$\eta$ intra-island AC polarization below the 2D bond threshold $p_c = 0.50$.
+In Figure~\ref{fig:v23_case1_hgte}(c), \cOneNVgPoints-step 3D self-consistent Thomas--Fermi Newton--Armijo gating (Eq.~\eqref{eq:subgrid_hubbard}, averaging \cOneMeanScfItersPristine{} Newton iterations per bias point) resolves the non-monotonic $1S_e \to 1P_e$ negative-transconductance dip ($\min g_m = \cOneFetMinGmMinigapUSV\,\mu\mathrm{S\,V^{-1}}$) and $\cOneFetOnOffPristineDecades$-decade ON/OFF modulation in ordered QDSLs versus trap-pinned subthreshold broadening ($\cOneFetOnOffDefectedDecades$ decades) under $7\%$ size polydispersity, $10^\circ$ tilt disorder, and $6\%$ mid-gap trap dots \cite{Lan2020,Yang2022,Chen2019,Greboval2019}.
+
+\begin{figure}[t!]
+\centering
+\includegraphics[width=\textwidth]{figures/fig7_hgte_fet_coherence.pdf}
+\caption{Case~1 HgTe QDSL FET and phase-coherence/defect validation (\vTwoThreeTierBadge). (a)~Dense \cOneNEfPoints-point Kubo--Bastin Fermi-energy sweep across phase-coherence broadening $\eta \in [8, 100]\,\mathrm{meV}$ resolving the coherent $1S_e$--$1P_e$ minigap dip and its dephased crossover. (b)~3D versus 2D neck-percolation conductivity comparing unwrapped spanning-backbone DC projection against unprojected finite-$\eta$ AC island leakage across $p_{\mathrm{neck}}$. (c)~\cOneNVgPoints-step self-consistent 3D top-gated QDSL FET transfer characteristics comparing ordered coherent versus disordered trap-containing channels.}
+\label{fig:v23_case1_hgte}
+\end{figure}
+
+\paragraph{Case 2: Rocksalt PbS size-dependent $\partial E_g/\partial T$ sign crossover and thermally activated vs.\ band-like superlattice mobility.}
+Figure~\ref{fig:v23_case2_pbs}(a) evaluates the 20-band Poddubny $sp^3d^5s^*+\mathrm{SOC}$ rocksalt PbS thermal gap shift across \cTwoNTemperaturePoints{} temperatures ($20\text{--}350\,\mathrm{K}$) with Wills--Harrison dilation ($\cTwoBulkTeDEgDTMeVK\,\mathrm{meV\,K^{-1}}$ bulk TE contribution) and Jacobian-normalized ($J_p(L) = \cTwoLPointJacobianJp$) Fan--Debye--Waller coupling, reproducing both the bulk positive linear slope ($\cTwoBulkFullDEgDTMeVK\,\mathrm{meV\,K^{-1}}$ vs.\ $+0.50\,\mathrm{meV\,K^{-1}}$ \cite{Dalven1969,Olkhovets1998}) and its confinement suppression to $\cTwoQdEightpFivenmDEgDTMeVK\,\mathrm{meV\,K^{-1}}$ ($D=8.5\,\mathrm{nm}$) and sign reversal to $\cTwoQdTwopFivenmDEgDTMeVK\,\mathrm{meV\,K^{-1}}$ at $D=2.5\,\mathrm{nm}$ \cite{Olkhovets1998,Dey2013,Krauss1997}.
+Figures~\ref{fig:v23_case2_pbs}(b)--(c) track carrier-conserving mobility $\mu(T)$ and polaron-dressed miniband width $W_e(T)$ versus phonon broadening $2\eta_{\mathrm{ph}}(T)$ across three structural regimes: thermally activated transport ($\mu_{300\mathrm{K}}/\mu_{20\mathrm{K}} = \cTwoActivatedRatioThreeZeroZeroOverTwoZeroK\times$) in narrow-neck disordered $\langle 100\rangle$ arrays ($d_{\mathrm{neck}}/D=0.22$), a non-monotonic mobility maximum at $T^* = \cTwoCryopeakTStarK\,\mathrm{K}$ in intermediate $\langle 100\rangle$ arrays ($d_{\mathrm{neck}}/D=0.39$), and band-like metallic cooling ($\partial\mu/\partial T < 0$, rising from $\cTwoBandlikeMuThreeZeroZeroKCmTwoVs$ at $300\,\mathrm{K}$ to $\cTwoBandlikeMuTwoZeroKCmTwoVs\,\mathrm{cm^2\,V^{-1}\,s^{-1}}$ at $20\,\mathrm{K}$) in wide-neck $\langle 110\rangle$ epitaxially fused superlattices ($d_{\mathrm{neck}}/D=0.62$) where $W_e(T) > 2\eta_{\mathrm{ph}}(T)$ \cite{Whitham2016,Liu2019,Yazdani2020,Septianto2023,Abelson2022}.
+
+\begin{figure}[t!]
+\centering
+\includegraphics[width=\textwidth]{figures/fig8_pbs_thermal_crossover.pdf}
+\caption{Case~2 Rocksalt PbS QDSL temperature-dependent electronic and transport crossover (\vTwoThreeTierBadge). (a)~Size-dependent thermal gap shift $\Delta E_g(T) = E_g(T) - E_g(20\,\mathrm{K})$ from $D=2.5$ to $8.5\,\mathrm{nm}$ showing confinement suppression of the positive IV--VI $L$-point $\partial E_g/\partial T$ slope. (b)~Carrier-conserving Kubo--Bastin mobility $\mu(T)$ spanning thermally activated ($\langle 100\rangle$, $d_n/D=0.22$), non-monotonic intermediate ($\langle 100\rangle$, $d_n/D=0.39$), and band-like metallic ($\langle 110\rangle$, $d_n/D=0.62$) regimes. (c)~Competing polaron-narrowed miniband width $W_e(T)$ versus acoustic + Fr\"ohlich LO-phonon linewidth $2\eta_{\mathrm{ph}}(T)$.}
+\label{fig:v23_case2_pbs}
+\end{figure}
+
+\paragraph{Case 3: Cubic $Pm\bar{3}m$ $\mathrm{CsPbBr_3}$ collective superfluorescence, superabsorption, and superlattice structure-design correlation.}
+Starting from gauge-invariant $3\times 4$ spinor velocity SVD ($\tau_0 = \cThreeTauZeroMonomerPs\,\mathrm{ps}$ monomer radiative lifetime \cite{Becker2018} and $3.80\times 10^{-9}$ periodic Peierls $f$-sum relative error), Figure~\ref{fig:v23_case3_perovskite}(a) simulates 4-level single-exciton-blockaded Dicke superfluorescence bursts across structural quality and temperature: ordered cryogenic ($6\,\mathrm{K}$) 3D cubic $\mathrm{CsPbBr_3}$ superlattices exhibit a $\cThreeOrderedEtaSrX\times$ superradiant eigenmode speedup, delayed cooperative burst ($t_D = \cThreeOrderedTDelayPs\,\mathrm{ps}$, $\tau_{\mathrm{SF}} = \cThreeOrderedTauSfPs\,\mathrm{ps}$, peak dynamic coherence $N_{\mathrm{coh}} = \cThreeOrderedNcohPeak$), and $<1.1\times 10^{-4}$ photon-number conservation error, whereas $\sigma_E = 35\,\mathrm{meV}$ polydispersity with vacancies/traps ($N_{\mathrm{coh}} \to \cThreeDisorderedThreeFivemeVNcohPeak$) or $150\,\mathrm{K}$ LO-phonon dephasing quenches the burst into stretched single-emitter decay \cite{Raino2018,Blach2022,Mattiotti2020,Mattiotti2023}.
+Figure~\ref{fig:v23_case3_perovskite}(b) compares 1D chain, 2D slab, 3D simple-cubic, and 3D $\mathrm{ABO_3}$-type binary perovskite superlattices ($\cThreeAboThreeBinaryEtaSrX\times$ radiative speedup \cite{Cherniukh2021}), while Figure~\ref{fig:v23_case3_perovskite}(c) and $2\times$ 3D-FFT dTWA trajectories ($N_{\mathrm{QD}} = \cThreeDtwaLargeNqd$, $\cThreeDtwaOrderedOverDisorderedPeakX\times$ ordered-over-disordered peak enhancement) quantify the $\cThreeOrderedSaEnhancementX\times$ cooperative Dicke-ladder superabsorption enhancement \cite{Higgins2014,Yang2021,Quach2022}.
+
+\begin{figure}[t!]
+\centering
+\includegraphics[width=\textwidth]{figures/fig9_perovskite_sf_sa.pdf}
+\caption{Case~3 Cubic $Pm\bar{3}m$ $\mathrm{CsPbBr_3}$ QDSL collective superfluorescence and superabsorption validation (\vTwoThreeTierBadge). (a)~Time-resolved 4-level single-exciton-blockaded radiative photon rate $I_{\mathrm{rad}}(t)$ showing delayed Dicke superfluorescence bursts in ordered $6\,\mathrm{K}$ superlattices and progressive quenching under energetic/tilt disorder, vacancies/traps, and $150\,\mathrm{K}$ LO-phonon dephasing. (b)~Superradiant speedup $\eta_{\mathrm{SR}}$ and bright-mode coherence number $N_{\mathrm{coh}}$ across 1D chain, 2D slab, 3D cubic, and 3D $\mathrm{ABO_3}$ binary superlattice designs. (c)~Cooperative mid-ladder Dicke superabsorption rate enhancement versus $N_{\mathrm{coh}}$.}
+\label{fig:v23_case3_perovskite}
+\end{figure}
+
+\begin{table}[t!]
+\centering
+\caption{Summary of end-to-end v2.3 multi-physics QDSL validation suites (\vTwoThreeTierBadge), physical mechanisms, headline metrics ingested from SHA-256-verified JSON outputs, and experimental/theoretical literature anchors.}
+\label{tab:v23_physics_cases}
+{\scriptsize
+\setlength{\tabcolsep}{3.8pt}
+\renewcommand{\arraystretch}{1.04}
+\noindent\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}l l l l l@{}}
+\toprule
+Suite / Crystal family & Physical regime \& defects & Solver \& invariance guards & Verified \texttt{kane3d} metric & Literature anchors \\
+\midrule
+Case 1A: HgTe QDSL (ZB) & \cOneNEfPoints-pt $E_F$, $\eta=8\to 100\,\mathrm{meV}$, $p_{\mathrm{neck}}$ & 10-mode $SO(3)\times SU(2)$, PCHIP, backbone & Peak/valley $\cOneCoherencePeakValleyEightmeV\times \to \cOneCoherencePeakValleyOneZeroZeromeV\times$ & \cite{Lan2020,Zhang2024} \\
+Case 1B: 3D Gated HgTe FET & \cOneNVgPoints-pt $V_G$, $7\%$ $\sigma_R$, $6\%$ mid-gap traps & $\Delta U_c^{\mathrm{sub}}$ 3D TF-Newton (\cOneMeanScfItersPristine{} it./pt) & ON/OFF $10^{\cOneFetOnOffPristineDecades}\to 10^{\cOneFetOnOffDefectedDecades}$; $\min g_m=\cOneFetMinGmMinigapUSV\,\mu\mathrm{S/V}$ & \cite{Lan2020,Yang2022,Chen2019,Greboval2019} \\
+Case 2A: PbS $E_g(T, D)$ (RS) & \cTwoNTemperaturePoints-pt $T=20\text{--}350\,\mathrm{K}$, $D=2.5\text{--}8.5\,\mathrm{nm}$ & Wills--Harrison TE + $J_p(L)=\cTwoLPointJacobianJp$ Fan--DW & $\partial E_g/\partial T: \cTwoQdTwopFivenmDEgDTMeVK \to \cTwoBulkFullDEgDTMeVK\,\mathrm{meV/K}$ & \cite{Dalven1969,Olkhovets1998,Dey2013,Krauss1997} \\
+Case 2B: PbS $\langle 100\rangle/\langle 110\rangle$ $\mu(T)$ & Activated ($0.22$) vs.\ peak ($0.39$) vs.\ band ($0.62$) & Envelope $\zeta_{\mathrm{pol}}(T)$, $O_h/D_{2h}$ $\mathbf{k}$-star, fixed $n$ & Act.\ $\cTwoActivatedRatioThreeZeroZeroOverTwoZeroK\times$; $T^*=\cTwoCryopeakTStarK\,\mathrm{K}$; $\mu_{300\mathrm{K}}=\cTwoBandlikeMuThreeZeroZeroKCmTwoVs$ & \cite{Whitham2016,Liu2019,Yazdani2020,Septianto2023,Abelson2022} \\
+Case 3A: $\mathrm{CsPbBr_3}$ SF ($Pm\bar{3}m$) & $6\text{--}150\,\mathrm{K}$, $\sigma_E=0\text{--}35\,\mathrm{meV}$, vac./traps & $3\times 4$ SVD, $\Gamma_{\mathrm{rad}}\succeq 0$, 4-level ETD-RK2 & $\tau_0=\cThreeTauZeroMonomerPs\,\mathrm{ps}$; $\eta_{\mathrm{SR}}=\cThreeOrderedEtaSrX\times$; $t_D=\cThreeOrderedTDelayPs\,\mathrm{ps}$ & \cite{Becker2018,Raino2018,Blach2022,Mattiotti2020,Mattiotti2023} \\
+Case 3B: $\mathrm{ABO_3}$ Design \& SA & 1D/2D/3D/$\mathrm{ABO_3}$ + $2\times$ FFT-dTWA ($\cThreeDtwaLargeNqd$ QDs) & Periodic $f$-sum ($3.8\times 10^{-9}$), CRN dTWA & $\mathrm{ABO_3}$ $\cThreeAboThreeBinaryEtaSrX\times$; SA $\cThreeOrderedSaEnhancementX\times$; dTWA $\cThreeDtwaOrderedOverDisorderedPeakX\times$ & \cite{Cherniukh2021,Higgins2014,Yang2021,Quach2022} \\
+\bottomrule
+\end{tabular}%
+}%
+}
+\end{table}
+\clearpage
+
+\subsection{Zero-fit mesoscopic quantum anomaly atlas, out-of-geometry 3D slab MDL laws, Path-B minimax protocols, and dynamical CQD regimes}
+\label{sec:bench_neoai_discovery}
+
+Figure~\ref{fig:neoai_discovery} and Table~\ref{tab:neoai_discovery_summary} report the verified GPU campaign results produced by \texttt{kane3d.\allowbreak discovery} across NVIDIA A100-SXM4-40GB and NVIDIA L4 instances, bound directly to SHA-256-verified JSON artifacts via \texttt{scripts/\allowbreak generate\_\allowbreak neoai\_\allowbreak discovery\_\allowbreak manuscript\_\allowbreak assets.\allowbreak py} and audited by \texttt{scripts/\allowbreak verify\_\allowbreak neoai\_\allowbreak discovery\_\allowbreak predicates.\allowbreak py} (\texttt{D1}--\texttt{D6} \texttt{VERIFIED}).
+
+\paragraph{19-round full-Schur discovery atlas, $1.05\mathrm{M}$-column rare-tail AMS parity, and $1.57\mathrm{M}$-column finite-size scaling.}
+Across \dNeoNDeepRounds{} independent evolutionary/Bayesian discovery rounds pooling \dNeoTotalSchurEvals{} full-Schur $2\times 2\times 20$ open-system evaluations (\dNeoTotalAnomaliesTenX{} columns exceeding $10\times$ quantum-versus-classical divergence, $\dNeoTenXYieldPct\%$ yield) and \dNeoTotalGpuTailCols{} batched GPU column screens, every realization satisfied scattering-matrix unitarity and Kirchhoff current conservation to $\le \dNeoMaxUnitarityRes$, while mixed-precision \texttt{complex64}/\texttt{float64}-accumulated GPU sweeps agreed with exact \texttt{complex128} anchors within $\le \dNeoMaxCOneTwoEightDrift$ relative raw-conductance drift.
+In the \dNeoPhaseOneTailCols-column rare-tail verification suite, 16-level Crank--Nicolson AMS (\dNeoAmsCnDefect{} empirical Gaussian covariance defect) reproduced brute-force Monte Carlo tail probabilities on $77\,\mathrm{K}$ PbSe ($\dNeoPbSeAmsTailPct\%$ AMS versus $\dNeoPbSeMcTailPct\%$ MC) at $32\times$ lower sample cost.
+In Figure~\ref{fig:neoai_discovery}(a), \dNeoPhaseTwoFssCols-column finite-size scaling across $L_z \in \{6, 10, 14, 20, 28, 40\}$ confirms that the clean $300\,\mathrm{K}$ Zone~A0 PbS superlattice control obeys strict Ohmic series-resistance scaling ($1/G_Q \propto L_z$ with $R^2 = \dNeoZoneAZeroOhmicRTwo$, effective coherence scale $\xi_{\mathrm{eff}} = \dNeoZoneAZeroXiDots$ dots), whereas $77\,\mathrm{K}$ HgTe resonant Dirac-neck channels (`Zone A1`) sustain $>10^5\times$ upper-tail tunneling enhancements that fade below $1.5\times$ at $300\,\mathrm{K}$, and odd-biplane-step $77\,\mathrm{K}$ PbSe (`Zone A2`) deepens destructive valley-Fano dark-current blocking from $G_Q/G_C = \dNeoPbSeFanoGqGcSix$ ($L_z=6$) to $\dNeoPbSeFanoGqGcForty$ ($L_z=40$).
+
+\paragraph{Blind $L_z=20$ OOD bare-primitive MDL laws, $256$-QD 3D slab crossover, and Path-B minimax dirty-film separability.}
+Without pre-baked percolation or Weibull macros, the dimensionally typed bare-primitive MDL distiller recovered compact physical laws across all four priority zones on blind $L_z = 20$ OOD holdouts:
+Zone~A1 HgTe resonant-neck conductance ratio ($R^2 = \dNeoAOneOodRTwo$, median OOD error $\dNeoAOneOodErrPct\%$),
+Zone~A2 PbSe odd-step Fano dark-current suppression ($R^2 = \dNeoATwoOodRTwo$, median error $\dNeoATwoOodErrPct\%$),
+Zone~A3 HgTe miniband Auger suppression ($R^2 = \dNeoAThreeOodRTwo$), and
+Zone~A4 $\mathrm{CsPbBr_3}$ polaronic superabsorption ($R^2 = \dNeoAFourOodRTwo$, median error $\dNeoAFourOodErrPct\%$).
+Evaluated zero-shot in exact \texttt{complex128} across wider 3D transverse slabs from $1\times 1\times 16$ ($16$ QDs) to $4\times 4\times 16$ ($256$ QDs, unitarity $\le \dNeoSlabMaxUnitRes$, Figure~\ref{fig:neoai_discovery}b), the $2\times 2\times 20$-discovered bare-primitive laws generalize without refitting to $\dNeoSlabAOneFourErrPct\%$ median error on $4\times 4\times 16$ HgTe, $\dNeoSlabATwoThreeErrPct\%$ on $3\times 3\times 16$ PbSe, and $\dNeoSlabAFourFourErrPct\%$ on $4\times 4\times 16$ $\mathrm{CsPbBr_3}$.
+Under Path-B Duhem--Quine dirty-film optimization (Figure~\ref{fig:neoai_discovery}c), naive single-mesa DC measurements collapse below $0.2\sigma_{\mathrm{meas}}$, whereas Protocol~B1+B2 achieves $\dNeoAOnePathBSigma\sigma_{\mathrm{meas}}$ (`A1`), $\dNeoATwoPathBSigma\sigma_{\mathrm{meas}}$ (`A2`), and $\dNeoAThreePathBSigma\sigma_{\mathrm{meas}}$ (`A3`), and Protocol~B3 dual-fluence saturation achieves $\dNeoAFourPathBSigma\sigma_{\mathrm{meas}}$ (`A4`) while maintaining $0.00\sigma$ on null quantum-equals-classical controls and $5/5$ accuracy on blind synthetic wafers.
+
+\paragraph{Time-dependent mesoscopic CQD dynamical regimes (\texttt{Q1}--\texttt{Q7}, \texttt{Q10}).}
+Figure~\ref{fig:neoai_discovery}(d) and the lower block of Table~\ref{tab:neoai_discovery_summary} summarize the seven dynamical superlattice mechanisms resolved by \texttt{discovery.\allowbreak dynamics}:
+(i)~3D-BZ 4-body Auger phase-space convolutions (\texttt{Q1}) identify a $\dNeoQOnePeakBlockadeX\times$ intra-miniband suppression window when $W_c < E_{g,\min}$;
+(ii)~in $0.50\,\mathrm{eV}$ SWIR HgTe QD solids (\texttt{Q2}, Markov probability conservation $\dNeoQTwoMarkovRes$), impact-ionization multiple exciton generation survives only in an intermediate neck window ($d_{\mathrm{neck}}/D \approx 0.24\text{--}0.40$, peaking at $\dNeoQTwoPeakIqePct\%$ IQE across \dNeoQTwoNRegimesOverOneZeroFive{} regimes $>105\%$) before coherent inter-dot exciton dissociation $k_{\mathrm{hop}} \propto t_e^2$ outpaces $k_{\mathrm{MEG}}$ at $d_{\mathrm{neck}}/D \ge 0.56$;
+(iii)~6-branch superlattice lattice dynamics (\texttt{Q3+Q6}) yields folded $32.2\text{--}96.1\,\mathrm{GHz}$ collective acoustic modes separated by a translation--libration minigap, while reduced Fr\"ohlich polarity and BHZ $\Gamma_8$--$\Gamma_6$ spinor orthogonality slow intraband hot-carrier cooling in inverted-gap HgTe to $\dNeoQThreeHgTeCoolPs\,\mathrm{ps}$ ($\dNeoQThreeCoolSlowdownX\times$ slower than normal-gap CdTe at $\dNeoQThreeCdTeCoolPs\,\mathrm{ps}$ and $5.3\times$ slower than PbS at $\dNeoQThreePbSCoolPs\,\mathrm{ps}$, enabling $\dNeoQThreeHgTeExtractPct\%$ ballistic extraction);
+(iv)~$10{,}000$-nanocrystal 3D-FFT dyadic coupled-dipole solves (\texttt{Q4}) reach $\dNeoQFourPeakSaGainX\times$ polaronic superabsorption gain;
+(v)~9-harmonic \texttt{complex128} Shirley--Floquet drives (\texttt{Q5}) switch \dNeoQFiveNSwitchedPts/\dNeoQFiveTotalPts{} trivial phase points into gapped $\mathbb{Z}_2 = 1$ Floquet topological states;
+(vi)~superposing a 4-decade neck-ligand residence distribution (\texttt{Q7}) transforms single-trap Lorentzian random telegraph noise ($1/f^{\dNeoQSevenSingleAlpha}$) into genuine $1/f^{\dNeoQSevenBroadAlpha}$ flicker noise ($R^2 = \dNeoQSevenBroadRTwo$); and
+(vii)~2D \texttt{complex128} split-step wavepacket dynamics (\texttt{Q10}, norm residual $\dNeoQTenNormRes$) demonstrates reversible ballistic exciton conveyor transport inside a $45\,\mathrm{meV}$ moving ferroelectric domain-wall Stark trap ($\dNeoQTenForwardFiftyPct\%$ forward and $\dNeoQTenReverseFiftyPct\%$ post-reversal capture at $50\,\mathrm{nm/ps}$) up to a Landau--Zener depinning threshold $v_c = \dNeoQTenVCritNmPs\,\mathrm{nm/ps}$.
+
+\begin{figure}[t!]
+\centering
+\includegraphics[width=\textwidth]{figures/fig10_neoai_quantum_discovery.pdf}
+\caption{Zero-fit quantum-versus-classical mesoscopic discovery, out-of-geometry 3D slab MDL generalization, Path-B minimax dirty-film separability, and dynamical CQD superlattice regimes computed with \texttt{kane3d.\allowbreak discovery}. (a)~\dNeoPhaseTwoFssCols-column finite-size scaling ($L_z = 6\to 40$) contrasting clean $300\,\mathrm{K}$ Zone~A0 PbS Ohmic scaling ($R^2 = \dNeoZoneAZeroOhmicRTwo$) against $77\,\mathrm{K}$ HgTe resonant Dirac-neck tunneling, $300\,\mathrm{K}$ thermal dephasing fade, and $77\,\mathrm{K}$ PbSe odd-step Fano suppression. (b)~Exact \texttt{complex128} $1\times 1\times 16 \to 4\times 4\times 16$ ($256$-QD) 3D slab crossover overlaid with zero-shot predictions from $2\times 2\times 20$ bare-primitive MDL laws. (c)~Path-B worst-case dirty-film separability $\Delta_{\mathrm{sep}}/\sigma_{\mathrm{meas}}$ comparing naive single-mesa DC collapse against Protocols~B1+B2 and B3 alongside 19-round blind $L_z=20$ OOD $R^2$. (d)~Time-dependent CQD regimes showing Q2 SWIR HgTe QD-solid MEG IQE versus neck ratio (bottom/left axes) and Q10 reversible ferroelectric domain-wall exciton conveyor capture versus wall velocity $v_{\mathrm{wall}}$ (top/right axes).}
+\label{fig:neoai_discovery}
+\end{figure}
+
+\begin{table}[t!]
+\centering
+\caption{Summary of SHA-256-verified \texttt{kane3d.\allowbreak discovery} Stage~1--3 mesoscopic quantum anomaly, bare-primitive MDL, Path-B minimax, and dynamical CQD benchmarks across NVIDIA A100-SXM4-40GB and L4 GPUs.}
+\label{tab:neoai_discovery_summary}
+{\scriptsize
+\setlength{\tabcolsep}{3.6pt}
+\renewcommand{\arraystretch}{1.03}
+\noindent\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}l l l l l@{}}
+\toprule
+Discovery suite / probe & System \& scale & Bare-primitive law or solver & Verified headline metric & Gate / Path-B status \\
+\midrule
+Global 19-round atlas & \dNeoTotalSchurEvals{} Schur + \dNeoTotalGpuTailCols{} tail cols & Non-Herm.\ Schur + B\"uttiker vs.\ Kirchhoff & \dNeoTotalAnomaliesTenX{} ($>10\times$, $\dNeoTenXYieldPct\%$) & Unit.\ $\le\dNeoMaxUnitarityRes$; \texttt{c128} $\le\dNeoMaxCOneTwoEightDrift$ \\
+Zone A0 clean control & PbS $300\,\mathrm{K}$, \dNeoPhaseTwoFssCols{} FSS cols ($L_z\le 40$) & Matched phonon + 3D neck Poisson & Ohmic $1/G\propto L_z$ $R^2=\dNeoZoneAZeroOhmicRTwo$ & $\xi_{\mathrm{eff}}=\dNeoZoneAZeroXiDots$ dots ($0.00\sigma$ null) \\
+Zone A1 Dirac neck & HgTe $77\,\mathrm{K}$, $2\times 2\times 20 \to 4\times 4\times 16$ & $\langle\Delta E_{\mathrm{sad}}\rangle/(k_B T) + d_n/D$ & Blind OOD $R^2=\dNeoAOneOodRTwo$ ($\dNeoAOneOodErrPct\%$ err) & $\dNeoAOnePathBSigma\sigma_{\mathrm{meas}}$ (\texttt{B1+B2}); 3D $\dNeoSlabAOneFourErrPct\%$ \\
+Zone A2 odd-step Fano & PbSe $77\,\mathrm{K}$, \dNeoPhaseOneTailCols{} MC + 16-lvl AMS & $\tfrac{4}{3}(2p_{\mathrm{step}}/\Pi_{\mathrm{dis}} + \Pi_{\mathrm{dis}} + \ell_\phi/L_z)$ & OOD $R^2=\dNeoATwoOodRTwo$; AMS $\dNeoPbSeAmsTailPct\%$ vs.\ MC $\dNeoPbSeMcTailPct\%$ & $\dNeoATwoPathBSigma\sigma_{\mathrm{meas}}$ (\texttt{B1+B2}); CN $\dNeoAmsCnDefect$ \\
+Zone A3 Auger blockade & HgTe $70\,\mathrm{K}$ + 3D-BZ 4-body (\texttt{Q1}) & $\min(e^{11}, e^{(d_n/D)/\Pi_{\mathrm{dis}}}(8+d_n/D)/(2+\Pi_C))$ & OOD $R^2=\dNeoAThreeOodRTwo$; 3D-BZ $\dNeoQOnePeakBlockadeX\times$ supp. & $\dNeoAThreePathBSigma\sigma_{\mathrm{meas}}$ (\texttt{B1+B2}); zero macros \\
+Zone A4 + \texttt{Q4} optics & $\mathrm{CsPbBr_3}$ $10\text{--}65\,\mathrm{K}$ + $10{,}000$-NC FFT & $\Pi_{\mathrm{coop}} + \max(1,\Pi_{\mathrm{coop}})$ & OOD $R^2=\dNeoAFourOodRTwo$; $10\mathrm{k}$-NC $\dNeoQFourPeakSaGainX\times$ gain & $\dNeoAFourPathBSigma\sigma_{\mathrm{meas}}$ (\texttt{B3}); 3D $\dNeoSlabAFourFourErrPct\%$ \\
+\midrule
+\texttt{Q2} SWIR QD-solid MEG & $0.50\,\mathrm{eV}$ HgTe QDSL ($24^3$ BZ + Markov) & 3D-BZ FFT impact ioniz.\ vs.\ $k_{\mathrm{hop}}$ & Peak $\dNeoQTwoPeakIqePct\%$ IQE (\dNeoQTwoNRegimesOverOneZeroFive{} pts $>105\%$) & Markov $\sum p_i - 1 = \dNeoQTwoMarkovRes$ \\
+\texttt{Q3+Q6} phonons/cooling & $6\,\mathrm{nm}$ HgTe vs.\ CdTe/PbS ($28^3$ $\mathbf{q}$-grid) & $6\times 6$ transl.--libr.\ $D(\mathbf{q})$ + BHZ spinor & $32\text{--}96\,\mathrm{GHz}$; $\tau_{\mathrm{cool}}=\dNeoQThreeHgTeCoolPs\,\mathrm{ps}$ ($\dNeoQThreeCoolSlowdownX\times$ CdTe) & $\dNeoQThreeHgTeExtractPct\%$ hot extraction; Herm.\ $0.0$ \\
+\texttt{Q5} + \texttt{Q7} Floquet \& $1/f$ & $36\times 36$ Shirley--Floquet; $16{,}384$ RTS traj. & 9-harm.\ BHZ \texttt{c128}; 4-dec.\ ligand chain & \dNeoQFiveNSwitchedPts/\dNeoQFiveTotalPts{} $\mathbb{Z}_2=1$; $1/f^{\dNeoQSevenBroadAlpha}$ ($R^2=\dNeoQSevenBroadRTwo$) & Single-trap RTS $1/f^{\dNeoQSevenSingleAlpha}$ falsified \\
+\texttt{Q10} exciton conveyor & $256\times 128$ \texttt{c128} split-step ($2{,}400$ steps) & Pulsed reversing $45\,\mathrm{meV}$ Stark wall & $v_c=\dNeoQTenVCritNmPs\,\mathrm{nm/ps}$; $\dNeoQTenForwardFiftyPct\%/\dNeoQTenReverseFiftyPct\%$ capture & Norm drift $\dNeoQTenNormRes$ (PASS) \\
+\bottomrule
+\end{tabular}%
+}%
+}
+\end{table}
+\clearpage

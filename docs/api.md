@@ -1,32 +1,10 @@
-# `kane3d` API Reference
+# kane3d API Reference
 
-Public Python API for `kane3d` (`v1.0.0`).
-
-## Schema and Crystal Contracts
-
-### Declarative simulation specification
-
-::: kane3d.schema.spec
-    options:
-      show_root_heading: false
-      show_source: false
-      show_if_no_docstring: true
-      filters:
-        - "!^_"
-
-### Realized crystal contract and hopping-graph certification
-
-::: kane3d.schema.crystal_contract
-    options:
-      show_root_heading: false
-      show_source: false
-      show_if_no_docstring: true
-      filters:
-        - "!^_"
+Public Python API for kane3d v2.6.1rc1.
 
 ## Materials
 
-### Continuum material database and ellipticity verification
+### Material database
 
 ::: kane3d.materials.database
     options:
@@ -38,7 +16,7 @@ Public Python API for `kane3d` (`v1.0.0`).
 
 ## Geometry
 
-### Periodic composition fields
+### Geometry fields
 
 ::: kane3d.geometry.fields
     options:
@@ -50,7 +28,7 @@ Public Python API for `kane3d` (`v1.0.0`).
 
 ## Mechanics
 
-### 3D Fourier Khachaturyan-Eshelby elasticity
+### Elasticity
 
 ::: kane3d.mechanics.elasticity
     options:
@@ -60,7 +38,7 @@ Public Python API for `kane3d` (`v1.0.0`).
       filters:
         - "!^_"
 
-### Pikus-Bir strain Hamiltonian
+### Pikus and Bir Hamiltonian
 
 ::: kane3d.mechanics.pikus_bir
     options:
@@ -70,7 +48,7 @@ Public Python API for `kane3d` (`v1.0.0`).
       filters:
         - "!^_"
 
-### Keating valence force field and ligands
+### Valence force field and ligands
 
 ::: kane3d.mechanics.vff_and_ligands
     options:
@@ -82,7 +60,7 @@ Public Python API for `kane3d` (`v1.0.0`).
 
 ## Hamiltonians
 
-### Plane-wave 8-band Kane Hamiltonian
+### Kane eight band plane wave Hamiltonian
 
 ::: kane3d.hamiltonians.kane8_pw
     options:
@@ -92,7 +70,7 @@ Public Python API for `kane3d` (`v1.0.0`).
       filters:
         - "!^_"
 
-### Atomistic Slater-Koster Hamiltonian
+### Atomistic Slater Koster Hamiltonian
 
 ::: kane3d.hamiltonians.atomistic_sk
     options:
@@ -102,7 +80,7 @@ Public Python API for `kane3d` (`v1.0.0`).
       filters:
         - "!^_"
 
-### 19-card Zincblende, Rocksalt, and Perovskite Slater-Koster library
+### Multi-material Zincblende and Rocksalt SK library
 
 ::: kane3d.hamiltonians.materials_library
     options:
@@ -112,19 +90,9 @@ Public Python API for `kane3d` (`v1.0.0`).
       filters:
         - "!^_"
 
-### Layer-0 spin-orbit and Kramers symmetry verification
-
-::: kane3d.hamiltonians.layer0_symmetry
-    options:
-      show_root_heading: false
-      show_source: false
-      show_if_no_docstring: true
-      filters:
-        - "!^_"
-
 ## Solvers
 
-### Plane-wave continuum eigensolvers
+### Plane wave solvers
 
 ::: kane3d.solvers.pw_solvers
     options:
@@ -134,7 +102,7 @@ Public Python API for `kane3d` (`v1.0.0`).
       filters:
         - "!^_"
 
-### Matrix-free 3D-FFT plane-wave GPU/CPU solver
+### Plane wave MFFFT GPU solvers
 
 ::: kane3d.solvers.pw_mffft_gpu
     options:
@@ -154,59 +122,9 @@ Public Python API for `kane3d` (`v1.0.0`).
       filters:
         - "!^_"
 
-### Path P1 sparse contact-block reduction and Sylvester inertia
+## GPU Tight Binding
 
-::: kane3d.solvers.contact_slicing
-    options:
-      show_root_heading: false
-      show_source: false
-      show_if_no_docstring: true
-      filters:
-        - "!^_"
-
-### Path P1 certified superlattice energy-diagram workflow
-
-::: kane3d.solvers.energy_diagram_mvp
-    options:
-      show_root_heading: false
-      show_source: false
-      show_if_no_docstring: true
-      filters:
-        - "!^_"
-
-### Path P2 atomistic regional LDOS and multi-k Kubo optical extractor
-
-::: kane3d.solvers.atomistic_optical_extractor
-    options:
-      show_root_heading: false
-      show_source: false
-      show_if_no_docstring: true
-      filters:
-        - "!^_"
-
-### 3D disordered CQD superlattice transport and photodiode handoff
-
-::: kane3d.solvers.cqd_superlattice_transport
-    options:
-      show_root_heading: false
-      show_source: false
-      show_if_no_docstring: true
-      filters:
-        - "!^_"
-
-### Zero-fit literature envelope and Pecunia-2025 BLIP audit
-
-::: kane3d.solvers.literature_envelope_audit
-    options:
-      show_root_heading: false
-      show_source: false
-      show_if_no_docstring: true
-      filters:
-        - "!^_"
-
-## GPU Tight-Binding (`kane3d.gpu_tb`)
-
-### Zincblende 2-bit CUDA/CPU stencil
+### CUDA stencil kernels
 
 ::: kane3d.gpu_tb.stencil_cuda
     options:
@@ -216,7 +134,27 @@ Public Python API for `kane3d` (`v1.0.0`).
       filters:
         - "!^_"
 
-### Rocksalt 6-NN / 12-NNN CUDA/CPU stencil
+### Kernel polynomial method and CHEFSI
+
+::: kane3d.gpu_tb.kpm_and_chefsi
+    options:
+      show_root_heading: false
+      show_source: false
+      show_if_no_docstring: true
+      filters:
+        - "!^_"
+
+### GPU FFT virtual crystal approximation
+
+::: kane3d.gpu_tb.fft_vca_gpu
+    options:
+      show_root_heading: false
+      show_source: false
+      show_if_no_docstring: true
+      filters:
+        - "!^_"
+
+### Rocksalt 6-NN CUDA stencil
 
 ::: kane3d.gpu_tb.stencil_rocksalt_cuda
     options:
@@ -226,7 +164,7 @@ Public Python API for `kane3d` (`v1.0.0`).
       filters:
         - "!^_"
 
-### Cubic Pm-3m halide perovskite CUDA/CPU stencil
+### Cubic Pm-3m halide perovskite CUDA stencil
 
 ::: kane3d.gpu_tb.stencil_perovskite_cuda
     options:
@@ -236,7 +174,7 @@ Public Python API for `kane3d` (`v1.0.0`).
       filters:
         - "!^_"
 
-### Quantum-dot and 2D/3D superlattice mask builders
+### Quantum dot and 2D/3D supercrystal geometries
 
 ::: kane3d.gpu_tb.qd_geometries
     options:
@@ -256,17 +194,7 @@ Public Python API for `kane3d` (`v1.0.0`).
       filters:
         - "!^_"
 
-### Kernel Polynomial Method (`Pos-KB2` / Jackson) and streamed CheFSI
-
-::: kane3d.gpu_tb.kpm_and_chefsi
-    options:
-      show_root_heading: false
-      show_source: false
-      show_if_no_docstring: true
-      filters:
-        - "!^_"
-
-### Batched GPU Chebyshev Filter Diagonalization (`ChebFD`)
+### Batched GPU Chebyshev Filter Diagonalization (ChebFD)
 
 ::: kane3d.gpu_tb.chebfd_gpu
     options:
@@ -306,19 +234,9 @@ Public Python API for `kane3d` (`v1.0.0`).
       filters:
         - "!^_"
 
-### Zero-inv_k on-the-fly Schur FFT-VCA preconditioner
-
-::: kane3d.gpu_tb.fft_vca_gpu
-    options:
-      show_root_heading: false
-      show_source: false
-      show_if_no_docstring: true
-      filters:
-        - "!^_"
-
 ## Multiscale Surrogates and Electrostatics
 
-### Path P3 multi-pivot Wannier-patch Schur downfolding
+### Overlapping Wannier-patch Schur downfolding
 
 ::: kane3d.multiscale.wannier_patch
     options:
@@ -358,7 +276,7 @@ Public Python API for `kane3d` (`v1.0.0`).
       filters:
         - "!^_"
 
-## Observables and Topology
+## Observables
 
 ### Optical observables
 
@@ -370,7 +288,7 @@ Public Python API for `kane3d` (`v1.0.0`).
       filters:
         - "!^_"
 
-### Auger and Brus exciton observables
+### Auger and exciton observables
 
 ::: kane3d.observables.auger_and_exciton
     options:
@@ -379,6 +297,8 @@ Public Python API for `kane3d` (`v1.0.0`).
       show_if_no_docstring: true
       filters:
         - "!^_"
+
+## Topology
 
 ### Topological invariants
 
@@ -400,9 +320,9 @@ Public Python API for `kane3d` (`v1.0.0`).
       filters:
         - "!^_"
 
-## Input/Output, Hardware Governance, and Local Studio
+## Input and Output
 
-### SHA-256 run bundle input and output
+### Bundle input and output
 
 ::: kane3d.io.bundle
     options:
@@ -412,7 +332,7 @@ Public Python API for `kane3d` (`v1.0.0`).
       filters:
         - "!^_"
 
-### Wannier90, XYZ, and VTK interoperability
+### Interoperability utilities
 
 ::: kane3d.io.interop
     options:
@@ -432,29 +352,9 @@ Public Python API for `kane3d` (`v1.0.0`).
       filters:
         - "!^_"
 
-### Hardware governor and simulation budget prober
-
-::: kane3d.system.hardware_governor
-    options:
-      show_root_heading: false
-      show_source: false
-      show_if_no_docstring: true
-      filters:
-        - "!^_"
-
-### Local 3D Studio HTTP server
-
-::: kane3d.web.studio_server
-    options:
-      show_root_heading: false
-      show_source: false
-      show_if_no_docstring: true
-      filters:
-        - "!^_"
-
 ## JAX Backend
 
-### Differentiable 3D 8-band Kane JAX backend
+### Kane eight band JAX backend
 
 ::: kane3d.jax_backend.kane8_jax
     options:
@@ -464,9 +364,43 @@ Public Python API for `kane3d` (`v1.0.0`).
       filters:
         - "!^_"
 
-### Inverse design utilities
+### Inverse design
 
 ::: kane3d.jax_backend.inverse_design
+    options:
+      show_root_heading: false
+      show_source: false
+      show_if_no_docstring: true
+      filters:
+        - "!^_"
+
+## Multi-Physics Superlattice Cases and Zero-Fit Quantum Discovery
+
+### Multi-physics validation cases (Cases 1 to 3)
+
+::: kane3d.physics_cases
+    options:
+      show_root_heading: false
+      show_source: false
+      show_if_no_docstring: true
+      filters:
+        - "!^_"
+
+### Quantum and classical discovery with simulated device controls
+
+::: kane3d.discovery
+    options:
+      show_root_heading: false
+      show_source: false
+      show_if_no_docstring: true
+      filters:
+        - "!^_"
+
+### Reduced dynamical models
+
+See the [diagnostic guide](dynamics.md) for the scope of each model and the report schemas.
+
+::: kane3d.discovery.dynamics
     options:
       show_root_heading: false
       show_source: false

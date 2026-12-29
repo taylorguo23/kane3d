@@ -39,16 +39,13 @@ from kane3d.gpu_tb.kpm_and_chefsi import (
     _DEFAULT_GPU_SLAB_BYTES,
     _DEFAULT_HOST_SLAB_BYTES,
     MatrixFreeStencilProtocol,
-    _CudaEventAccumulator,
     _alloc_pinned_slab,
-    _build_active_dof_mask_gpu,
     _call_chebyshev_step,
     _estimate_spectral_bounds_lanczos_with_telemetry,
     _get_stencil_active_atom_mask,
     _gpu_axpy_real_inplace,
     _gpu_download_vector,
     _gpu_free_vram_bytes,
-    _gpu_norm2_dev_f64,
     _gpu_norm2_f64,
     _gpu_residual_norm_f64,
     _gpu_scale_shift_inplace,
@@ -63,7 +60,6 @@ from kane3d.gpu_tb.kpm_and_chefsi import (
     _host_permute_rows_inplace,
     _host_rotate_inplace,
     _host_vdot_c128,
-    _process_peak_ram_mb,
     _resolve_backend,
     _resolve_complex_dtype,
     _resolve_spectral_bounds,
@@ -233,7 +229,7 @@ def _invoke_stencil_velocity_method(
         params = []
 
     param_names = [p.name for p in params]
-    # Build ordered attempts matching Worker-2 and common signatures:
+    # Build ordered attempts matching matrix-free and common signatures:
     #   (x, out=out, axis=idx) | (x, axis=idx) | (x, axis, out) | ...
     attempts: List[Tuple[Tuple[Any, ...], Dict[str, Any]]] = []
     out_kw: Optional[str] = None
@@ -624,317 +620,6 @@ def _gpu_permute_rows_inplace(
         V[:, s:e] = V[perm_gpu, s:e]
 
 
-def _gpu_apply_uploaded_rotation_inplace(
-    V: Any,
-    Ut_gpu: Any,
-    *,
-    max_slab_bytes: int = _DEFAULT_GPU_SLAB_BYTES,
-) -> None:
-    """Replace GPU array ``V`` (shape ``(m, D)``) in-place with pre-uploaded ``Ut_gpu @ V`` (100% device)."""
-    m, dim = int(V.shape[0]), int(V.shape[1])
-    slab_cols = max(1, int(max_slab_bytes) // max(1, m * int(V.dtype.itemsize)))
-    for s in range(0, dim, slab_cols):
-        e = min(s + slab_cols, dim)
-        V[:, s:e] = Ut_gpu @ V[:, s:e]
-
-
-def _gpu_apply_uploaded_perm_inplace(
-    V: Any,
-    perm_gpu: Any,
-    *,
-    max_slab_bytes: int = _DEFAULT_GPU_SLAB_BYTES,
-) -> None:
-    """Permute rows of GPU array ``V`` (shape ``(m, D)``) using pre-uploaded ``perm_gpu`` (100% device)."""
-    m, dim = int(V.shape[0]), int(V.shape[1])
-    slab_cols = max(1, int(max_slab_bytes) // max(1, m * int(V.dtype.itemsize)))
-    for s in range(0, dim, slab_cols):
-        e = min(s + slab_cols, dim)
-        V[:, s:e] = V[perm_gpu, s:e]
-
-
-def _prewarm_stencil_gpu_tables(stencil: Any, cp: Any, dtypes: Sequence[Any]) -> None:
-    """Ensure stencil device buffers for all requested dtypes are uploaded before kernel timing."""
-    if hasattr(stencil, "to_gpu") and not bool(getattr(stencil, "_on_gpu", False)):
-        stencil.to_gpu()
-    if hasattr(stencil, "_ensure_gpu_dtype"):
-        for dt in dtypes:
-            stencil._ensure_gpu_dtype(dt)
-    if hasattr(stencil, "_ensure_gpu_csr"):
-        for dt in dtypes:
-            stencil._ensure_gpu_csr(dt)
-    _gpu_sync(cp)
-
-
-def _gpu_fill_random_gaussian_nosync(
-    cp: Any,
-    out: Any,
-    rng_seed: int,
-    *,
-    stencil: Any,
-    active_mask: Optional[np.ndarray],
-    active_dof_real_gpu: Any = None,
-    slab_bytes: int = _DEFAULT_GPU_SLAB_BYTES,
-) -> None:
-    """Fill 1D GPU vector with unit-norm complex Gaussian on active sites (ZERO host sync)."""
-    out1 = out.reshape(-1)
-    dim = int(out1.size)
-    real_dt = cp.float32 if out1.dtype == cp.complex64 else cp.float64
-    slab_elems = max(1, int(slab_bytes) // max(int(out1.dtype.itemsize), 16))
-    try:
-        cp_rng = cp.random.default_rng(int(rng_seed))
-        use_gen = True
-    except AttributeError:
-        cp_rng = cp.random.RandomState(int(rng_seed) & 0xFFFFFFFF)
-        use_gen = False
-    for s in range(0, dim, slab_elems):
-        e = min(s + slab_elems, dim)
-        n_cur = e - s
-        sr = out1[s:e].view(real_dt)
-        if use_gen:
-            sr[0::2] = cp_rng.standard_normal(n_cur, dtype=real_dt)
-            sr[1::2] = cp_rng.standard_normal(n_cur, dtype=real_dt)
-        else:
-            sr[0::2] = cp_rng.standard_normal(n_cur).astype(real_dt)
-            sr[1::2] = cp_rng.standard_normal(n_cur).astype(real_dt)
-    _zero_vacuum_vector_inplace(
-        stencil, out1, is_gpu=True, cp=cp, active_mask=active_mask, active_dof_real_gpu=active_dof_real_gpu
-    )
-    nrm2_dev = _gpu_norm2_dev_f64(cp, out1, slab_bytes=slab_bytes)
-    inv_dev = (1.0 / cp.sqrt(cp.maximum(nrm2_dev, 1e-60))).astype(real_dt)
-    out1.view(real_dt)[:] *= inv_dev
-
-
-def _gpu_equilibrate_rows_inplace(
-    cp: Any,
-    Q: Any,
-    *,
-    start_row: int,
-    stencil: Any,
-    active_mask: Optional[np.ndarray],
-    active_dof_real_gpu: Any = None,
-) -> None:
-    """Column-equilibrate GPU basis rows ``Q[start_row:]`` to unit norm WITHOUT orthogonalization (100% device)."""
-    m = int(Q.shape[0])
-    real_dt = cp.float32 if Q.dtype == cp.complex64 else cp.float64
-    for j in range(int(start_row), m):
-        _zero_vacuum_vector_inplace(
-            stencil, Q[j], is_gpu=True, cp=cp, active_mask=active_mask, active_dof_real_gpu=active_dof_real_gpu
-        )
-        nrm2_dev = _gpu_norm2_dev_f64(cp, Q[j])
-        inv_dev = (1.0 / cp.sqrt(cp.maximum(nrm2_dev, 1e-60))).astype(real_dt)
-        Q[j].view(real_dt)[:] *= inv_dev
-
-
-def _host_equilibrate_rows_inplace(
-    Q: np.ndarray,
-    *,
-    start_row: int,
-    rng: np.random.Generator,
-    stencil: Any,
-    active_mask: Optional[np.ndarray],
-) -> None:
-    """Column-equilibrate host basis rows ``Q[start_row:]`` to unit norm WITHOUT orthogonalization."""
-    m = int(Q.shape[0])
-    real_dt = np.float32 if Q.dtype == np.complex64 else np.float64
-    for j in range(int(start_row), m):
-        _zero_vacuum_vector_inplace(stencil, Q[j], is_gpu=False, cp=None, active_mask=active_mask)
-        nrm2 = _host_norm2_f64(Q[j])
-        if nrm2 <= 1e-28:
-            _host_fill_random_gaussian(Q[j], rng)
-            _zero_vacuum_vector_inplace(stencil, Q[j], is_gpu=False, cp=None, active_mask=active_mask)
-            nrm2 = _host_norm2_f64(Q[j])
-        inv_nrm = real_dt(1.0 / math.sqrt(max(nrm2, 1e-30)))
-        Q[j].view(real_dt)[:] *= inv_nrm
-
-
-def _gpu_gram_and_proj_c128_dev(
-    cp: Any,
-    Q: Any,
-    W: Any,
-    *,
-    compute_gram: bool,
-    max_slab_bytes: int = _DEFAULT_GPU_SLAB_BYTES,
-) -> Tuple[Any, Optional[Any]]:
-    """Compute ``H_dev = Q^* W^T`` (and optional ``S_dev = Q^* Q^T``) on GPU in ``complex128`` (ZERO .item())."""
-    m, dim = int(Q.shape[0]), int(Q.shape[1])
-    H_dev = cp.zeros((m, m), dtype=cp.complex128)
-    S_dev = cp.zeros((m, m), dtype=cp.complex128) if compute_gram else None
-    slab_cols = max(1, int(max_slab_bytes) // max(1, 2 * m * 16))
-    for s in range(0, dim, slab_cols):
-        e = min(s + slab_cols, dim)
-        q128 = Q[:, s:e] if Q.dtype == cp.complex128 else Q[:, s:e].astype(cp.complex128)
-        w128 = W[:, s:e] if W.dtype == cp.complex128 else W[:, s:e].astype(cp.complex128)
-        qc = cp.conj(q128)
-        H_dev += qc @ w128.T
-        if S_dev is not None:
-            S_dev += qc @ q128.T
-    return H_dev, S_dev
-
-
-def _gpu_rel_residual_dev_f64(
-    cp: Any,
-    hv: Any,
-    v: Any,
-    energy_dev_scalar: Any,
-    *,
-    slab_bytes: int = _DEFAULT_GPU_SLAB_BYTES,
-) -> Any:
-    """Compute ``||hv - E * v||_2 / ||v||_2`` as a 0D ``cp.float64`` device scalar (ZERO .item())."""
-    hv1 = hv.reshape(-1)
-    v1 = v.reshape(-1)
-    real_dt = cp.float32 if v1.dtype == cp.complex64 else cp.float64
-    hr = hv1.view(real_dt)
-    vr = v1.view(real_dt)
-    n2 = int(vr.size)
-    slab_r = max(2, (int(slab_bytes) // 8 // 2) * 2)
-    n_slabs = (n2 + slab_r - 1) // slab_r
-    num_p = cp.empty(n_slabs, dtype=cp.float64)
-    den_p = cp.empty(n_slabs, dtype=cp.float64)
-    for idx, s in enumerate(range(0, n2, slab_r)):
-        e = min(s + slab_r, n2)
-        h64 = hr[s:e] if real_dt == cp.float64 else hr[s:e].astype(cp.float64)
-        v64 = vr[s:e] if real_dt == cp.float64 else vr[s:e].astype(cp.float64)
-        diff = h64 - energy_dev_scalar * v64
-        num_p[idx] = cp.dot(diff, diff)
-        den_p[idx] = cp.dot(v64, v64)
-    return cp.sqrt(cp.maximum(num_p.sum(), 0.0) / cp.maximum(den_p.sum(), 1e-60))
-
-
-def _solve_generalized_ofrr_c128(
-    H_sub: np.ndarray,
-    S_sub: np.ndarray,
-    *,
-    rcond_cutoff: float = 1e-11,
-) -> Tuple[np.ndarray, np.ndarray, int]:
-    """Orthogonalization-Free Generalized Rayleigh-Ritz ``H_sub Z = S_sub Z diag(evals)`` in ``complex128``.
-
-    Uses ``scipy.linalg.eigh(H_sub, S_sub)`` directly whenever ``S_sub`` is numerically
-    positive-definite above ``rcond_cutoff``, and canonical rank-revealing generalized
-    Rayleigh-Ritz ``X = V_keep S_keep^{-1/2}`` whenever Chebyshev bandpass filtering
-    produces an overcomplete / rank-deficient overlap Gram matrix.
-    Returns ``(evals, Z, effective_rank)`` where ``Q_new = Z.T @ Q_old`` has
-    ``S``-orthonormal rows ``0 .. effective_rank - 1``.
-    """
-    m = int(H_sub.shape[0])
-    Hh = 0.5 * (H_sub + H_sub.conj().T)
-    Sh = 0.5 * (S_sub + S_sub.conj().T)
-    s_vals, V_s = sp_linalg.eigh(Sh)
-    s_vals = np.asarray(s_vals, dtype=np.float64)
-    s_max = max(float(np.max(s_vals)) if s_vals.size else 0.0, 1.0)
-    thr = float(rcond_cutoff) * s_max
-
-    if m > 0 and float(np.min(s_vals)) > thr:
-        try:
-            evals, Z = sp_linalg.eigh(Hh, Sh)
-            return np.asarray(evals, dtype=np.float64), np.asarray(Z, dtype=np.complex128), m
-        except sp_linalg.LinAlgError:
-            pass
-
-    keep = np.flatnonzero(s_vals > thr)
-    if keep.size == 0:
-        keep = np.array([int(np.argmax(s_vals))], dtype=np.intp)
-    r = int(keep.size)
-    X = V_s[:, keep] * (1.0 / np.sqrt(np.maximum(s_vals[keep], 1e-30)))[None, :]
-    H_red = X.conj().T @ Hh @ X
-    H_red = 0.5 * (H_red + H_red.conj().T)
-    e_r, C_r = sp_linalg.eigh(H_red)
-    Z_keep = X @ C_r
-    Z_full = np.zeros((m, m), dtype=np.complex128)
-    Z_full[:, :r] = Z_keep
-    evals_full = np.full(m, 1e12, dtype=np.float64)
-    evals_full[:r] = np.asarray(e_r, dtype=np.float64)
-    return evals_full, Z_full, r
-
-
-def _gpu_lanczos_bounds_segregated(
-    cp: Any,
-    stencil: Any,
-    gpu_timer: _CudaEventAccumulator,
-    *,
-    n_steps: int,
-    safety_pad_frac: float,
-    cp_dtype: Any,
-    active_mask: Optional[np.ndarray],
-    active_dof_real_gpu: Any,
-    seed: int,
-) -> Tuple[Tuple[float, float], int]:
-    """Device-resident Lanczos spectral bounds with strictly segregated kernel vs D2H transfer events."""
-    dim = int(stencil.dimension)
-    real_dt = cp.float32 if cp_dtype == cp.complex64 else cp.float64
-    steps = max(4, min(int(n_steps), dim))
-    q_prev = cp.zeros(dim, dtype=cp_dtype)
-    q_cur = cp.empty(dim, dtype=cp_dtype)
-    w = cp.empty(dim, dtype=cp_dtype)
-    alpha_dev = cp.zeros(steps, dtype=cp.float64)
-    beta_dev = cp.zeros(steps, dtype=cp.float64)
-    try:
-        with gpu_timer.kernel():
-            _gpu_fill_random_gaussian_nosync(
-                cp,
-                q_cur,
-                int(seed) ^ 0x51A7,
-                stencil=stencil,
-                active_mask=active_mask,
-                active_dof_real_gpu=active_dof_real_gpu,
-            )
-            b_prev_dev = cp.zeros((), dtype=cp.float64)
-            for k in range(steps):
-                res = stencil.matvec_gpu(q_cur, w)
-                if res is not None and res is not w:
-                    w[...] = res.reshape(-1)
-                _zero_vacuum_vector_inplace(
-                    stencil, w, is_gpu=True, cp=cp, active_mask=active_mask, active_dof_real_gpu=active_dof_real_gpu
-                )
-                if k > 0:
-                    w.view(real_dt)[:] -= b_prev_dev.astype(real_dt) * q_prev.view(real_dt)
-                # Real inner product Re<q_cur | w>
-                q64 = q_cur.view(real_dt).astype(cp.float64, copy=False)
-                w64 = w.view(real_dt).astype(cp.float64, copy=False)
-                ak_dev = cp.dot(q64, w64)
-                w.view(real_dt)[:] -= ak_dev.astype(real_dt) * q_cur.view(real_dt)
-                # One-pass local reorthogonalization on device
-                w64_2 = w.view(real_dt).astype(cp.float64, copy=False)
-                dk_dev = cp.dot(q64, w64_2)
-                w.view(real_dt)[:] -= dk_dev.astype(real_dt) * q_cur.view(real_dt)
-                ak_dev = ak_dev + dk_dev
-                if k > 0:
-                    qp64 = q_prev.view(real_dt).astype(cp.float64, copy=False)
-                    dp_dev = cp.dot(qp64, w.view(real_dt).astype(cp.float64, copy=False))
-                    w.view(real_dt)[:] -= dp_dev.astype(real_dt) * q_prev.view(real_dt)
-                bk_dev = cp.sqrt(cp.maximum(_gpu_norm2_dev_f64(cp, w), 0.0))
-                alpha_dev[k] = ak_dev
-                beta_dev[k] = bk_dev
-                if k < steps - 1:
-                    inv_bk = (1.0 / cp.maximum(bk_dev, 1e-30)).astype(real_dt)
-                    q_prev, q_cur, w = q_cur, w, q_prev
-                    q_cur.view(real_dt)[:] *= inv_bk
-                    b_prev_dev = bk_dev
-
-        with gpu_timer.transfer():
-            alphas = cp.asnumpy(alpha_dev)
-            betas = cp.asnumpy(beta_dev)
-    finally:
-        del q_prev, q_cur, w, alpha_dev, beta_dev
-
-    # Reconstruct tridiagonal Lanczos Ritz bounds on host
-    eff_k = steps
-    for idx in range(steps - 1):
-        if betas[idx] <= 1e-12:
-            eff_k = idx + 1
-            break
-    T = np.diag(alphas[:eff_k])
-    if eff_k > 1:
-        off = betas[: eff_k - 1]
-        T = T + np.diag(off, 1) + np.diag(off, -1)
-    ritz = sp_linalg.eigvalsh(T)
-    b_last = float(betas[eff_k - 1]) if eff_k >= 1 else 0.0
-    lo = float(ritz[0]) - abs(b_last)
-    hi = float(ritz[-1]) + abs(b_last)
-    span = max(hi - lo, 1e-6)
-    pad = float(safety_pad_frac) * span
-    return (lo - pad, hi + pad), steps
-
-
 def _host_residual_norm_f64(hv: np.ndarray, v: np.ndarray, energy: float) -> float:
     """Compute ``||hv - energy * v||_2 / ||v||_2`` on host in slabbed ``float64``."""
     hv1 = hv.reshape(-1)
@@ -1137,22 +822,11 @@ def _compute_atom_ipr_and_radius(
 class _BatchedStencilAdapter:
     """Graceful duck-typed dispatcher for batched stencil matvecs & Chebyshev steps."""
 
-    def __init__(
-        self,
-        stencil: Any,
-        *,
-        is_gpu: bool,
-        cp: Optional[Any],
-        active_mask: Optional[np.ndarray],
-        active_dof_f32_gpu: Any = None,
-        active_dof_f64_gpu: Any = None,
-    ) -> None:
+    def __init__(self, stencil: Any, *, is_gpu: bool, cp: Optional[Any], active_mask: Optional[np.ndarray]) -> None:
         self.stencil = stencil
         self.is_gpu = is_gpu
         self.cp = cp
         self.active_mask = active_mask
-        self.active_dof_f32_gpu = active_dof_f32_gpu
-        self.active_dof_f64_gpu = active_dof_f64_gpu
         self._batch_mv_fn = getattr(stencil, "matvec_batch_gpu" if is_gpu else "matvec_batch_cpu", None)
         self._batch_ch_fn = getattr(
             stencil, "chebyshev_step_batch_gpu" if is_gpu else "chebyshev_step_batch_cpu", None
@@ -1160,15 +834,9 @@ class _BatchedStencilAdapter:
         self._use_batch_mv = callable(self._batch_mv_fn)
         self._use_batch_ch = callable(self._batch_ch_fn)
 
-    def _mask_gpu_for(self, arr: Any) -> Any:
-        if not self.is_gpu or self.cp is None:
-            return None
-        return self.active_dof_f32_gpu if arr.dtype == self.cp.complex64 else self.active_dof_f64_gpu
-
     def matvec_batch(self, X: Any, Y: Any) -> int:
         """Apply ``Y = H X`` on row-major chunk ``(B, dim)``. Returns matvec count ``B``."""
         b_cur = int(X.shape[0])
-        m_gpu = self._mask_gpu_for(Y)
         if self._use_batch_mv and b_cur > 1:
             try:
                 if self.is_gpu:
@@ -1185,12 +853,7 @@ class _BatchedStencilAdapter:
                 if self.active_mask is not None:
                     for j in range(b_cur):
                         _zero_vacuum_vector_inplace(
-                            self.stencil,
-                            Y[j],
-                            is_gpu=self.is_gpu,
-                            cp=self.cp,
-                            active_mask=self.active_mask,
-                            active_dof_real_gpu=m_gpu,
+                            self.stencil, Y[j], is_gpu=self.is_gpu, cp=self.cp, active_mask=self.active_mask
                         )
                 return b_cur
             except (TypeError, ValueError, NotImplementedError):
@@ -1202,12 +865,7 @@ class _BatchedStencilAdapter:
                 if res is not None and res is not Y[j]:
                     Y[j][...] = res.reshape(-1)
                 _zero_vacuum_vector_inplace(
-                    self.stencil,
-                    Y[j],
-                    is_gpu=True,
-                    cp=self.cp,
-                    active_mask=self.active_mask,
-                    active_dof_real_gpu=m_gpu,
+                    self.stencil, Y[j], is_gpu=True, cp=self.cp, active_mask=self.active_mask
                 )
         else:
             for j in range(b_cur):
@@ -1221,7 +879,6 @@ class _BatchedStencilAdapter:
     def cheb_step_batch(self, T_cur: Any, T_old: Any, a_scale: float, b_shift: float) -> Tuple[Any, Any, int]:
         """In-place ``T_old <- 2 H_s T_cur - T_old`` on ``(B, dim)`` and swap ``(T_old, T_cur)``."""
         b_cur = int(T_cur.shape[0])
-        m_gpu = self._mask_gpu_for(T_old)
         if self._use_batch_ch and b_cur > 1:
             try:
                 res = self._batch_ch_fn(T_cur, T_old, float(a_scale), float(b_shift))
@@ -1229,12 +886,7 @@ class _BatchedStencilAdapter:
                 if self.active_mask is not None:
                     for j in range(b_cur):
                         _zero_vacuum_vector_inplace(
-                            self.stencil,
-                            t_next[j],
-                            is_gpu=self.is_gpu,
-                            cp=self.cp,
-                            active_mask=self.active_mask,
-                            active_dof_real_gpu=m_gpu,
+                            self.stencil, t_next[j], is_gpu=self.is_gpu, cp=self.cp, active_mask=self.active_mask
                         )
                 return T_cur, t_next, b_cur
             except (TypeError, ValueError, NotImplementedError):
@@ -1246,12 +898,7 @@ class _BatchedStencilAdapter:
             if res is not None and res is not T_old[j]:
                 T_old[j][...] = res.reshape(-1)
             _zero_vacuum_vector_inplace(
-                self.stencil,
-                T_old[j],
-                is_gpu=self.is_gpu,
-                cp=self.cp,
-                active_mask=self.active_mask,
-                active_dof_real_gpu=m_gpu,
+                self.stencil, T_old[j], is_gpu=self.is_gpu, cp=self.cp, active_mask=self.active_mask
             )
         return T_cur, T_old, b_cur
 
@@ -1285,21 +932,11 @@ def _filter_chunk_in_memory(
 
         if deg >= 1:
             # k = 1
-            m_gpu = (
-                adapter.active_dof_f32_gpu
-                if T_old.dtype == cp.complex64
-                else adapter.active_dof_f64_gpu
-            )
             matvecs += adapter.matvec_batch(T_old, T_cur)
             for j in range(b_cur):
                 _gpu_scale_shift_inplace(cp, T_cur[j], T_old[j], a_scale, b_shift)
                 _zero_vacuum_vector_inplace(
-                    adapter.stencil,
-                    T_cur[j],
-                    is_gpu=True,
-                    cp=cp,
-                    active_mask=adapter.active_mask,
-                    active_dof_real_gpu=m_gpu,
+                    adapter.stencil, T_cur[j], is_gpu=True, cp=cp, active_mask=adapter.active_mask
                 )
             c1 = float(coeffs[1])
             if c1 != 0.0:
@@ -1397,14 +1034,6 @@ class ChebFDResult:
     is_trim_k_point: bool = False
     dropped_boundary_states: int = 0
     kramers_tol_eV: float = 1e-5
-    gpu_kernel_ms: float = 0.0
-    host_device_transfer_ms: float = 0.0
-    peak_vram_mb: float = 0.0
-    peak_ram_mb: float = 0.0
-    active_physical_orbitals: int = 0
-    cpu_fallback: bool = False
-    cpu_baseline: bool = False
-    rayleigh_ritz_mode: str = "mgs2"
 
     @property
     def max_residual_eV(self) -> float:
@@ -1433,15 +1062,12 @@ def solve_chebfd(
     adaptive_degree: bool = True,
     max_poly_degree: int = 4000,
     polish_c128: bool = True,
-    allow_c128_filter_upgrade: bool = True,
     early_stop_on_saturation: bool = False,
     init_basis: Optional[np.ndarray] = None,
     bounds: Optional[Tuple[float, float]] = None,
-    k_frac: Optional[Sequence[float]] = None,
     backend: str = "auto",
     filter_dtype: str = "c64",
     ritz_dtype: str = "c128",
-    rayleigh_ritz_mode: str = "mgs2",
     batch_size: Optional[int] = None,
     compute_dipoles: bool = False,
     compute_ipr: bool = False,
@@ -1521,6 +1147,9 @@ def solve_chebfd(
     local_dim = int(stencil.local_dim)
     spin_deg = int(getattr(stencil, "spin", 2))
     a_ref_A = float(getattr(stencil, "a_ref_A", 6.4615))
+    k_frac_val = getattr(stencil, "k_frac", None)
+    trim_k = is_trim_k_point(k_frac_val)
+    check_trim_kramers = bool(enforce_trim_kramers and trim_k and spin_deg >= 2)
 
     m_sub = int(subspace_dim)
     if m_sub < 1:
@@ -1539,26 +1168,11 @@ def solve_chebfd(
     if vram_budget_gib is not None and (not math.isfinite(float(vram_budget_gib)) or float(vram_budget_gib) <= 0.0):
         raise ValueError(f"vram_budget_gib must be finite and > 0, got {vram_budget_gib}.")
 
-    rr_mode = str(rayleigh_ritz_mode).strip().lower()
-    if rr_mode not in ("mgs2", "ofrr"):
-        raise ValueError(f"rayleigh_ritz_mode must be 'mgs2' or 'ofrr', got {rayleigh_ritz_mode!r}.")
-    use_ofrr = rr_mode == "ofrr"
-
-    req_backend = str(backend).strip().lower()
     filt_np_dtype, filt_label = _resolve_complex_dtype(filter_dtype)
     ritz_np_dtype, ritz_label = _resolve_complex_dtype(ritz_dtype)
     resolved_backend, cp = _resolve_backend(backend, stencil)
     is_gpu = resolved_backend == "gpu"
-    cpu_baseline = req_backend == "cpu"
-    cpu_fallback = (not is_gpu) and (not cpu_baseline)
     active_mask = _get_stencil_active_atom_mask(stencil)
-    active_phys_atoms = (
-        int(np.count_nonzero(active_mask))
-        if active_mask is not None
-        else int(getattr(stencil, "n_active_atoms", n_atoms))
-    )
-    active_phys_orbitals = int(active_phys_atoms * local_dim)
-    gpu_timer = _CudaEventAccumulator(cp, enabled=is_gpu)
 
     if is_gpu:
         assert cp is not None
@@ -1568,56 +1182,9 @@ def solve_chebfd(
     matvec_count = 0
     peak_vram_gb = 0.0
 
-    active_dof_f32_gpu: Any = None
-    active_dof_f64_gpu: Any = None
-    if is_gpu:
-        assert cp is not None
-        prewarm_dts: List[Any] = [cp.complex64 if filt_np_dtype == np.complex64 else cp.complex128]
-        need_c128_tables = (
-            ritz_np_dtype == np.complex128
-            or bool(polish_c128)
-            or (bool(allow_c128_filter_upgrade) and filt_label == "c64" and ritz_label == "c128")
-        )
-        if need_c128_tables and cp.complex128 not in prewarm_dts:
-            prewarm_dts.append(cp.complex128)
-        with gpu_timer.transfer():
-            set_k_fn = getattr(stencil, "set_k_frac", None)
-            if k_frac is not None and callable(set_k_fn):
-                set_k_fn(k_frac)
-            _prewarm_stencil_gpu_tables(stencil, cp, tuple(prewarm_dts))
-            if active_mask is not None:
-                active_dof_f32_gpu = _build_active_dof_mask_gpu(cp, active_mask, local_dim, cp.float32)
-                active_dof_f64_gpu = _build_active_dof_mask_gpu(cp, active_mask, local_dim, cp.float64)
-            _gpu_sync(cp)
-    else:
-        set_k_fn = getattr(stencil, "set_k_frac", None)
-        if k_frac is not None and callable(set_k_fn):
-            set_k_fn(k_frac)
-
-    k_frac_val = k_frac if k_frac is not None else getattr(stencil, "k_frac", None)
-    trim_k = is_trim_k_point(k_frac_val)
-    check_trim_kramers = bool(enforce_trim_kramers and trim_k and spin_deg >= 2)
-
     # 1. Tight Lanczos spectral bounds (unless explicit bounds were supplied)
     if bounds is not None:
         a_scale, b_shift, eff_bounds = _resolve_spectral_bounds(stencil, bounds)
-    elif is_gpu:
-        assert cp is not None
-        cp_f_init = cp.complex64 if filt_np_dtype == np.complex64 else cp.complex128
-        m_lanc = active_dof_f32_gpu if filt_np_dtype == np.complex64 else active_dof_f64_gpu
-        raw_lb, lanczos_mvs = _gpu_lanczos_bounds_segregated(
-            cp,
-            stencil,
-            gpu_timer,
-            n_steps=48,
-            safety_pad_frac=0.04,
-            cp_dtype=cp_f_init,
-            active_mask=active_mask,
-            active_dof_real_gpu=m_lanc,
-            seed=int(seed),
-        )
-        matvec_count += lanczos_mvs
-        a_scale, b_shift, eff_bounds = _resolve_spectral_bounds(stencil, raw_lb, bounds_eps=0.005)
     else:
         raw_lb, lanczos_mvs = _estimate_spectral_bounds_lanczos_with_telemetry(
             stencil,
@@ -1699,47 +1266,15 @@ def solve_chebfd(
     if is_gpu and not streamed_from_host:
         assert cp is not None
         cp_ritz_dt = cp.complex64 if ritz_np_dtype == np.complex64 else cp.complex128
-        m_ritz_gpu = active_dof_f32_gpu if ritz_np_dtype == np.complex64 else active_dof_f64_gpu
         Q_gpu = cp.empty((m_sub, dim), dtype=cp_ritz_dt)
-        if n_seed > 0:
-            with gpu_timer.transfer():
-                for j in range(n_seed):
-                    assert seed_cols is not None
-                    Q_gpu[j] = cp.asarray(seed_cols[:, j], dtype=cp_ritz_dt)
-        init_seeds = [int(rng.integers(1, 2**31 - 1)) for _ in range(n_seed, m_sub)]
-        if use_ofrr:
-            with gpu_timer.kernel():
-                for offset_j, j in enumerate(range(n_seed, m_sub)):
-                    _gpu_fill_random_gaussian_nosync(
-                        cp,
-                        Q_gpu[j],
-                        init_seeds[offset_j],
-                        stencil=stencil,
-                        active_mask=active_mask,
-                        active_dof_real_gpu=m_ritz_gpu,
-                    )
-                if n_seed > 0:
-                    _gpu_equilibrate_rows_inplace(
-                        cp,
-                        Q_gpu,
-                        start_row=0,
-                        stencil=stencil,
-                        active_mask=active_mask,
-                        active_dof_real_gpu=m_ritz_gpu,
-                    )
-        else:
-            with gpu_timer.kernel():
-                for offset_j, j in enumerate(range(n_seed, m_sub)):
-                    _gpu_fill_random_gaussian_nosync(
-                        cp,
-                        Q_gpu[j],
-                        init_seeds[offset_j],
-                        stencil=stencil,
-                        active_mask=active_mask,
-                        active_dof_real_gpu=m_ritz_gpu,
-                    )
-            # Legacy MGS2 path (uses scalar host dots)
-            _gpu_mgs2_inplace(cp, Q_gpu, start_row=0, rng=rng, stencil=stencil, active_mask=active_mask)
+        for j in range(n_seed):
+            assert seed_cols is not None
+            Q_gpu[j] = cp.asarray(seed_cols[:, j], dtype=cp_ritz_dt)
+        for j in range(n_seed, m_sub):
+            _gpu_fill_random_gaussian(
+                cp, Q_gpu[j], int(rng.integers(1, 2**31 - 1)), stencil=stencil, active_mask=active_mask
+            )
+        _gpu_mgs2_inplace(cp, Q_gpu, start_row=0, rng=rng, stencil=stencil, active_mask=active_mask)
         if cache_W:
             W_gpu = cp.empty((m_sub, dim), dtype=cp_ritz_dt)
         peak_vram_gb = max(peak_vram_gb, _gpu_vram_used_gb(cp))
@@ -1750,14 +1285,9 @@ def solve_chebfd(
             np.copyto(Q_host[j], np.asarray(seed_cols[:, j], dtype=ritz_np_dtype).reshape(-1))
         for j in range(n_seed, m_sub):
             _host_fill_random_gaussian(Q_host[j], rng)
-        if use_ofrr:
-            _host_equilibrate_rows_inplace(
-                Q_host, start_row=0, rng=rng, stencil=stencil, active_mask=active_mask
-            )
-        else:
-            _host_mgs2_from_row_inplace(
-                Q_host, start_row=0, rng=rng, stencil=stencil, active_mask=active_mask
-            )
+        _host_mgs2_from_row_inplace(
+            Q_host, start_row=0, rng=rng, stencil=stencil, active_mask=active_mask
+        )
         if not is_gpu:
             W_host = np.empty((m_sub, dim), dtype=ritz_np_dtype)
         else:
@@ -1765,14 +1295,7 @@ def solve_chebfd(
             slab_elems = max(1, min(dim, _DEFAULT_HOST_SLAB_BYTES // ritz_np_dtype.itemsize))
             slab_host, _pinned_mem = _alloc_pinned_slab(cp, slab_elems, ritz_np_dtype)
 
-    adapter = _BatchedStencilAdapter(
-        stencil,
-        is_gpu=is_gpu,
-        cp=cp,
-        active_mask=active_mask,
-        active_dof_f32_gpu=active_dof_f32_gpu,
-        active_dof_f64_gpu=active_dof_f64_gpu,
-    )
+    adapter = _BatchedStencilAdapter(stencil, is_gpu=is_gpu, cp=cp, active_mask=active_mask)
 
     cur_filt_label = filt_label
     cur_filt_np_dtype = filt_np_dtype
@@ -1817,46 +1340,26 @@ def solve_chebfd(
                     v_cur = cp.empty(dim, dtype=cp_fdt)
                     tmp_col = np.empty(dim, dtype=cur_filt_np_dtype)
                     real_f_np = np.float32 if cur_filt_np_dtype == np.complex64 else np.float64
-                    m_filt_gpu = active_dof_f32_gpu if cur_filt_np_dtype == np.complex64 else active_dof_f64_gpu
                     for j in range(n_locked, m_sub):
                         np.copyto(tmp_col, Q_host[j].astype(cur_filt_np_dtype, copy=False))
-                        with gpu_timer.transfer():
-                            _gpu_upload_vector(v_old, tmp_col, f_slab)
+                        _gpu_upload_vector(v_old, tmp_col, f_slab)
                         tmp_col.view(real_f_np)[:] *= real_f_np(float(coeffs[0]))
-                        with gpu_timer.kernel():
-                            res = stencil.matvec_gpu(v_old, v_cur)
-                            if res is not None:
-                                v_cur = res.reshape(-1)
-                            _gpu_scale_shift_inplace(cp, v_cur, v_old, a_scale, b_shift)
-                            _zero_vacuum_vector_inplace(
-                                stencil,
-                                v_cur,
-                                is_gpu=True,
-                                cp=cp,
-                                active_mask=active_mask,
-                                active_dof_real_gpu=m_filt_gpu,
-                            )
+                        res = stencil.matvec_gpu(v_old, v_cur)
+                        if res is not None:
+                            v_cur = res.reshape(-1)
+                        _gpu_scale_shift_inplace(cp, v_cur, v_old, a_scale, b_shift)
+                        _zero_vacuum_vector_inplace(stencil, v_cur, is_gpu=True, cp=cp, active_mask=active_mask)
                         matvec_count += 1
-                        with gpu_timer.transfer():
-                            _gpu_stream_axpy_to_host(tmp_col, float(coeffs[1]), v_cur, f_slab)
+                        _gpu_stream_axpy_to_host(tmp_col, float(coeffs[1]), v_cur, f_slab)
                         for k in range(2, deg + 1):
-                            with gpu_timer.kernel():
-                                v_old, v_cur = _call_chebyshev_step(
-                                    stencil.chebyshev_step_gpu, v_cur, v_old, a_scale, b_shift
-                                )
-                                _zero_vacuum_vector_inplace(
-                                    stencil,
-                                    v_cur,
-                                    is_gpu=True,
-                                    cp=cp,
-                                    active_mask=active_mask,
-                                    active_dof_real_gpu=m_filt_gpu,
-                                )
+                            v_old, v_cur = _call_chebyshev_step(
+                                stencil.chebyshev_step_gpu, v_cur, v_old, a_scale, b_shift
+                            )
+                            _zero_vacuum_vector_inplace(stencil, v_cur, is_gpu=True, cp=cp, active_mask=active_mask)
                             matvec_count += 1
                             ck = float(coeffs[k])
                             if ck != 0.0:
-                                with gpu_timer.transfer():
-                                    _gpu_stream_axpy_to_host(tmp_col, ck, v_cur, f_slab)
+                                _gpu_stream_axpy_to_host(tmp_col, ck, v_cur, f_slab)
                         Q_host[j] = tmp_col.astype(ritz_np_dtype, copy=False)
                     peak_vram_gb = max(peak_vram_gb, _gpu_vram_used_gb(cp))
                     del v_old, v_cur, tmp_col, f_slab, _f_pmem
@@ -1877,35 +1380,26 @@ def solve_chebfd(
                         to_v = T_old[:bc]
                         tc_v = T_cur[:bc]
                         ac_v = Acc[:bc]
-                        if streamed_from_host:
-                            with gpu_timer.transfer():
-                                for jj in range(bc):
-                                    row_idx = start + jj
-                                    assert Q_host is not None
-                                    _gpu_upload_vector(
-                                        to_v[jj], Q_host[row_idx].astype(cur_filt_np_dtype, copy=False), f_slab
-                                    )
-                        else:
-                            with gpu_timer.kernel():
-                                for jj in range(bc):
-                                    row_idx = start + jj
-                                    to_v[jj] = cp.asarray(Q_gpu[row_idx], dtype=cp_fdt)
-                        with gpu_timer.kernel():
-                            ac_v, mv = _filter_chunk_in_memory(adapter, to_v, tc_v, ac_v, coeffs, a_scale, b_shift)
+                        for jj in range(bc):
+                            row_idx = start + jj
+                            if streamed_from_host:
+                                assert Q_host is not None
+                                _gpu_upload_vector(
+                                    to_v[jj], Q_host[row_idx].astype(cur_filt_np_dtype, copy=False), f_slab
+                                )
+                            else:
+                                to_v[jj] = cp.asarray(Q_gpu[row_idx], dtype=cp_fdt)
+                        ac_v, mv = _filter_chunk_in_memory(adapter, to_v, tc_v, ac_v, coeffs, a_scale, b_shift)
                         matvec_count += mv
-                        if streamed_from_host:
-                            for jj in range(bc):
-                                row_idx = start + jj
+                        for jj in range(bc):
+                            row_idx = start + jj
+                            if streamed_from_host:
                                 assert Q_host is not None
                                 tmp_h = np.empty(dim, dtype=cur_filt_np_dtype)
-                                with gpu_timer.transfer():
-                                    _gpu_download_vector(tmp_h, ac_v[jj], f_slab)
+                                _gpu_download_vector(tmp_h, ac_v[jj], f_slab)
                                 Q_host[row_idx] = tmp_h.astype(ritz_np_dtype, copy=False)
-                        else:
-                            with gpu_timer.kernel():
-                                for jj in range(bc):
-                                    row_idx = start + jj
-                                    Q_gpu[row_idx] = cp.asarray(ac_v[jj], dtype=cp_rdt)
+                            else:
+                                Q_gpu[row_idx] = cp.asarray(ac_v[jj], dtype=cp_rdt)
                     peak_vram_gb = max(peak_vram_gb, _gpu_vram_used_gb(cp))
                     to_v = tc_v = ac_v = None
                     del to_v, tc_v, ac_v, T_old, T_cur, Acc, f_slab, _f_pmem
@@ -1931,139 +1425,76 @@ def solve_chebfd(
                         Q_host[start + jj] = ac_v[jj].astype(ritz_np_dtype, copy=False)
                 del T_old_c, T_cur_c, Acc_c
 
-        # ---- 4b. Subspace preparation: OF-RR row equilibration OR two-pass MGS2 ----
+        # ---- 4b. Two-pass MGS2 orthonormalization (float64 / complex128 inner products) ----
         if is_gpu and not streamed_from_host:
             assert cp is not None
-            m_ritz_gpu = active_dof_f32_gpu if ritz_np_dtype == np.complex64 else active_dof_f64_gpu
-            if use_ofrr:
-                with gpu_timer.kernel():
-                    _gpu_equilibrate_rows_inplace(
-                        cp,
-                        Q_gpu,
-                        start_row=n_locked,
-                        stencil=stencil,
-                        active_mask=active_mask,
-                        active_dof_real_gpu=m_ritz_gpu,
-                    )
-            else:
-                _gpu_mgs2_inplace(
-                    cp, Q_gpu, start_row=n_locked, rng=rng, stencil=stencil, active_mask=active_mask
-                )
+            _gpu_mgs2_inplace(cp, Q_gpu, start_row=n_locked, rng=rng, stencil=stencil, active_mask=active_mask)
         else:
             assert Q_host is not None
-            if use_ofrr:
-                _host_equilibrate_rows_inplace(
-                    Q_host, start_row=n_locked, rng=rng, stencil=stencil, active_mask=active_mask
-                )
-            else:
-                _host_mgs2_from_row_inplace(
-                    Q_host, start_row=n_locked, rng=rng, stencil=stencil, active_mask=active_mask
-                )
+            _host_mgs2_from_row_inplace(
+                Q_host, start_row=n_locked, rng=rng, stencil=stencil, active_mask=active_mask
+            )
 
-        # ---- 4c. Rayleigh-Ritz projection H_sub = Q^H (H Q) [and S_sub = Q^H Q for OF-RR] in complex128 ----
+        # ---- 4c. Rayleigh-Ritz projection H_sub = Q^H (H Q) in complex128 ----
         H_sub = np.zeros((m_sub, m_sub), dtype=np.complex128)
-        S_sub: Optional[np.ndarray] = np.zeros((m_sub, m_sub), dtype=np.complex128) if use_ofrr else None
         if is_gpu and not streamed_from_host:
             assert cp is not None
             cp_rdt = cp.complex64 if ritz_np_dtype == np.complex64 else cp.complex128
-            m_ritz_gpu = active_dof_f32_gpu if ritz_np_dtype == np.complex64 else active_dof_f64_gpu
             if cache_W:
-                with gpu_timer.kernel():
-                    for j in range(n_locked, m_sub):
-                        res = stencil.matvec_gpu(Q_gpu[j], W_gpu[j])
-                        if res is not None and res is not W_gpu[j]:
-                            W_gpu[j][...] = res.reshape(-1)
-                        _zero_vacuum_vector_inplace(
-                            stencil,
-                            W_gpu[j],
-                            is_gpu=True,
-                            cp=cp,
-                            active_mask=active_mask,
-                            active_dof_real_gpu=m_ritz_gpu,
-                        )
-                        matvec_count += 1
-                    H_dev, S_dev = _gpu_gram_and_proj_c128_dev(
-                        cp, Q_gpu, W_gpu, compute_gram=use_ofrr
+                for j in range(n_locked, m_sub):
+                    res = stencil.matvec_gpu(Q_gpu[j], W_gpu[j])
+                    if res is not None and res is not W_gpu[j]:
+                        W_gpu[j][...] = res.reshape(-1)
+                    _zero_vacuum_vector_inplace(
+                        stencil, W_gpu[j], is_gpu=True, cp=cp, active_mask=active_mask
                     )
-                with gpu_timer.transfer():
-                    H_sub = cp.asnumpy(H_dev)
-                    if use_ofrr and S_dev is not None:
-                        S_sub = cp.asnumpy(S_dev)
-                del H_dev, S_dev
+                    matvec_count += 1
+                for j in range(m_sub):
+                    for i in range(j + 1):
+                        val = _gpu_vdot_c128(cp, Q_gpu[i], W_gpu[j])
+                        H_sub[i, j] = val
+                        H_sub[j, i] = val.conjugate()
             else:
-                H_dev = cp.zeros((m_sub, m_sub), dtype=cp.complex128)
-                S_dev = cp.zeros((m_sub, m_sub), dtype=cp.complex128) if use_ofrr else None
                 w_tmp = cp.empty(dim, dtype=cp_rdt)
-                with gpu_timer.kernel():
-                    for j in range(m_sub):
-                        res = stencil.matvec_gpu(Q_gpu[j], w_tmp)
-                        if res is not None and res is not w_tmp:
-                            w_tmp[...] = res.reshape(-1)
-                        _zero_vacuum_vector_inplace(
-                            stencil,
-                            w_tmp,
-                            is_gpu=True,
-                            cp=cp,
-                            active_mask=active_mask,
-                            active_dof_real_gpu=m_ritz_gpu,
-                        )
-                        matvec_count += 1
-                        w128 = w_tmp if w_tmp.dtype == cp.complex128 else w_tmp.astype(cp.complex128)
-                        q128_all = Q_gpu[: j + 1] if Q_gpu.dtype == cp.complex128 else Q_gpu[: j + 1].astype(cp.complex128)
-                        col_h = cp.conj(q128_all) @ w128
-                        H_dev[: j + 1, j] = col_h
-                        H_dev[j, : j + 1] = cp.conj(col_h)
-                        if S_dev is not None:
-                            qj128 = Q_gpu[j] if Q_gpu.dtype == cp.complex128 else Q_gpu[j].astype(cp.complex128)
-                            col_s = cp.conj(q128_all) @ qj128
-                            S_dev[: j + 1, j] = col_s
-                            S_dev[j, : j + 1] = cp.conj(col_s)
-                with gpu_timer.transfer():
-                    H_sub = cp.asnumpy(H_dev)
-                    if use_ofrr and S_dev is not None:
-                        S_sub = cp.asnumpy(S_dev)
+                for j in range(m_sub):
+                    res = stencil.matvec_gpu(Q_gpu[j], w_tmp)
+                    if res is not None:
+                        w_tmp = res.reshape(-1)
+                    _zero_vacuum_vector_inplace(
+                        stencil, w_tmp, is_gpu=True, cp=cp, active_mask=active_mask
+                    )
+                    matvec_count += 1
+                    for i in range(j + 1):
+                        val = _gpu_vdot_c128(cp, Q_gpu[i], w_tmp)
+                        H_sub[i, j] = val
+                        H_sub[j, i] = val.conjugate()
                 res = None
-                del res, w_tmp, H_dev, S_dev
+                del res, w_tmp
                 if m_sub * vec_ritz_bytes > 4 * 1024**3:
                     cp.get_default_memory_pool().free_all_blocks()
             peak_vram_gb = max(peak_vram_gb, _gpu_vram_used_gb(cp))
         elif is_gpu and streamed_from_host:
             assert cp is not None and Q_host is not None and slab_host is not None
             cp_rdt = cp.complex64 if ritz_np_dtype == np.complex64 else cp.complex128
-            m_ritz_gpu = active_dof_f32_gpu if ritz_np_dtype == np.complex64 else active_dof_f64_gpu
             v_in = cp.empty(dim, dtype=cp_rdt)
             v_out = cp.empty(dim, dtype=cp_rdt)
             step = slab_host.size
             for j in range(m_sub):
-                with gpu_timer.transfer():
-                    _gpu_upload_vector(v_in, Q_host[j], slab_host)
-                with gpu_timer.kernel():
-                    res = stencil.matvec_gpu(v_in, v_out)
-                    if res is not None:
-                        v_out = res.reshape(-1)
-                    _zero_vacuum_vector_inplace(
-                        stencil,
-                        v_out,
-                        is_gpu=True,
-                        cp=cp,
-                        active_mask=active_mask,
-                        active_dof_real_gpu=m_ritz_gpu,
-                    )
+                _gpu_upload_vector(v_in, Q_host[j], slab_host)
+                res = stencil.matvec_gpu(v_in, v_out)
+                if res is not None:
+                    v_out = res.reshape(-1)
+                _zero_vacuum_vector_inplace(stencil, v_out, is_gpu=True, cp=cp, active_mask=active_mask)
                 matvec_count += 1
                 for s in range(0, dim, step):
                     e = min(s + step, dim)
                     cnt = e - s
-                    with gpu_timer.transfer():
-                        v_out[s:e].get(out=slab_host[:cnt])
+                    v_out[s:e].get(out=slab_host[:cnt])
                     for i in range(j + 1):
                         H_sub[i, j] += _host_vdot_c128(Q_host[i, s:e], slab_host[:cnt])
-                        if S_sub is not None:
-                            S_sub[i, j] += _host_vdot_c128(Q_host[i, s:e], Q_host[j, s:e])
             for j in range(m_sub):
                 for i in range(j):
                     H_sub[j, i] = H_sub[i, j].conjugate()
-                    if S_sub is not None:
-                        S_sub[j, i] = S_sub[i, j].conjugate()
             peak_vram_gb = max(peak_vram_gb, _gpu_vram_used_gb(cp))
             del v_in, v_out
         else:
@@ -2078,15 +1509,9 @@ def solve_chebfd(
                     val = _host_vdot_c128(Q_host[i], W_host[j])
                     H_sub[i, j] = val
                     H_sub[j, i] = val.conjugate()
-                    if S_sub is not None:
-                        sval = _host_vdot_c128(Q_host[i], Q_host[j])
-                        S_sub[i, j] = sval
-                        S_sub[j, i] = sval.conjugate()
 
         H_sub = 0.5 * (H_sub + H_sub.conj().T)
-        if S_sub is not None:
-            S_sub = 0.5 * (S_sub + S_sub.conj().T)
-        if (not np.all(np.isfinite(H_sub))) or (S_sub is not None and not np.all(np.isfinite(S_sub))):
+        if not np.all(np.isfinite(H_sub)):
             # Chebyshev polynomial overflow (spectral bounds underestimated an extreme outlier):
             # widen spectral interval safely toward Gershgorin bounds, re-seed basis, and retry.
             g_lo, g_hi = eff_bounds
@@ -2110,168 +1535,78 @@ def solve_chebfd(
             n_locked = 0
             if is_gpu and not streamed_from_host:
                 assert cp is not None
-                m_ritz_gpu = active_dof_f32_gpu if ritz_np_dtype == np.complex64 else active_dof_f64_gpu
-                retry_seeds = [int(rng.integers(1, 2**31 - 1)) for _ in range(m_sub)]
-                with gpu_timer.kernel():
-                    for j in range(m_sub):
-                        _gpu_fill_random_gaussian_nosync(
-                            cp,
-                            Q_gpu[j],
-                            retry_seeds[j],
-                            stencil=stencil,
-                            active_mask=active_mask,
-                            active_dof_real_gpu=m_ritz_gpu,
-                        )
-                if not use_ofrr:
-                    _gpu_mgs2_inplace(cp, Q_gpu, start_row=0, rng=rng, stencil=stencil, active_mask=active_mask)
+                for j in range(m_sub):
+                    _gpu_fill_random_gaussian(
+                        cp, Q_gpu[j], int(rng.integers(1, 2**31 - 1)), stencil=stencil, active_mask=active_mask
+                    )
+                _gpu_mgs2_inplace(cp, Q_gpu, start_row=0, rng=rng, stencil=stencil, active_mask=active_mask)
             else:
                 assert Q_host is not None
                 for j in range(m_sub):
                     _host_fill_random_gaussian(Q_host[j], rng)
-                if use_ofrr:
-                    _host_equilibrate_rows_inplace(
-                        Q_host, start_row=0, rng=rng, stencil=stencil, active_mask=active_mask
-                    )
-                else:
-                    _host_mgs2_from_row_inplace(
-                        Q_host, start_row=0, rng=rng, stencil=stencil, active_mask=active_mask
-                    )
+                _host_mgs2_from_row_inplace(
+                    Q_host, start_row=0, rng=rng, stencil=stencil, active_mask=active_mask
+                )
             prev_max_in_res = math.inf
             continue
 
-        ofrr_eff_rank = m_sub
-        if use_ofrr:
-            assert S_sub is not None
-            evals, U, ofrr_eff_rank = _solve_generalized_ofrr_c128(H_sub, S_sub)
-        else:
-            evals, U = sp_linalg.eigh(H_sub)
-            evals = np.asarray(evals, dtype=np.float64)
+        evals, U = sp_linalg.eigh(H_sub)
+        evals = np.asarray(evals, dtype=np.float64)
 
         # Rotate Q <- U.T @ Q (and W <- U.T @ W if cached)
         if is_gpu and not streamed_from_host:
             assert cp is not None
-            m_ritz_gpu = active_dof_f32_gpu if ritz_np_dtype == np.complex64 else active_dof_f64_gpu
-            with gpu_timer.transfer():
-                Ut_gpu = cp.asarray(np.ascontiguousarray(U.T), dtype=Q_gpu.dtype)
-            reseed_list = [int(rng.integers(1, 2**31 - 1)) for _ in range(ofrr_eff_rank, m_sub)]
-            with gpu_timer.kernel():
-                _gpu_apply_uploaded_rotation_inplace(Q_gpu, Ut_gpu)
-                if cache_W:
-                    _gpu_apply_uploaded_rotation_inplace(W_gpu, Ut_gpu)
-                for off_r, r_null in enumerate(range(ofrr_eff_rank, m_sub)):
-                    _gpu_fill_random_gaussian_nosync(
-                        cp,
-                        Q_gpu[r_null],
-                        reseed_list[off_r],
-                        stencil=stencil,
-                        active_mask=active_mask,
-                        active_dof_real_gpu=m_ritz_gpu,
-                    )
-                    if cache_W:
-                        res_w = stencil.matvec_gpu(Q_gpu[r_null], W_gpu[r_null])
-                        if res_w is not None and res_w is not W_gpu[r_null]:
-                            W_gpu[r_null][...] = res_w.reshape(-1)
-                        _zero_vacuum_vector_inplace(
-                            stencil,
-                            W_gpu[r_null],
-                            is_gpu=True,
-                            cp=cp,
-                            active_mask=active_mask,
-                            active_dof_real_gpu=m_ritz_gpu,
-                        )
-                        matvec_count += 1
-            del Ut_gpu
+            _gpu_rotate_inplace(cp, Q_gpu, U)
+            if cache_W:
+                _gpu_rotate_inplace(cp, W_gpu, U)
         else:
             assert Q_host is not None
             _host_rotate_inplace(Q_host, U)
             if W_host is not None:
                 _host_rotate_inplace(W_host, U)
-            for r_null in range(ofrr_eff_rank, m_sub):
-                _host_fill_random_gaussian(Q_host[r_null], rng)
-                _zero_vacuum_vector_inplace(stencil, Q_host[r_null], is_gpu=False, cp=None, active_mask=active_mask)
-                nrm_r = math.sqrt(max(_host_norm2_f64(Q_host[r_null]), 1e-30))
-                Q_host[r_null] /= Q_host.dtype.type(nrm_r)
-                if W_host is not None:
-                    wj_r = np.asarray(stencil.matvec_cpu(Q_host[r_null]), dtype=ritz_np_dtype).reshape(-1)
-                    np.copyto(W_host[r_null], wj_r)
-                    _zero_vacuum_vector_inplace(stencil, W_host[r_null], is_gpu=False, cp=None, active_mask=active_mask)
-                    matvec_count += 1
 
-        # ---- 4d. Exact residuals ||H psi_i - E_i psi_i||_2 / ||psi_i||_2 ----
+        # ---- 4d. Exact residuals ||H psi_i - E_i psi_i||_2 ----
         all_res = np.empty(m_sub, dtype=np.float64)
         if is_gpu and not streamed_from_host:
             assert cp is not None
-            m_ritz_gpu = active_dof_f32_gpu if ritz_np_dtype == np.complex64 else active_dof_f64_gpu
-            with gpu_timer.transfer():
-                evals_dev = cp.asarray(evals, dtype=cp.float64)
-            res_dev = cp.empty(m_sub, dtype=cp.float64)
-            with gpu_timer.kernel():
-                if cache_W:
-                    for k in range(m_sub):
-                        res_dev[k] = _gpu_rel_residual_dev_f64(cp, W_gpu[k], Q_gpu[k], evals_dev[k])
-                else:
-                    cp_rdt = cp.complex64 if ritz_np_dtype == np.complex64 else cp.complex128
-                    w_tmp = cp.empty(dim, dtype=cp_rdt)
-                    for k in range(m_sub):
-                        res = stencil.matvec_gpu(Q_gpu[k], w_tmp)
-                        if res is not None:
-                            w_tmp = res.reshape(-1)
-                        _zero_vacuum_vector_inplace(
-                            stencil,
-                            w_tmp,
-                            is_gpu=True,
-                            cp=cp,
-                            active_mask=active_mask,
-                            active_dof_real_gpu=m_ritz_gpu,
-                        )
-                        matvec_count += 1
-                        res_dev[k] = _gpu_rel_residual_dev_f64(cp, w_tmp, Q_gpu[k], evals_dev[k])
-                    res = None
-                    del res, w_tmp
-                    if m_sub * vec_ritz_bytes > 4 * 1024**3:
-                        cp.get_default_memory_pool().free_all_blocks()
-            with gpu_timer.transfer():
-                all_res = cp.asnumpy(res_dev)
-            del evals_dev, res_dev
-            if ofrr_eff_rank < m_sub:
-                all_res[ofrr_eff_rank:] = math.inf
+            if cache_W:
+                for k in range(m_sub):
+                    vn = math.sqrt(max(_gpu_norm2_f64(cp, Q_gpu[k]), 1e-30))
+                    all_res[k] = _gpu_residual_norm_f64(cp, W_gpu[k], Q_gpu[k], float(evals[k])) / vn
+            else:
+                cp_rdt = cp.complex64 if ritz_np_dtype == np.complex64 else cp.complex128
+                w_tmp = cp.empty(dim, dtype=cp_rdt)
+                for k in range(m_sub):
+                    res = stencil.matvec_gpu(Q_gpu[k], w_tmp)
+                    if res is not None:
+                        w_tmp = res.reshape(-1)
+                    _zero_vacuum_vector_inplace(stencil, w_tmp, is_gpu=True, cp=cp, active_mask=active_mask)
+                    matvec_count += 1
+                    vn = math.sqrt(max(_gpu_norm2_f64(cp, Q_gpu[k]), 1e-30))
+                    all_res[k] = _gpu_residual_norm_f64(cp, w_tmp, Q_gpu[k], float(evals[k])) / vn
+                res = None
+                del res, w_tmp
+                if m_sub * vec_ritz_bytes > 4 * 1024**3:
+                    cp.get_default_memory_pool().free_all_blocks()
         elif is_gpu and streamed_from_host:
             assert cp is not None and Q_host is not None and slab_host is not None
             cp_rdt = cp.complex64 if ritz_np_dtype == np.complex64 else cp.complex128
-            m_ritz_gpu = active_dof_f32_gpu if ritz_np_dtype == np.complex64 else active_dof_f64_gpu
-            with gpu_timer.transfer():
-                evals_dev = cp.asarray(evals, dtype=cp.float64)
-            res_dev = cp.empty(m_sub, dtype=cp.float64)
             v_in = cp.empty(dim, dtype=cp_rdt)
             v_out = cp.empty(dim, dtype=cp_rdt)
             for k in range(m_sub):
-                with gpu_timer.transfer():
-                    _gpu_upload_vector(v_in, Q_host[k], slab_host)
-                with gpu_timer.kernel():
-                    res = stencil.matvec_gpu(v_in, v_out)
-                    if res is not None:
-                        v_out = res.reshape(-1)
-                    _zero_vacuum_vector_inplace(
-                        stencil,
-                        v_out,
-                        is_gpu=True,
-                        cp=cp,
-                        active_mask=active_mask,
-                        active_dof_real_gpu=m_ritz_gpu,
-                    )
-                    matvec_count += 1
-                    res_dev[k] = _gpu_rel_residual_dev_f64(cp, v_out, v_in, evals_dev[k])
-            with gpu_timer.transfer():
-                all_res = cp.asnumpy(res_dev)
-            del v_in, v_out, evals_dev, res_dev
-            if ofrr_eff_rank < m_sub:
-                all_res[ofrr_eff_rank:] = math.inf
+                _gpu_upload_vector(v_in, Q_host[k], slab_host)
+                res = stencil.matvec_gpu(v_in, v_out)
+                if res is not None:
+                    v_out = res.reshape(-1)
+                _zero_vacuum_vector_inplace(stencil, v_out, is_gpu=True, cp=cp, active_mask=active_mask)
+                matvec_count += 1
+                vn = math.sqrt(max(_gpu_norm2_f64(cp, v_in), 1e-30))
+                all_res[k] = _gpu_residual_norm_f64(cp, v_out, v_in, float(evals[k])) / vn
+            del v_in, v_out
         else:
             assert Q_host is not None and W_host is not None
             for k in range(m_sub):
                 all_res[k] = _host_residual_norm_f64(W_host[k], Q_host[k], float(evals[k]))
-            if ofrr_eff_rank < m_sub:
-                all_res[ofrr_eff_rank:] = math.inf
 
         # ---- 4e. In-window selection, TRIM Kramers check, adaptive degree, c128 polish, locking ----
         raw_in_idx = np.flatnonzero((evals >= e_lo) & (evals <= e_hi))
@@ -2313,12 +1648,7 @@ def solve_chebfd(
 
         # Automatic c64 -> c128 filter polish when approaching float32 noise floor
         switched_to_c128_this_iter = False
-        if (
-            bool(allow_c128_filter_upgrade)
-            and cur_filt_label == "c64"
-            and ritz_label == "c128"
-            and outer_it < max_it
-        ):
+        if cur_filt_label == "c64" and ritz_label == "c128" and outer_it < max_it:
             stalled = (outer_it >= 2) and (n_in > 0) and (max_in_res > 0.5 * prev_max_in_res) and (max_in_res < 5e-3)
             near_c64_floor = (n_in > 0) and (max_in_res < max(250.0 * tol_f, 1e-4))
             final_polish = (outer_it == max_it - 1) and (n_in > 0) and (max_in_res < 2e-2)
@@ -2383,15 +1713,9 @@ def solve_chebfd(
             perm = lock_list + [k for k in range(m_sub) if k not in lock_set]
             if is_gpu and not streamed_from_host:
                 assert cp is not None
-                perm_arr = np.asarray(perm, dtype=np.intp)
-                if not np.array_equal(perm_arr, np.arange(m_sub, dtype=np.intp)):
-                    with gpu_timer.transfer():
-                        perm_gpu = cp.asarray(perm_arr)
-                    with gpu_timer.kernel():
-                        _gpu_apply_uploaded_perm_inplace(Q_gpu, perm_gpu)
-                        if cache_W:
-                            _gpu_apply_uploaded_perm_inplace(W_gpu, perm_gpu)
-                    del perm_gpu
+                _gpu_permute_rows_inplace(cp, Q_gpu, perm)
+                if cache_W:
+                    _gpu_permute_rows_inplace(cp, W_gpu, perm)
             else:
                 assert Q_host is not None
                 _host_permute_rows_inplace(Q_host, perm)
@@ -2421,32 +1745,18 @@ def solve_chebfd(
         if is_gpu and not streamed_from_host:
             assert cp is not None
             cp_rdt = cp.complex64 if ritz_np_dtype == np.complex64 else cp.complex128
-            m_ritz_gpu = active_dof_f32_gpu if ritz_np_dtype == np.complex64 else active_dof_f64_gpu
-            with gpu_timer.transfer():
-                e_out_dev = cp.asarray(energies_out, dtype=cp.float64)
-            res_out_dev = cp.empty(n_in, dtype=cp.float64)
             w_ver = cp.empty(dim, dtype=cp_rdt)
             for out_i, src_i in enumerate(in_idx):
                 src_k = int(src_i)
-                with gpu_timer.kernel():
-                    res = stencil.matvec_gpu(Q_gpu[src_k], w_ver)
-                    if res is not None:
-                        w_ver = res.reshape(-1)
-                    _zero_vacuum_vector_inplace(
-                        stencil,
-                        w_ver,
-                        is_gpu=True,
-                        cp=cp,
-                        active_mask=active_mask,
-                        active_dof_real_gpu=m_ritz_gpu,
-                    )
-                    matvec_count += 1
-                    res_out_dev[out_i] = _gpu_rel_residual_dev_f64(cp, w_ver, Q_gpu[src_k], e_out_dev[out_i])
-                with gpu_timer.transfer():
-                    _gpu_download_vector(psi_rows_host[out_i], Q_gpu[src_k], slab_host)
-            with gpu_timer.transfer():
-                residuals_out = cp.asnumpy(res_out_dev)
-            del w_ver, e_out_dev, res_out_dev
+                res = stencil.matvec_gpu(Q_gpu[src_k], w_ver)
+                if res is not None:
+                    w_ver = res.reshape(-1)
+                _zero_vacuum_vector_inplace(stencil, w_ver, is_gpu=True, cp=cp, active_mask=active_mask)
+                matvec_count += 1
+                vn = math.sqrt(max(_gpu_norm2_f64(cp, Q_gpu[src_k]), 1e-30))
+                residuals_out[out_i] = _gpu_residual_norm_f64(cp, w_ver, Q_gpu[src_k], float(energies_out[out_i])) / vn
+                _gpu_download_vector(psi_rows_host[out_i], Q_gpu[src_k], slab_host)
+            del w_ver
         elif is_gpu and streamed_from_host:
             assert cp is not None and Q_host is not None
             for out_i, src_i in enumerate(in_idx):
@@ -2476,10 +1786,7 @@ def solve_chebfd(
         )
         if needs_rr_polish:
             psi_128 = np.ascontiguousarray(psi_rows_host, dtype=np.complex128)
-            if use_ofrr:
-                _host_equilibrate_rows_inplace(psi_128, start_row=0, rng=rng, stencil=stencil, active_mask=active_mask)
-            else:
-                _host_mgs2_from_row_inplace(psi_128, start_row=0, rng=rng, stencil=stencil, active_mask=active_mask)
+            _host_mgs2_from_row_inplace(psi_128, start_row=0, rng=rng, stencil=stencil, active_mask=active_mask)
             w_128 = np.empty_like(psi_128)
             if is_gpu:
                 assert cp is not None
@@ -2488,23 +1795,13 @@ def solve_chebfd(
                 v_in128 = cp.empty(dim, dtype=cp.complex128)
                 v_out128 = cp.empty(dim, dtype=cp.complex128)
                 for j in range(n_in):
-                    with gpu_timer.transfer():
-                        _gpu_upload_vector(v_in128, psi_128[j], p_slab)
-                    with gpu_timer.kernel():
-                        res = stencil.matvec_gpu(v_in128, v_out128)
-                        if res is not None:
-                            v_out128 = res.reshape(-1)
-                        _zero_vacuum_vector_inplace(
-                            stencil,
-                            v_out128,
-                            is_gpu=True,
-                            cp=cp,
-                            active_mask=active_mask,
-                            active_dof_real_gpu=active_dof_f64_gpu,
-                        )
+                    _gpu_upload_vector(v_in128, psi_128[j], p_slab)
+                    res = stencil.matvec_gpu(v_in128, v_out128)
+                    if res is not None:
+                        v_out128 = res.reshape(-1)
+                    _zero_vacuum_vector_inplace(stencil, v_out128, is_gpu=True, cp=cp, active_mask=active_mask)
                     matvec_count += 1
-                    with gpu_timer.transfer():
-                        _gpu_download_vector(w_128[j], v_out128, p_slab)
+                    _gpu_download_vector(w_128[j], v_out128, p_slab)
                 del v_in128, v_out128, p_slab, _p_pmem
             else:
                 for j in range(n_in):
@@ -2513,75 +1810,50 @@ def solve_chebfd(
                     w_128[j] = hv
                     matvec_count += 1
             H_p = np.zeros((n_in, n_in), dtype=np.complex128)
-            S_p = np.zeros((n_in, n_in), dtype=np.complex128) if use_ofrr else None
             for j in range(n_in):
                 for i in range(j + 1):
                     val = _host_vdot_c128(psi_128[i], w_128[j])
                     H_p[i, j] = val
                     H_p[j, i] = val.conjugate()
-                    if S_p is not None:
-                        sval = _host_vdot_c128(psi_128[i], psi_128[j])
-                        S_p[i, j] = sval
-                        S_p[j, i] = sval.conjugate()
             H_p = 0.5 * (H_p + H_p.conj().T)
-            if np.all(np.isfinite(H_p)) and (S_p is None or np.all(np.isfinite(S_p))):
-                if use_ofrr:
-                    assert S_p is not None
-                    e_p, U_p, eff_p = _solve_generalized_ofrr_c128(H_p, S_p)
+            if np.all(np.isfinite(H_p)):
+                e_p, U_p = sp_linalg.eigh(H_p)
+                e_p = np.asarray(e_p, dtype=np.float64)
+                _host_rotate_inplace(psi_128, U_p)
+                # Independent fresh H psi residual verification in complex128
+                res_p = np.empty(n_in, dtype=np.float64)
+                if is_gpu:
+                    assert cp is not None
+                    p_slab_elems = max(1, min(dim, _DEFAULT_HOST_SLAB_BYTES // 16))
+                    p_slab, _p_pmem = _alloc_pinned_slab(cp, p_slab_elems, np.dtype(np.complex128))
+                    v_in128 = cp.empty(dim, dtype=cp.complex128)
+                    v_out128 = cp.empty(dim, dtype=cp.complex128)
+                    for j in range(n_in):
+                        _gpu_upload_vector(v_in128, psi_128[j], p_slab)
+                        res = stencil.matvec_gpu(v_in128, v_out128)
+                        if res is not None:
+                            v_out128 = res.reshape(-1)
+                        _zero_vacuum_vector_inplace(stencil, v_out128, is_gpu=True, cp=cp, active_mask=active_mask)
+                        matvec_count += 1
+                        vn = math.sqrt(max(_gpu_norm2_f64(cp, v_in128), 1e-30))
+                        res_p[j] = _gpu_residual_norm_f64(cp, v_out128, v_in128, float(e_p[j])) / vn
+                    del v_in128, v_out128, p_slab, _p_pmem
                 else:
-                    e_p, U_p = sp_linalg.eigh(H_p)
-                    e_p = np.asarray(e_p, dtype=np.float64)
-                    eff_p = n_in
-                if eff_p == n_in:
-                    _host_rotate_inplace(psi_128, U_p)
-                    # Independent fresh H psi residual verification in complex128
-                    res_p = np.empty(n_in, dtype=np.float64)
-                    if is_gpu:
+                    for j in range(n_in):
+                        hv = np.asarray(stencil.matvec_cpu(psi_128[j]), dtype=np.complex128).reshape(-1)
+                        _zero_vacuum_vector_inplace(stencil, hv, is_gpu=False, cp=None, active_mask=active_mask)
+                        matvec_count += 1
+                        res_p[j] = _host_residual_norm_f64(hv, psi_128[j], float(e_p[j]))
+                if float(np.max(res_p)) <= float(np.max(residuals_out)) * (1.0 + 1e-12):
+                    energies_out = np.ascontiguousarray(e_p, dtype=np.float64)
+                    residuals_out = res_p
+                    psi_rows_host = psi_128 if ritz_label == "c128" else psi_128.astype(ritz_np_dtype)
+                    polished_in_c128 = True
+                    # Sync polished vectors back to Q_gpu if needed for dipoles
+                    if is_gpu and not streamed_from_host and compute_dipoles:
                         assert cp is not None
-                        p_slab_elems = max(1, min(dim, _DEFAULT_HOST_SLAB_BYTES // 16))
-                        p_slab, _p_pmem = _alloc_pinned_slab(cp, p_slab_elems, np.dtype(np.complex128))
-                        with gpu_timer.transfer():
-                            ep_dev = cp.asarray(e_p, dtype=cp.float64)
-                        res_p_dev = cp.empty(n_in, dtype=cp.float64)
-                        v_in128 = cp.empty(dim, dtype=cp.complex128)
-                        v_out128 = cp.empty(dim, dtype=cp.complex128)
-                        for j in range(n_in):
-                            with gpu_timer.transfer():
-                                _gpu_upload_vector(v_in128, psi_128[j], p_slab)
-                            with gpu_timer.kernel():
-                                res = stencil.matvec_gpu(v_in128, v_out128)
-                                if res is not None:
-                                    v_out128 = res.reshape(-1)
-                                _zero_vacuum_vector_inplace(
-                                    stencil,
-                                    v_out128,
-                                    is_gpu=True,
-                                    cp=cp,
-                                    active_mask=active_mask,
-                                    active_dof_real_gpu=active_dof_f64_gpu,
-                                )
-                                matvec_count += 1
-                                res_p_dev[j] = _gpu_rel_residual_dev_f64(cp, v_out128, v_in128, ep_dev[j])
-                        with gpu_timer.transfer():
-                            res_p = cp.asnumpy(res_p_dev)
-                        del v_in128, v_out128, p_slab, _p_pmem, ep_dev, res_p_dev
-                    else:
-                        for j in range(n_in):
-                            hv = np.asarray(stencil.matvec_cpu(psi_128[j]), dtype=np.complex128).reshape(-1)
-                            _zero_vacuum_vector_inplace(stencil, hv, is_gpu=False, cp=None, active_mask=active_mask)
-                            matvec_count += 1
-                            res_p[j] = _host_residual_norm_f64(hv, psi_128[j], float(e_p[j]))
-                    if float(np.max(res_p)) <= float(np.max(residuals_out)) * (1.0 + 1e-12):
-                        energies_out = np.ascontiguousarray(e_p, dtype=np.float64)
-                        residuals_out = res_p
-                        psi_rows_host = psi_128 if ritz_label == "c128" else psi_128.astype(ritz_np_dtype)
-                        polished_in_c128 = True
-                        # Sync polished vectors back to Q_gpu if needed for dipoles
-                        if is_gpu and not streamed_from_host and compute_dipoles:
-                            assert cp is not None
-                            with gpu_timer.transfer():
-                                for out_i, src_i in enumerate(in_idx):
-                                    Q_gpu[int(src_i)] = cp.asarray(psi_rows_host[out_i], dtype=Q_gpu.dtype)
+                        for out_i, src_i in enumerate(in_idx):
+                            Q_gpu[int(src_i)] = cp.asarray(psi_rows_host[out_i], dtype=Q_gpu.dtype)
 
     # 6. Optional physics observables & strict Loop-2 certification
     kramers_split = _compute_kramers_max_splitting(energies_out, spin=spin_deg)
@@ -2631,13 +1903,11 @@ def solve_chebfd(
         )
 
     # Free GPU resident arrays cleanly
-    gpu_kernel_ms = 0.0
-    host_device_transfer_ms = 0.0
     if is_gpu:
         assert cp is not None
-        gpu_kernel_ms, host_device_transfer_ms = gpu_timer.finalize()
+        _gpu_sync(cp)
         peak_vram_gb = max(peak_vram_gb, _gpu_vram_used_gb(cp))
-        del Q_gpu, W_gpu, active_dof_f32_gpu, active_dof_f64_gpu
+        del Q_gpu, W_gpu
         try:
             cp.get_default_memory_pool().free_all_blocks()
         except Exception:
@@ -2656,17 +1926,9 @@ def solve_chebfd(
     if slab_host is not None:
         host_bytes += int(slab_host.nbytes)
     peak_host_ram_gb = float(host_bytes) / float(1024 ** 3)
-    peak_vram_mb = float(peak_vram_gb * 1024.0) if is_gpu else 0.0
-    peak_ram_mb = max(_process_peak_ram_mb(), float(peak_host_ram_gb * 1024.0))
 
     # Return eigenvectors in kane3d convention: shape (dimension, n_in)
     eigenvectors_out = psi_rows_host.T
-
-    effective_filt_label = (
-        "c64->c128"
-        if (filt_label == "c64" and (cur_filt_label == "c128" or c128_iters_done > 0))
-        else filt_label
-    )
 
     return ChebFDResult(
         energies=energies_out,
@@ -2685,7 +1947,7 @@ def solve_chebfd(
         peak_host_ram_gb=float(peak_host_ram_gb),
         streamed_from_host=bool(streamed_from_host),
         backend=resolved_backend,
-        filter_dtype=effective_filt_label,
+        filter_dtype=filt_label,
         ritz_dtype=ritz_label,
         polished_in_c128=bool(polished_in_c128),
         n_atoms=n_atoms,
@@ -2705,14 +1967,6 @@ def solve_chebfd(
         is_trim_k_point=bool(trim_k),
         dropped_boundary_states=int(dropped_boundary_states),
         kramers_tol_eV=float(kramers_tol_f),
-        gpu_kernel_ms=float(gpu_kernel_ms),
-        host_device_transfer_ms=float(host_device_transfer_ms),
-        peak_vram_mb=float(peak_vram_mb),
-        peak_ram_mb=float(peak_ram_mb),
-        active_physical_orbitals=int(active_phys_orbitals),
-        cpu_fallback=bool(cpu_fallback),
-        cpu_baseline=bool(cpu_baseline),
-        rayleigh_ritz_mode=rr_mode,
     )
 
 

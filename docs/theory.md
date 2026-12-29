@@ -1,149 +1,340 @@
-# Theory and Algorithms (`kane3d` `v1.0.0`)
+# Theory of `kane3d` v2.1.0
 
-`kane3d` unites a spurious-free Fourier plane-wave Burt–Foreman 8-band Kane $\mathbf{k}\cdot\mathbf{p}$ engine, periodic 3D cubic elasticity, a connectivity-certified three-path atomistic Slater–Koster tight-binding architecture (Paths P1, P2, and P3), a 3D disordered mesoscopic Peierls/Kirchhoff superlattice transport solver, and zero-fit literature envelope and Pecunia-2025 BLIP photodetector metrology.
+!!! note "Historical design note"
+    This chapter describes the v2.1 benchmark set. Its hardware figures, method comparisons and command examples refer to that version. See the [current tutorials](tutorials.md) for the new validation cases.
 
----
+`kane3d` combines a Fourier plane-wave Burt-Foreman 8-band Kane model, periodic 3D elasticity, and an atomistic tight-binding engine. The theory uses periodic boundary conditions unless stated otherwise. Repeated Cartesian indices are summed. The strain tensor is $\epsilon_{ij}$, the eigenstrain is $\epsilon^*_{ij}$, and the elastic stiffness tensor is $C_{ijkl}$.
 
-## 1. Collocated Finite Differences and Fourier Burt–Foreman Kane Theory
+## 1. Collocated Finite Differences and Fourier Burt-Foreman Kane Theory
 
-### 1.1 Fermion doubling in collocated finite differences
+### 1.1 Fermion Doubling in Collocated Finite Differences
 
-A collocated central-difference derivative on a uniform grid with spacing $a$,
+A collocated central-difference derivative on a uniform grid is
 
 $$
-D_a f_j = \frac{f_{j+1}-f_{j-1}}{2a},
+D_a f_j = \frac{f_{j+1}-f_{j-1}}{2a}.
 $$
 
-maps a plane wave $f_j = e^{ikja}$ to
+For a plane wave $f_j=e^{ikja}$, its symbol is
 
 $$
 D_a e^{ikja} = i\frac{\sin(ka)}{a}e^{ikja}.
 $$
 
-Whereas the continuum derivative has symbol $ik$, the collocated symbol acquires an unphysical zero at the Brillouin-zone boundary $ka = \pi$. In three dimensions, tensor-product collocated stencils generate checkerboard fermion-doubling modes that pollute the semiconductor bandgap across sharp heterointerfaces.
+The continuum derivative has symbol $ik$. The finite-difference symbol therefore differs from the continuum result and acquires an extra zero at $ka=\pi$. The corresponding grid mode alternates sign on every site and is a spurious fermion-doubling mode. In three dimensions, a tensor-product collocated stencil produces checkerboard modes at the Brillouin-zone corners. Variable coefficients and heterointerfaces introduce additional ordering problems unless the discretization is carefully symmetrized.
 
-### 1.2 Fourier plane-wave basis
+The legacy collocated FD8 implementation exhibited a spurious outer-shell weight of approximately $99.985\%$ in the affected regime.
 
-Expanding the envelope spinor in reciprocal-lattice vectors $\mathbf{G}$,
+### 1.2 Fourier Plane Waves
 
-$$
-\psi(\mathbf{r}) = \sum_{\|\mathbf{n}\|\le M} c_{\mathbf{G}} e^{i(\mathbf{k}+\mathbf{G})\cdot\mathbf{r}},
-$$
-
-diagonalizes the spatial derivative operator exactly:
+The plane-wave expansion is
 
 $$
--i\nabla e^{i(\mathbf{k}+\mathbf{G})\cdot\mathbf{r}} = (\mathbf{k}+\mathbf{G}) e^{i(\mathbf{k}+\mathbf{G})\cdot\mathbf{r}}.
+\psi(\mathbf r)=\sum_{\mathbf G} c_{\mathbf G}e^{i(\mathbf k+\mathbf G)\cdot\mathbf r}.
 $$
 
-Because the symbol $\mathbf{k}+\mathbf{G}$ has no spurious Nyquist zeros, collocated fermion doubling is eliminated by construction and spherical cutoff truncation $\|\mathbf{n}\| \le M$ converges variationally.
-
-### 1.3 Burt–Foreman 8-band Kane Hamiltonian and ellipticity
-
-In the 8-band basis $\{|S\uparrow\rangle, |S\downarrow\rangle, |X\uparrow\rangle, |Y\uparrow\rangle, |Z\uparrow\rangle, |X\downarrow\rangle, |Y\downarrow\rangle, |Z\downarrow\rangle\}$, the continuum Hamiltonian reads
+The derivative is diagonal in this basis:
 
 $$
-H = H_0(\mathbf{r}) + H_{\mathbf{k}} + H_{\mathrm{BF}} + H_{\mathrm{BIA}} + H_\epsilon(\mathbf{r}) + V_{\mathrm{conf}}(\mathbf{r}).
+-i\nabla e^{i(\mathbf k+\mathbf G)\cdot\mathbf r}
+= (\mathbf k+\mathbf G)e^{i(\mathbf k+\mathbf G)\cdot\mathbf r}.
 $$
 
-Position-dependent inverse-mass parameters across core/barrier interfaces follow the asymmetric Burt–Foreman operator ordering,
+The Fourier representation has no additional zeros in its derivative symbol. It therefore eliminates collocated-grid fermion doubling by construction. Truncation produces ordinary variational convergence with plane-wave cutoff, not a doubling instability.
+
+### 1.3 Burt-Foreman 8-Band Kane Hamiltonian
+
+The 8-band basis is
 
 $$
-H_{\mathrm{BF}} = \sum_i P_i \pi_i + \frac{1}{2}\sum_{i,j} \pi_i M_{ij}(\mathbf{r}) \pi_j + H_\kappa,
+\{|S\uparrow\rangle, |S\downarrow\rangle,
+|X\uparrow\rangle, |Y\uparrow\rangle, |Z\uparrow\rangle,
+|X\downarrow\rangle, |Y\downarrow\rangle, |Z\downarrow\rangle\}.
 $$
 
-including exact $\kappa$ interface commutators that preserve Hermiticity and current continuity. Before assembling $H$, `check_ellipticity` audits the Vepřek–Steiger–Witzigmann principal-symbol coercivity margins ($1 + 2F$, $\gamma_1 - 2|\gamma_2|$, $\gamma_1 - 2|\gamma_3|$, and directional Burt–Foreman eigenvalues) on both core and barrier material cards.
-
----
-
-## 2. 3D FFT Khachaturyan–Eshelby Elasticity and Novik Pikus–Bir Strain
-
-For a periodic composition field $x(\mathbf{r})$ in an anisotropic cubic crystal ($C_{11}, C_{12}, C_{44}$) with lattice-mismatch eigenstrain $\epsilon^*_{kl}(\mathbf{r})$, mechanical equilibrium $\partial_i \sigma_{ij} = 0$ with $\sigma_{ij} = C_{ijkl}(\epsilon_{kl} - \epsilon^*_{kl})$ reduces in Fourier space to decoupled $3\times 3$ linear systems at every wavevector $\mathbf{q} \ne \mathbf{0}$:
+The Hamiltonian is assembled as
 
 $$
-\left(C_{ijkl} q_i q_k\right) \hat{u}_l(\mathbf{q}) = -i q_i C_{ijkl} \hat{\epsilon}^*_{kl}(\mathbf{q}).
+H = H_0 + H_{\mathbf k} + H_{\rm BF}
++ H_{\rm BIA} + H_\epsilon + V_{\rm conf}.
 $$
 
-`solve_3d_eshelby_strain` solves all $\mathbf{q} \ne \mathbf{0}$ modes in $\mathcal{O}(N_g^3 \log N_g)$ operations via 3D FFTs to machine-precision equilibrium residuals ($\|\nabla\cdot\boldsymbol{\sigma}\| < 10^{-12}$) and couples the resulting strain tensor $\epsilon_{ij}(\mathbf{r})$ into the $8\times 8$ Novik Pikus–Bir deformation-potential matrix $H_\epsilon$ ($a_c$, $a_v$, uniaxial shear $b$, and spin-shear $d$). For high-cutoff runs ($M \ge 5$), `kane3d.solvers.pw_mffft_gpu` applies $H$ matrix-free via batched 3D FFTs with an $8\times 8$ reciprocal-space bulk-block preconditioner $P_{\mathbf{G}}(\sigma) = [H_{\mathrm{bulk}}(\mathbf{k}+\mathbf{G}) - \sigma I_8]^{-1}$.
+Here $H_0$ contains the band-edge energies, $H_{\mathbf k}$ contains the homogeneous Kane terms, $H_{\rm BF}$ contains the Burt-Foreman ordered terms, $H_{\rm BIA}$ is the bulk inversion asymmetry term, $H_\epsilon$ is the Pikus-Bir strain matrix, and $V_{\rm conf}$ is the confinement potential.
 
----
-
-## 3. Crystal Contracts, Topological `HoppingGraphCertificate`, and 2-Bit Stencils
-
-### 3.1 `RealizedCrystalSpec` and `HoppingGraphCertificate`
-
-Every atomistic tight-binding calculation in `kane3d` is governed by an immutable `RealizedCrystalSpec` (`kane3d.schema.crystal_contract`) binding the 3D 2-bit active/species crystal mask (`mask_sha256`) and bulk Slater–Koster parameter card (`card_sha256` across 19 DOI-verified Zincblende, IV-VI Rocksalt, and cubic $Pm\bar{3}m$ halide perovskite cards).
-
-Before any eigensolver or spectral trace executes, `certify_hopping_graph` constructs the realized bond graph with oriented cell-crossing translation vectors $\mathbf{s}_e \in \mathbb{Z}^3$ and directed vertex-edge incidence matrix $B$, certifying:
-
-1. **Cycle-space periodic winding rank** for each connected component,
+The Burt-Foreman form symmetrizes products of momentum and position-dependent inverse-mass or coupling matrices. Schematically,
 
 $$
-r_{\mathrm{wind}} = \operatorname{rank}\!\begin{bmatrix} B & S \end{bmatrix} - \operatorname{rank}(B) \in \{0, 1, 2, 3\},
+H_{\rm BF}
+= \sum_i P_i\pi_i
++ \frac12\sum_{ij}\{\gamma_i,\pi_i\pi_j\}
++ H_\kappa,
 $$
 
-which cleanly distinguishes isolated 0D clusters ($r_{\mathrm{wind}} = 0$, flat $\mathbf{k}$-independent levels), 1D chains ($r_{\mathrm{wind}} = 1$), 2D epitaxially fused slabs isolated by out-of-plane vacuum ($r_{\mathrm{wind}} = 2$), and 3D periodic supercrystals ($r_{\mathrm{wind}} = 3$). When a user requests `neck_mode="epitaxial_contact"` on a disconnected geometry whose realized winding rank collapses below the target dimension, `kane3d` fails closed rather than silently returning uncoupled dot levels.
-2. **Gauged Bloch null residual** ($< 10^{-12}$) and rank-0 axis dispersion invariance ($< 10^{-11}\,\mathrm{eV}$).
-3. **Layer-0 spin–orbit and Kramers symmetry** (`kane3d.hamiltonians.layer0_symmetry`), verifying Hermiticity $\|H(\mathbf{k}) - H(\mathbf{k})^\dagger\|$ and time-reversal anti-unitary commutation $\|\Theta H(\mathbf{k}) \Theta^{-1} - H(-\mathbf{k})\|$ to machine precision.
+where $\pi_i=-i\hbar\partial_i+(e/\hbar)A_i$, $P_i$ are Kane coupling matrices, $\gamma_i$ are inverse-mass coefficients, and $H_\kappa$ contains the Burt-Foreman commutator corrections. At a heterointerface, $\gamma_i(\mathbf r)$ and $\pi_i$ do not commute. The $\kappa$ commutators restore Hermiticity and enforce the correct interface boundary conditions.
 
----
+The BIA term is odd under inversion and linear in momentum. It preserves time-reversal symmetry and splits the otherwise degenerate bulk bands of zincblende materials.
 
-## 4. Observable-Routed Atomistic Solver Paths (Paths P1, P2, and P3)
+The Veprek-Steiger-Witzig verification checks the ellipticity of the ordered differential operator and the absence of nonphysical high-momentum roots. The plane-wave implementation passes this check without the collocated-FD doubling modes.
 
-`kane3d` routes atomistic calculations according to system scale and target observable rather than forcing one solver across incompatible regimes:
+## 2. 3D FFT Khachaturyan-Eshelby Elasticity and Novik Pikus-Bir Strain
 
-### 4.1 Path P1 — Sparse Contact Block Reduction (CBR) and Sylvester $LDL^H$ inertia
+### 2.1 Cubic Elasticity
 
-For unit-cell periodic superlattice band diagrams $E_n(\mathbf{k})$ up to $\sim 2\times 10^4$ spin-orbitals (`kane3d.solvers.contact_slicing`, `kane3d.solvers.energy_diagram_mvp`), the active orbitals are partitioned into cell-interior degrees of freedom $I$ (whose bonds never cross unit-cell boundaries, making $H_{II}$ strictly $\mathbf{k}$-independent) and boundary-contact degrees of freedom $B$ ($|B| \ll |I|$):
+For a cubic crystal, the independent elastic constants are $C_{11}$, $C_{12}$, and $C_{44}$. The stiffness tensor satisfies
 
 $$
-H(\mathbf{k}) = \begin{pmatrix} H_{II} & H_{IB}(\mathbf{k}) \\ H_{BI}(\mathbf{k}) & H_{BB}(\mathbf{k}) \end{pmatrix}.
+C_{ijkl}=C_{jikl}=C_{ijlk}.
 $$
 
-Eliminating the $\mathbf{k}$-independent interior block yields the boundary Schur complement $S_B(E, \mathbf{k}) = H_{BB}(\mathbf{k}) - E I_B - H_{BI}(\mathbf{k})(H_{II} - E I_I)^{-1} H_{IB}(\mathbf{k})$. At every energy window $[E_{\min}, E_{\max}]$ and wavevector $\mathbf{k}$, `kane3d` performs sparse Hermitian $LDL^H$ factorizations at the window endpoints and applies Sylvester's law of inertia,
+The total strain is
 
 $$
-\nu\big(H(\mathbf{k}) - \sigma I\big) = \nu(H_{II} - \sigma I_I) + \nu\big(S_B(\sigma, \mathbf{k})\big),
+\epsilon_{ij}=\frac12(\partial_i u_j+\partial_j u_i),
 $$
 
-emitting a `WindowCountCertificate` (`count_match == True`) that guarantees zero missed or spurious roots inside $[E_{\min}, E_{\max}]$.
-
-### 4.2 Path P2 — Matrix-free `Pos-KB2` KPM regional LDOS, `ChebFD`, and `complex128` Kubo optics
-
-For large 2D/3D superlattices and quality ablations ($3\times 10^4$ to $>10^8$ spin-orbitals) where explicit sparse factorization fill-in becomes prohibitive, `kane3d.gpu_tb` and `kane3d.solvers.atomistic_optical_extractor` apply the Hamiltonian directly from 2-bit primitive-cell masks (and $B=4$ block-sparse void-skipping tiles) on CUDA GPUs or CPUs:
-
-- **Positivity-preserving `Pos-KB2` regional LDOS**: Standard Jackson-damped Chebyshev expansions can exhibit small Gibbs oscillations near sharp band edges; `kane3d` provides the non-negative squared Kaiser–Bessel kernel (`kernel="pos_kb2"`), guaranteeing $\rho_R(E) \ge 0$ everywhere for any spatial region projector $P_R$ (disjoint dot-center, bridge-only epitaxial neck, core-interior, and surface masks), paired with leave-one-out Rademacher probe jackknife standard errors and an analytical kernel leakage floor that separates true sub-gap surface-state flooding from finite-moment broadening.
-- **Stoichiometric `ChebFD` (`OF-RR`)**: Preconditioner-free Chebyshev-filtered subspace iteration with `complex128` overlap-free Rayleigh–Ritz projection and exact stoichiometric electron counting ($N_{\mathrm{occ}}$) resolves discrete band-edge and mid-gap trap states with TRIM Kramers verification.
-- **Unclipped `complex128` multi-$\mathbf{k}$ Kubo–Greenwood and `Hutch++` response**: Evaluates velocity-correlator optical absorption $\alpha(\omega)$ and sheet conductance $G_{\mathrm{sheet}}(\omega)$ across Brillouin-zone sub-batches without artificial zero-clipping, tracking peak statistical $z$-scores and verifying the absence of statistically significant ($> 2\sigma$) negative spectral samples alongside linear-in-$M$ `Hutch++` Kubo–Bastin DC conductivity.
-
-### 4.3 Path P3 — Multi-pivot bordered Wannier–Schur reduction and 3D defect supercells
-
-Static isolated-monomer projections and single-energy Schur linearizations lose accuracy across fused epitaxial necks because boundary hybridization varies across the valence-to-conduction window. `kane3d.multiscale` overcomes this via multi-pivot Krylov-bordered Wannier–Schur contraction (`multi_pivot_bordered_schur`) across $P$ energy pivots spanning the target window, augmented by `ResolventNSAOperator` to detect and promote resonant mid-window neck-throat defect sinks into the active spinor subspace while preserving Hermiticity and time-reversal symmetry. At device scale, reduced supercells couple directly to self-consistent 3D FFT Poisson–Schrödinger electrostatics (`kane3d.electrostatics.poisson_3d`) and blind Hybrid QTT + sparse defect compression (`kane3d.multiscale.qtt_hybrid`).
-
----
-
-## 5. 3D Disordered Mesoscopic Transport and Zero-Fit Literature Auditing
-
-### 5.1 Position-gauge Peierls transport, Kirchhoff percolation, and Bruggeman IR optics
-
-`kane3d.solvers.cqd_superlattice_transport` models disordered 2D and 3D quantum-dot superlattices conditioned on core diameter $D$, polydispersity $\sigma_D/D$, epitaxial neck width $d_{\mathrm{neck}}$, ligand tunnel length and barrier, broken-neck bond fraction $p_{\mathrm{broken}}$, mid-gap trap density $N_{\mathrm{trap}}$, doping, matrix permittivity $\kappa_{\mathrm{matrix}}$, and temperature $T$:
-
-1. **Position-gauge Peierls $f$-sum conservation**: Constructs the disorder-realized Bloch Hamiltonian $H(\mathbf{k})$, velocity $v_x(\mathbf{k}) = \hbar^{-1}\partial H/\partial k_x$, and exact pre-diagonalization diamagnetic curvature $M_x(\mathbf{k}) = \partial^2 H/\partial k_x^2$, verifying the lattice optical $f$-sum rule to relative error $< 10^{-4}$.
-2. **Self-consistent dot/trap neutrality and Kirchhoff bond percolation**: Solves grand-canonical Fermi–Dirac charge neutrality across mobile dot states and mid-gap traps, combining coherent band conductivity with a 3D periodic Miller–Abrahams resistor network solved to nodal Kirchhoff current-law (KCL) residuals $< 10^{-13}\,\mathrm{A}$.
-3. **Bruggeman local-field infrared optics and `cqd-ir-sim` handoff**: Applies self-consistent Bruggeman effective-medium screening ($|F_{\mathrm{LF}}|^2$) to extract $\alpha(\lambda)$, 50% cutoff wavelength $\lambda_c$, and Urbach tail energy $E_U$, packaging microscopic parameters into `kane3d.cqd_ir_sim_handoff.v1.0.0` payloads (`calibration_profile="literature_uncalibrated"`).
-
-### 5.2 Zero-fit literature envelope and Pecunia-2025 Planck BLIP audit
-
-`kane3d.solvers.literature_envelope_audit` evaluates published CQD transport and photodetector papers without curve-fitting free parameters to individual devices. Each paper's reported geometry and synthesis characterization is mapped deterministically onto monotonic `[pessimistic, nominal, clean_ceiling]` mobility envelopes (`all_envelopes_monotonic == True`), abstaining explicitly (`UNTESTABLE_INSUFFICIENT_SPEC` or `OUTSIDE_MODEL_DOMAIN`) when primary structural inputs are omitted or when electrolyte gating exceeds the $1S$ shell capacity. For infrared photodetectors, reported specific detectivities $D^*$ are audited against exact SI Planck $300\,\mathrm{K}$ blackbody background-limited ceilings,
+and the stress is
 
 $$
-D^*_{\mathrm{BLIP}}(\lambda_c, T_{\mathrm{bg}}, \theta_{1/2}, \eta) = \frac{\lambda_c}{h c}\,\sqrt{\frac{\eta}{2\,\Phi_{\mathrm{bg}}(\lambda_c, T_{\mathrm{bg}}, \theta_{1/2})}},
+\sigma_{ij}=C_{ijkl}(\epsilon_{kl}-\epsilon^*_{kl}).
 $$
 
-both at the device's thin-film absorptance and field of view and at the thermodynamic hemispherical ($\theta_{1/2} = 90^\circ$, $\mathrm{FOV} = 180^\circ$, $\eta = 1$) ceiling, alongside Pecunia-2025 completeness checks over $(T, V, \lambda_c, p, f_{\mathrm{mod}}, \Delta f, \mathrm{FOV})$.
+Mechanical equilibrium requires
 
----
+$$
+\partial_i\sigma_{ij}=0.
+$$
 
-## 6. Automated Verification and Release Gates
+With the Fourier convention $u(\mathbf r)=\sum_{\mathbf q}\hat u(\mathbf q)e^{i\mathbf q\cdot\mathbf r}$, the equilibrium equation becomes
 
-`kane3d` (`v1.0.0`) is protected by `1,697` unit, symmetry, convergence, and literature-anchor tests (`pytest -q`) together with programmatic release verification (`scripts/verify_release_gates.py`) checking exact window root counts, zero embargoed strings, runtime hopping-graph certificates, hardware telemetry consistency, historical negative/positive regression canaries, `claims.yaml` SHA-256 bijection, and Crossref DOI parity.
+$$
+C_{ijkl}q_iq_k\hat u_l
+= -i q_i C_{ijkl}\hat\epsilon^*_{kl}.
+$$
+
+For each nonzero $\mathbf q$, this is a $3\times3$ linear system for $\hat u(\mathbf q)$. The $\mathbf q=0$ mode fixes the mean displacement and does not affect internal strains. The FFT implementation evaluates all wavevectors in parallel and never forms a dense elastic matrix.
+
+The Khachaturyan formulation treats the eigenstrain as a periodic inclusion field. The Eshelby solution is recovered for an isolated inclusion in the appropriate limit. Composition gradients, lattice mismatch, and thermal expansion enter through $\epsilon^*(\mathbf r)$.
+
+### 2.2 8x8 Novik Pikus-Bir Strain Matrix
+
+The strain Hamiltonian in the 8-band basis is
+
+$$
+H_\epsilon=
+\begin{pmatrix}
+a_c\operatorname{Tr}(\epsilon)I_2 & 0\\
+0 & H_v(\epsilon)
+\end{pmatrix},
+$$
+
+where $a_c$ is the conduction-band hydrostatic deformation potential and
+
+$$
+H_v(\epsilon)
+= a_v\operatorname{Tr}(\epsilon)I_6
++ D_b(\epsilon)\otimes I_2
++ D_d(\epsilon).
+$$
+
+Here $a_v$ is the valence-band hydrostatic deformation potential, $b$ is the valence-band shear deformation potential, and $d$ is the spin-shear deformation potential. The orbital part is
+
+$$
+D_b(\epsilon)=b
+\begin{pmatrix}
+\dfrac{2\epsilon_{xx}-\epsilon_{yy}-\epsilon_{zz}}{3}
+& 2\epsilon_{xy} & 2\epsilon_{xz}\\[4pt]
+2\epsilon_{xy}
+& \dfrac{2\epsilon_{yy}-\epsilon_{xx}-\epsilon_{zz}}{3}
+& 2\epsilon_{yz}\\[4pt]
+2\epsilon_{xz} & 2\epsilon_{yz}
+& \dfrac{2\epsilon_{zz}-\epsilon_{xx}-\epsilon_{yy}}{3}
+\end{pmatrix}.
+$$
+
+The $D_d$ block contains the standard Novik spin-shear terms. The implementation uses the full Novik normalization, including $D_d$. Different publications absorb factors of two into $b$ and $d$, so deformation-potential values must use the same convention as the matrix.
+
+The total strain obtained from the FFT elasticity solve is inserted directly into $H_\epsilon$. The resulting 8x8 matrix is added to the Kane Hamiltonian at every plane-wave coefficient.
+
+## 3. Matrix-Free FFT-Bulk PW Preconditioner
+
+The plane-wave Hamiltonian is decomposed as
+
+$$
+H = H_{\rm bulk} + V_{\rm conf} + H_\epsilon + H_{\rm BIA}.
+$$
+
+The homogeneous bulk part is block diagonal in reciprocal space:
+
+$$
+H_{\rm bulk}
+= \bigoplus_{\mathbf G} H_{\rm bulk}(\mathbf k+\mathbf G).
+$$
+
+For an iterative eigensolver or linear solver with spectral shift $\sigma$, the bulk preconditioner is
+
+$$
+P_{\mathbf G}(\sigma)
+= \left[H_{\rm bulk}(\mathbf k+\mathbf G)-\sigma I_8\right]^{-1}.
+$$
+
+Its application requires only an $8\times8$ inversion for each plane wave. Singular blocks are treated with a small shift or a pseudoinverse.
+
+The position-dependent terms are applied without forming dense matrices. If $\mathcal F$ denotes the FFT between plane-wave coefficients and real-space values, a local potential is applied as
+
+$$
+\widehat{V\psi}_{\mathbf G}
+=
+\mathcal F^{-1}
+\left[
+V(\mathbf r)\,\mathcal F[\widehat\psi](\mathbf r)
+\right]_{\mathbf G}.
+$$
+
+The same procedure applies to the strain and BIA matrices. The full matvec therefore costs $O(N_G\log N_G)$ for $N_G$ plane waves and uses no LU fill-in. The preconditioner is exact for a homogeneous bulk crystal and becomes increasingly effective as the confinement and strain variations are represented by the FFT terms.
+
+## 4. Atomistic FFT-VCA, KPM, and CheFSI
+
+### 4.1 Primitive-FCC Bit-Packed Zincblende Stencil
+
+Zincblende consists of two interpenetrating FCC sublattices. Its primitive cell contains two atoms. A supercell with $n_x$, $n_y$, and $n_z$ conventional cells is represented on a primitive-FCC rectangular grid of size
+
+$$
+(2n_x,\,2n_y,\,n_z)
+$$
+
+with a two-atom basis. The total number of atoms is
+
+$$
+N_{\rm atom}=8n_xn_yn_z.
+$$
+
+The atomistic basis is Jancu-style $sp^3d^5s^*$, with ten orbitals per atom. Spin doubles the local block to twenty orbitals when spin-orbit coupling is included. The zincblende neighbor connectivity, orbital indices, and hopping identifiers are stored in bit-packed arrays. This representation reduces memory traffic and gives coalesced GPU accesses for the sparse stencil.
+
+### 4.2 Zero-inv_k 10x10 Schur-Complement FFT-VCA
+
+The virtual crystal approximation replaces the inhomogeneous atomistic Hamiltonian by its periodic configuration average $H_{\rm VCA}$. This Hamiltonian is block circulant. Its Fourier blocks are
+
+$$
+H_{\rm VCA}(\mathbf k)=\mathcal F H_{\rm VCA}\mathcal F^{-1}.
+$$
+
+The spinless orbital block is $10\times10$. The inverse preconditioner is
+
+$$
+P(\mathbf k)
+= \left[H_{\rm VCA}(\mathbf k)-\sigma I\right]^{-1}.
+$$
+
+At $\mathbf k=0$, the translational zero mode makes the inverse singular. The implementation uses the zero-inv_k convention
+
+$$
+P(\mathbf 0)=0.
+$$
+
+For $\mathbf k\ne0$, the inverse is evaluated through a Schur complement. If
+
+$$
+H_{\rm VCA}(\mathbf k)=
+\begin{pmatrix}
+A&B\\
+C&D
+\end{pmatrix},
+$$
+
+then
+
+$$
+S=D-CA^{-1}B,
+$$
+
+and
+
+$$
+H_{\rm VCA}^{-1}=
+\begin{pmatrix}
+A^{-1}+A^{-1}BS^{-1}CA^{-1} & -A^{-1}BS^{-1}\\
+-S^{-1}CA^{-1} & S^{-1}
+\end{pmatrix}.
+$$
+
+The inverse is applied by FFT to reciprocal space, multiplication by the on-the-fly $10\times10$ Schur inverse blocks ($7.03\,\mathrm{KiB}$ device table), and inverse FFT to real space. The method eliminates all LU fill-in and pre-stored reciprocal-space inverse tables, reproduces the legacy $sp^3s^*$ bulk spectrum to better than $10^{-14}\,\mathrm{eV}$, and preconditions moderate-contrast supercells efficiently; for high-contrast vacuum-passivated colloidal QDs and multi-million-atom trap supercrystals, `kane3d` v2.1.0 uses preconditioner-free stoichiometric Batched GPU Chebyshev Filter Diagonalization (`ChebFD`).
+
+### 4.3 Two-Vector Jackson-Damped KPM
+
+The kernel polynomial method approximates spectral functions of $H$ with Chebyshev polynomials. The Hamiltonian is first scaled to $[-1,1]$:
+
+$$
+\widetilde H=\frac{H-cI}{a}.
+$$
+
+For a random probe vector $|v_0^{(r)}\rangle$, the Chebyshev recurrence is
+
+$$
+|v_1^{(r)}\rangle=\widetilde H|v_0^{(r)}\rangle,
+$$
+
+$$
+|v_{n+1}^{(r)}\rangle
+=2\widetilde H|v_n^{(r)}\rangle-|v_{n-1}^{(r)}\rangle.
+$$
+
+The moments are
+
+$$
+\mu_n^{(r)}
+=\langle v_0^{(r)}|T_n(\widetilde H)|v_0^{(r)}\rangle.
+$$
+
+The two-vector implementation uses two independent random probes and averages their moments. This reduces stochastic trace noise without increasing the stencil memory footprint. Jackson damping multiplies the Chebyshev coefficients by a smooth kernel that vanishes at the truncation order and suppresses Gibbs oscillations in the reconstructed spectrum.
+
+Each KPM order requires one sparse Hamiltonian matvec. The method is therefore matrix-free and scales to more than $100$ million atoms on one GPU.
+
+### 4.4 Column-Streamed CheFSI
+
+CheFSI is Chebyshev filtered subspace iteration. For a target energy window, a Chebyshev polynomial $p(H)$ amplifies the desired part of the spectrum. Given a subspace $Q$, the iteration performs
+
+$$
+Y=p(H)Q,
+$$
+
+followed by QR orthonormalization,
+
+$$
+Y=QR,\qquad Q\leftarrow Q,
+$$
+
+and a Rayleigh-Ritz projection,
+
+$$
+T=Q^\dagger H Q,\qquad T=U\Lambda U^\dagger,\qquad Q\leftarrow QU.
+$$
+
+The column-streamed implementation applies the Chebyshev recurrence to one column of $Q$ at a time or in small column blocks. Orthogonalization is performed in blocks, and the full filtered matrix $Y$ is never materialized. This reduces peak memory and permits large subspace dimensions on large atomistic systems.
+
+## 5. Loop 1-3 Verification Gates
+
+The verification suite contains 532 automated tests across 27 test modules. Loops 1 and 2 are hard numerical gates. Loop 3 is a cross-code and published literature anchor gate.
+
+### Loop 1: Operator and Bulk Gates
+
+Loop 1 verifies the Kane and elasticity operators before device calculations. It checks the Burt-Foreman ordering, the $\kappa$ interface commutators, the BIA term, the Veprek-Steiger-Witzig ellipticity condition, and the absence of collocated-FD doubling modes. It also checks the 3D FFT elasticity solution against analytic cubic-elasticity limits.
+
+The JAX backend is checked against NumPy to $2.22\times10^{-16}\,\mathrm{eV}$. The custom-VJP `safe_eigh` preserves Kramers and quartet degeneracies and agrees with finite differences to $4.26\times10^{-10}$.
+
+### Loop 2: Device and Solver Gates
+
+Loop 2 verifies plane-wave convergence, solver residuals, and atomistic parity. The maximum outer-shell weight must be below $0.06\%$ at $M=5$, and the hard Loop-2 gate is below $2\%$. The legacy collocated-FD value of approximately $99.985\%$ fails this gate.
+
+The FFT-VCA preconditioner must retain bulk parity below $10^{-14}\,\mathrm{eV}$ and exact Schur/stencil equivalence; for real-axis Shift-Invert on the $n=22$ ($851{,}840$-dimensional) superlattice cage it achieves $7.15\times10^{-7}\,\mathrm{eV}$ max residual and $1.15\times10^{-13}\,\mathrm{eV}$ Kramers splitting on GPU without CSR or `inv_k` storage. In `kane3d` v2.1.0, Loop 2 additionally enforces exact stoichiometric electron counting and TRIM even-state/Kramers certification in `ChebFD`, dynamic Kubo window decay ($W(t_{\max}) \le 10^{-3}$) and `<1%` unclipped positivity, the zero-gap pure bulk HgTe negative control (`zero_threshold_frac = 1e-3`) plus core-LDOS KPM gap extraction, exact continuum Lamé–Eshelby radial stress continuity ($\sigma_{rr}(R^+)/\sigma_{rr}(R^-) = +1.000000$), `Hutch++` flat-spectrum tail-ratio fallback (`>0.5`), blind QTT white-noise rank monitoring, and the Wannier-patch `>5%` cut-bond leakage falsification guard.
+
+### Loop 3: Cross-Code and Published Literature Anchors
+
+Loop 3 compares the engine against independent codes and published nanostructure benchmarks. The 1D HgTe/Hg$_{0.3}$Cd$_{0.7}$Te quantum-well topological inversion occurs at
+
+$$
+d_c = 6.22\text{ to }6.46\,\mathrm{nm},
+$$
+
+bracketing the published König et al. (2007) and `kdotpy` value of $6.3\,\mathrm{nm}$ ($6.22\,\mathrm{nm}$ unstrained Novik, $6.45\,\mathrm{nm}$ strained Beugeling/`kdotpy`, $6.46\,\mathrm{nm}$ strained Novik, and $7.11\,\mathrm{nm}$ for pure CdTe barriers).
+
+For 3D spherical HgTe/CdTe quantum dots across diameters $D = 3.5$–$11.0\,\mathrm{nm}$ (`M=4`, Burt–Foreman + 3D Eshelby strain), the $0\,\mathrm{K}$ fundamental gap sweeps smoothly across the SWIR/MWIR bands from $0.9215\,\mathrm{eV}$ ($1.35\,\mathrm{\mu m}$) at $3.5\,\mathrm{nm}$ to $0.1599\,\mathrm{eV}$ ($7.75\,\mathrm{\mu m}$) at $11.0\,\mathrm{nm}$, while the $1S_e$ $\Gamma_6$ character decreases monotonically from $75.4\%$ to $55.3\%$ with outer-shell high-$k$ weight below $1.5\%$ throughout.
