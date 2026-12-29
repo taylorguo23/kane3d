@@ -167,3 +167,20 @@ def test_studio_separates_archive_from_current_performance():
     assert data["archived_benchmark_version"] == "2.1.0"
     assert data["version"] == kane3d.__version__
     assert "unverified" in data["peer_comparison"][0]["max_verified_scale"]
+
+
+def test_nested_interpreter_keeps_legacy_imports(isolated, tmp_path, monkeypatch):
+    import os
+
+    other = tmp_path / "unrelated"
+    other.mkdir()
+    (other / "kane3d.py").write_text("raise AssertionError('unrelated import')", encoding="utf8")
+    monkeypatch.setenv("PYTHONPATH", str(other))
+    script = tmp_path / "launch.py"
+    script.write_text(
+        "import subprocess, sys\n"
+        "subprocess.run([sys.executable, '-c', "
+        "\"import kane3d, resource; assert kane3d.__version__ == '1.0.0'\"], check=True)\n",
+        encoding="utf8")
+    assert main(["v1", str(script)]) == 0
+    assert os.environ["PYTHONPATH"] == str(other)

@@ -11,7 +11,7 @@ COMMANDS = ("energy-diagram", "predict-superlattice", "audit-literature")
 # Start before importing any v2 package. Isolated mode excludes PYTHONPATH,
 # user site-packages and the working directory, including a source checkout.
 _BOOT = """
-import runpy, sys
+import os, runpy, sys
 from pathlib import Path
 root = Path(sys.argv.pop(1))
 shim = sys.argv.pop(1)
@@ -23,6 +23,15 @@ import kane3d
 if (Path(kane3d.__file__).resolve() != root / 'kane3d' / '__init__.py'
         or getattr(kane3d, '__version__', None) != '1.0.0'):
     sys.exit('Expected a separate Kane3D 1.0.0 installation in ' + str(root))
+# Only the isolated child's descendants see these paths. A fresh
+# sys.executable -m ... otherwise imports the enclosing v2 installation.
+paths = [str(root)]
+if sys.platform == "win32":
+    paths.append(shim)
+os.environ["PYTHONPATH"] = os.pathsep.join(paths)
+os.environ["PYTHONNOUSERSITE"] = "1"
+os.environ["PYTHONSAFEPATH"] = "1"
+os.environ["PYTHONDONTWRITEBYTECODE"] = "1"
 if sys.argv[1] == 'v1':
     sys.argv = sys.argv[2:]
     sys.path.insert(1, str(Path(sys.argv[0]).resolve().parent))

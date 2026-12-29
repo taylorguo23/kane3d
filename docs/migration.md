@@ -29,7 +29,7 @@ python -m kane3d v1 --run existing_spec.json --out runs/legacy
 
 Alternatively set `KANE3D_V1_ROOT` to the absolute path of the trusted v1 checkout's `src` directory. The three forwarded commands and the script runner use the original 1.0.0 package in a child interpreter with the current environment's dependencies. Normal v2 imports never load that tree. On Windows the child uses psutil for the peak-memory query that v1 makes through the Unix resource module. The launcher checks the path and package version. Verify the wheel digest separately.
 
-Pass the original input files to v1, including the literature dataset. Relative paths resolve from your working directory. Use a fresh output directory and report the producer version as 1.0.0 for these workflows. The script runner isolates Python imports and ignores PYTHONPATH. Install optional dependencies in the current environment. This is a compatibility path for trusted Python scripts, not a sandbox.
+Pass the original input files to v1, including the literature dataset. Relative paths resolve from your working directory. Use a fresh output directory and report the producer version as 1.0.0 for these workflows. The script runner ignores the caller's PYTHONPATH and supplies the companion path to ordinary Python subprocesses. Subprocesses started with isolated mode or a replacement environment must configure their own package path. Install optional dependencies in the current environment. This is a compatibility path for trusted Python scripts, not a sandbox.
 
 ## Existing simulation files and devices
 
