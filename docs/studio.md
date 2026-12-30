@@ -18,7 +18,9 @@ Choose **Run Simulation** at the upper right. The solver uses the settings at th
 
 ## 2. Change one input
 
-Choose **Edit inputs** and move **Neck Diameter** from 1.20 to 1.40 nm. Leave all other inputs unchanged and run again. The new Γ gap is about **0.424968 eV**. In **History**, select **Compare** on the earlier entry while the second result is selected. The change is about **−0.203 eV** for this pair of discrete geometries. Intermediate slider positions can share a lattice geometry.
+Choose **Edit inputs** and move **Neck Diameter** from 1.20 to 1.40 nm. Leave all other inputs unchanged and run again. The Γ gap falls by about **0.203 eV** to **0.424968 eV**. In **History**, select **Compare** on the earlier entry while the second result is selected. The table subtracts the second column from the first. Opening the earlier run for comparison puts it first, so the displayed difference is positive.
+
+Try **1.60 nm** next. The same 314 sites are active as at 1.40 nm and the Γ levels are unchanged. The lattice is discrete, so a slider step can leave the geometry unchanged. Check the input values and run identifiers to distinguish the two calculations.
 
 ![Two saved calculations for different neck diameters](assets/studio-compare.png)
 
