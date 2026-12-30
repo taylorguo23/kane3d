@@ -114,6 +114,8 @@ export default function StudioTab({
   };
 
   const t = sceneData?.telemetry || {};
+  const repeats = sceneData?.source === "live_backend" && selectedPresetId.startsWith("qdsl_")
+    ? (params.tile_copies || 1) ** 3 * (params.tile_xy || 1) ** 2 : 1;
   const isUploadScene =
     sceneData != null && (sceneData.preset_id == null || String(sceneData.source || "").includes("upload"));
 
@@ -183,7 +185,7 @@ export default function StudioTab({
           <div className="panel-section">
             <div className="section-header">
               <h2 className="section-title">
-                <SlidersIcon size={14} /> Handled System Presets
+                <SlidersIcon size={14} /> Structure presets
               </h2>
               <span className="section-meta">10 systems</span>
             </div>
@@ -455,7 +457,7 @@ export default function StudioTab({
               </button>
               <button type="button" className="btn btn-compact" onClick={handleExportPng}>
                 <CameraIcon size={13} />
-                {exportNotice || "Export 4K PNG"}
+                {exportNotice || "Save 3D image"}
               </button>
               <button
                 type="button"
@@ -467,12 +469,12 @@ export default function StudioTab({
               </button>
               <button
                 type="button"
-                className="btn btn-primary btn-compact"
+                className="btn btn-compact"
                 disabled={auditLoading}
                 onClick={onRunAudit}
               >
                 <PulseAuditIcon size={13} />
-                {auditLoading ? "Auditing..." : "Run Fast kane3d Audit"}
+                {auditLoading ? "Auditing..." : "Quick preview"}
               </button>
             </div>
           </div>
@@ -541,7 +543,7 @@ export default function StudioTab({
             <div className="audit-result-bar">
               <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
                 <span className="section-title" style={{ color: "var(--accent)" }}>
-                  Fast kane3d Physics Audit ({isLiveAudit ? `Live Backend ${auditResult.elapsed_ms ?? ""} ms` : "Verified Offline Model"})
+                  Quick preview ({isLiveAudit ? `Live Backend ${auditResult.elapsed_ms ?? ""} ms` : "Verified Offline Model"})
                 </span>
                 <span style={{ fontSize: 12, color: "var(--ink-secondary)" }}>
                   {bulk0
@@ -558,7 +560,7 @@ export default function StudioTab({
                 )}
                 {confinedGap != null && (
                   <span title={vb?.geometry_note || undefined}>
-                    {vb?.geometry_note ? "Archived reference gap (other geometry)" : "Verified confined gap"}:{" "}
+                    {vb?.geometry_note ? "Archived reference gap (other geometry)" : "Archived confined gap"}:{" "}
                     <strong>{Number(confinedGap).toFixed(4)} eV</strong>
                   </span>
                 )}
@@ -596,12 +598,12 @@ export default function StudioTab({
           </div>
 
           <div className="telemetry-card">
-            <span className="telemetry-label">Stoichiometry &amp; Hilbert Dim</span>
+            <span className="telemetry-label">{repeats > 1 ? "Single-cell Hilbert dim" : "Stoichiometry & Hilbert dim"}</span>
             <span className="telemetry-value">
-              D = {formatCompact(t.hilbert_dim)}
+              D = {formatCompact(t.hilbert_dim / repeats)}
             </span>
             <span className="telemetry-sub">
-              N_occ = {formatCompact(t.n_occ_stoichiometric)} | {sceneData?.basis?.split(" ")[0] || "sp3s*"}
+              N_occ = {formatCompact(t.n_occ_stoichiometric / repeats)} | {sceneData?.basis?.split(" ")[0] || "sp3s*"}
             </span>
           </div>
 
@@ -618,12 +620,16 @@ export default function StudioTab({
           </div>
 
           <div className="telemetry-card">
-            <span className="telemetry-label">Recommended Solver</span>
+            <span className="telemetry-label">Calculation scope</span>
             <span className="telemetry-value" style={{ fontSize: 13.5, lineHeight: 1.35 }}>
-              {t.recommended_solver || activePreset?.solver}
+              {isUploadScene ? "Preview only" : selectedPresetId === "continuum_kane8_cage"
+                ? "48³ solver grid · 13 k points" : selectedPresetId.startsWith("qdsl_")
+                ? "One cell · Γ point" : params.polydispersity_sigma != null
+                ? "Periodic cell · DOS" : "Tight binding · Γ point"}
             </span>
             <span className="telemetry-sub" style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-              {isUploadScene ? "No archived benchmark for uploaded structures" : t.verified_summary && `v2.1.0 archive · ${t.verified_summary}`}
+              {isUploadScene ? "Select a preset to run a solver" : selectedPresetId.startsWith("qdsl_")
+                ? "Tiling changes the view only" : "Run on the local CPU"}
             </span>
           </div>
         </div>

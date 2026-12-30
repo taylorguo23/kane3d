@@ -1,10 +1,10 @@
-# Kane3D 2.6.1rc3
+# Kane3D 2.6.1rc4
 
 Kane3D models electronic states in semiconductor nanostructures and charge transport through arrays of quantum dots. This release includes an eight-band continuum solver, an atomistic tight-binding solver and a reduced transport model. Each uses a different basis and a different physical input.
 
-[Install Kane3D](installation.md) and run `python -m kane3d studio` to explore a structure in your browser. The [Studio walkthrough](studio.md) shows how to switch materials and interpret the preview.
+[Install Kane3D](installation.md) and run `python -m kane3d studio` to explore a structure in your browser. The [Studio walkthrough](studio.md) shows how to run a solver, compare saved results and export data and plots.
 
-[![Studio showing a periodic array of HgTe/CdTe quantum dots](assets/studio-periodic.png)](studio.md)
+[![Studio showing a periodic array of HgTe dots with vacuum pores](assets/studio-periodic.png)](studio.md)
 
 ## Choose a calculation
 

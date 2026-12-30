@@ -12,7 +12,7 @@ import zipfile
 import build
 
 HERE = Path(__file__).resolve().parent
-NAME = "Kane3D-Studio-2.6.1rc3-Setup.exe"
+NAME = "Kane3D-Studio-2.6.1rc4-Setup.exe"
 
 
 def notices(destination, modules):
@@ -20,6 +20,12 @@ def notices(destination, modules):
     shutil.copyfile(Path(sys.base_prefix) / "LICENSE.txt", destination / "Python.txt")
     for path in (Path(sys.base_prefix) / "tcl").glob("*/license.terms"):
         shutil.copyfile(path, destination / (path.parent.name + ".txt"))
+    for path in (Path(sys.base_prefix) / "tcl").glob("libt*9*.zip"):
+        with zipfile.ZipFile(path) as archive:
+            for name in ("tcl", "tk"):
+                member = name + "_library/license.terms"
+                if member in archive.namelist():
+                    (destination / (name + "9.txt")).write_bytes(archive.read(member))
     for pkg in ("numpy", "scipy", "psutil", "PyYAML", "kane3d", "threadpoolctl",
                 "pyinstaller", "packaging", "setuptools"):
         dist = metadata.distribution(pkg)

@@ -1,18 +1,18 @@
-# Kane3D 2.6.1rc3
+# Kane3D 2.6.1rc4
 
 **Explore semiconductor quantum dots in 3D, calculate their electronic states and compare transport through disordered arrays.**
 
-**[Download Kane3D Studio for Windows x64](https://github.com/taylorguo23/kane3d/releases/download/v2.6.1rc3/Kane3D-Studio-2.6.1rc3-Setup.exe)** · [SHA-256 checksum](https://github.com/taylorguo23/kane3d/releases/download/v2.6.1rc3/SHA256SUMS.txt) · [Release notes](https://github.com/taylorguo23/kane3d/releases/tag/v2.6.1rc3)
+**[Download Kane3D Studio for Windows x64](https://github.com/taylorguo23/kane3d/releases/download/v2.6.1rc4/Kane3D-Studio-2.6.1rc4-Setup.exe)** · [SHA-256 checksum](https://github.com/taylorguo23/kane3d/releases/download/v2.6.1rc4/SHA256SUMS.txt) · [Release notes](https://github.com/taylorguo23/kane3d/releases/tag/v2.6.1rc4)
 
 [Open Studio](#open-studio) · [Worked examples](#worked-examples) · [Manuscripts](#manuscripts) · [Upgrading from v1](docs/migration.md) · [Verification](docs/validation.md)
 
-[![Kane3D Studio showing a 2 × 2 × 2 array of necked HgTe/CdTe dots, diameter and tiling controls, and the simulation preview toolbar](docs/assets/studio-periodic.png)](docs/studio.md)
+[![Kane3D Studio showing a 2 × 2 × 2 array of necked HgTe dots, diameter and tiling controls, and Run Simulation](docs/assets/studio-periodic.png)](docs/studio.md)
 
-*The HgTe/CdTe superlattice in Studio. Change the neck diameter, rotate the structure and inspect the interface between neighboring dots. [Follow the illustrated walkthrough](docs/studio.md).*
+*The default HgTe superlattice in Studio with vacuum pores. Change the neck diameter, rotate the structure and inspect the interface between neighboring dots. [Follow the illustrated walkthrough](docs/studio.md).*
 
 ## Open Studio
 
-**Windows desktop.** The [2.6.1rc3 installer](https://github.com/taylorguo23/kane3d/releases/download/v2.6.1rc3/Kane3D-Studio-2.6.1rc3-Setup.exe) is an unsigned preview for Windows 10 or 11 x64. Verify the [SHA-256 checksum](https://github.com/taylorguo23/kane3d/releases/download/v2.6.1rc3/SHA256SUMS.txt), run setup and select **Install**, then **Launch**. Studio includes Python and runs CPU previews offline. You need .NET Framework 4.8 and a browser with WebGL 2. See the [Windows guide](packaging/windows/User%20guide.md) or [build from source](packaging/windows/README.md).
+**Windows desktop.** The [2.6.1rc4 installer](https://github.com/taylorguo23/kane3d/releases/download/v2.6.1rc4/Kane3D-Studio-2.6.1rc4-Setup.exe) is an unsigned preview for Windows 10 or 11 x64. Verify the [SHA-256 checksum](https://github.com/taylorguo23/kane3d/releases/download/v2.6.1rc4/SHA256SUMS.txt), run setup and select **Install**, then **Launch**. Studio includes Python and runs local CPU simulations offline. You need .NET Framework 4.8 and a browser with WebGL 2. See the [Windows guide](packaging/windows/User%20guide.md) or [build from source](packaging/windows/README.md).
 
 **From source.** Download and extract the repository, or clone it with Git. Open a terminal in the folder containing `pyproject.toml`. Use Python 3.11 or 3.12 and a browser with WebGL 2. No CUDA or Node.js installation is needed for Studio.
 
@@ -35,15 +35,18 @@ python -m kane3d studio --device cpu
 
 The Python command opens [127.0.0.1:8502](http://127.0.0.1:8502). Keep the terminal open. Press **Ctrl+C** to stop the server. The desktop installer chooses an available port and provides a **Stop and exit** button.
 
-### Try a core/shell dot
+### Run your first simulation
 
-1. In **3D Studio & Upload**, choose **2-Anion Core/Shell QD + Eshelby Strain**.
-2. Keep the CdSe/ZnS defaults. Drag to rotate, scroll to zoom and select **Darkroom** to match the view below.
-3. Click **Run Fast kane3d Audit**. Find **Live Backend** and compare the bulk material gap with the stored confined reference.
+1. In **3D Studio & Upload**, keep the default 2.60 nm HgTe dots, 1.20 nm neck and **Vacuum Pores**. Click **Run Simulation** above the 3D view on the right. The progress bar shows the current step, elapsed time and **Cancel**.
+2. **Results** opens automatically. Look for a Γ gap near **0.627620 eV** and **290 active sites**. The calculation uses one periodic cell. Tiling repeats it on screen.
+3. Choose **Edit inputs**, change **Neck Diameter** to 1.40 nm and run again. Expect about **0.424968 eV**. Open **History** and click **Compare** on the first run.
+4. In **Results**, save a **CSV** of the plotted data or **JSON** with the inputs and results. Each chart has a **PNG** button. **Print / Save PDF** opens the print dialog. Files go to the location you choose in your browser. **History** keeps runs on this computer after a restart.
 
-![CdSe core with a ZnS shell and the live audit readout below the viewport](docs/assets/studio-audit.png)
+For a band diagram, return to **3D Studio & Upload** and select **Try band structure** → **Run Simulation**. The 14 nm HgTe/CdTe cage uses a separate eight-band model. At cutoff M = 4 the Γ spacing is about **0.194721 eV**. Check the diagnostics before interpreting a run.
 
-For this preset the CdSe bulk card gives **1.7780 eV**. The **2.3887 eV** confined gap is an archived benchmark for a particular geometry. Moving a slider updates the scene. To compute and save a new spectrum, use a solver with a specified geometry and basis.
+[![Computed cage bands, optical absorption, energy levels and wavefunction density in Results](docs/assets/studio-bands.png)](docs/studio.md)
+
+All ten built-in presets support calculations within desktop size limits. Uploaded coordinates are for visualization. **Quick preview** shows material estimates and archived references. For the full workflow see [Run a simulation](docs/studio.md).
 
 ## Worked examples
 
@@ -111,7 +114,7 @@ The JSON stores fractions. Multiply by 100 for percentages. The bounds describe 
 | Kane3D software guide for SciPost Physics Codebases | [PDF](papers/Kane3D_guide.pdf) | [LaTeX and figures](papers/Kane3D_guide_latex_source.zip) |
 | Bounding the conductance change from energy relaxation with contact currents | [PDF](papers/Contact_energy_relaxation.pdf) | [LaTeX and figures](papers/Contact_energy_relaxation_latex_source.zip) |
 
-These are [manuscript drafts](papers/README.md). Cite the software using [CITATION.cff](CITATION.cff) and report the version, configuration, numerical precision and random seed.
+The [manuscript drafts](papers/README.md) document the 2.6.1rc3 snapshot. See the [Studio guide](docs/studio.md) for the rc4 interface. Cite the software using [CITATION.cff](CITATION.cff) and report the version, configuration, numerical precision and random seed.
 
 ## Choosing and checking a model
 

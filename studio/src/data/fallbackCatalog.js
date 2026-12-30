@@ -718,7 +718,7 @@ export const METHODOLOGY_NODES = {
 };
 
 export const FALLBACK_CATALOG = {
-  version: "2.6.1rc3",
+  version: "2.6.1rc4",
   archived_benchmark_version: "2.1.0",
   presets: PRESETS,
   materials: MATERIALS_LIBRARY,

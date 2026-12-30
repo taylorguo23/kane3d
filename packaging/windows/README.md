@@ -2,7 +2,7 @@
 
 For installation, opening Studio and uninstalling, see the [user guide](User%20guide.md).
 
-These scripts build **Kane3D-Studio-2.6.1rc3-Setup.exe** for the current user.
+These scripts build **Kane3D-Studio-2.6.1rc4-Setup.exe** for the current user.
 The installer includes a CPU runtime, the prebuilt Studio interface, the solver
 and the archived reference files. It opens a browser on a dynamic loopback
 port and provides a small control panel to reopen or stop the server.
@@ -12,23 +12,23 @@ own origin. No installer binary is tracked here.
 ## Build requirements
 
 Use Windows 10 or 11 x64, .NET Framework 4.8 with its x64 C# compiler,
-CPython 3.12 x64 including Tk, Git, Node.js and npm. A network connection
+CPython 3.14.7 x64 including Tk, Git, Node.js and npm. A network connection
 is needed to fetch build dependencies unless already cached. Running the
-finished installer and its Studio preview works offline.
+finished installer and its simulation interface works offline.
 
 Start in `packaging/windows` in a full checkout. Use a short working path
 and fresh build directories. The first block rebuilds the exact release wheel
-from [the merged source](https://github.com/taylorguo23/kane3d/commit/3583d1ac8d7ae40017e0d97b7d25c28250de50d5).
+from the v2.6.1rc4 checkout.
 If you already have that wheel, put it in `work` and skip the commands
 from `git -C` through `Pop-Location`.
 
 ~~~powershell
-py -3.12 -m venv .venv
+py -3.14 -m venv .venv
 $python = (Resolve-Path .venv/Scripts/python.exe).Path
 & $python -m pip install hatchling==1.33.0
 New-Item -ItemType Directory work
 $work = (Resolve-Path work).Path
-git -C ../.. archive --format=zip --output="$work/source.zip" 3583d1ac8d7ae40017e0d97b7d25c28250de50d5
+git -C ../.. archive --format=zip --output="$work/source.zip" HEAD
 & $python -m zipfile -e work/source.zip work/source
 Push-Location work/source
 & $python -m hatchling build -t wheel -d $work
@@ -42,8 +42,8 @@ wheel and obtains frontend license notices from the lockfile-matched npm
 modules. The package contains the precompiled Studio client from the wheel.
 
 ~~~powershell
-$wheel = "work/kane3d-2.6.1rc3-py3-none-any.whl"
-$expected = "ed67e227ecca6a5f55610776078afa153230c9e979b3479e25b008602e1d256d"
+$wheel = "work/kane3d-2.6.1rc4-py3-none-any.whl"
+$expected = "bb7726361b907e1d54f177c30318bba6d42a841b42acd0010cb68eaba91caf96"
 if ((Get-FileHash -Algorithm SHA256 $wheel).Hash -ne $expected) { throw "Wheel mismatch" }
 & $python -m pip install $wheel pyinstaller==6.22.3 pillow==13.0.0 setuptools==84.2.1
 & $python -m pip check
@@ -67,6 +67,12 @@ test report. To verify an installer without starting setup or installing
 anything, run the following command and expect exit code zero.
 
 ~~~powershell
-$exe = "work/output/Kane3D-Studio-2.6.1rc3-Setup.exe"
+$exe = "work/output/Kane3D-Studio-2.6.1rc4-Setup.exe"
 (Start-Process -FilePath $exe -ArgumentList "--verify" -WindowStyle Hidden -Wait -PassThru).ExitCode
 ~~~
+
+## Check the installed solver
+
+Use a clean per-user destination and follow the [first calculation](User%20guide.md#your-first-calculation). Confirm that both the Start menu and any optional desktop shortcut launch rc4. The versioned installer leaves rc3 in place. For browser automation, `Kane3D.exe --no-browser` starts the local server and control window without opening a tab. Set `KANE3D_STUDIO_HOME` to an empty test directory to isolate saved runs.
+
+The distributed Windows build also removes local build-path strings from bundled third-party examples and diagnostics, and includes third-party notices. The wheel hash above identifies the application code. Rebuilt Windows executables can differ in packaging metadata and binary hashes.

@@ -1,4 +1,4 @@
-# Install and verify Kane3D 2.6.1rc3
+# Install and verify Kane3D 2.6.1rc4
 
 ## Start from a GitHub checkout
 
@@ -30,34 +30,34 @@ python -m kane3d --version
 python -m kane3d studio --device cpu
 ```
 
-The version command should report `2.6.1rc3`. Studio includes the compiled interface. You need a WebGL 2 browser, and you can use the CPU without CUDA or a Node.js installation. [Try the Studio walkthrough](studio.md). If WSL cannot launch a browser, open the address printed by the command in your Windows browser.
+The version command should report `2.6.1rc4`. Studio includes the compiled interface. You need a WebGL 2 browser, and you can use the CPU without CUDA or a Node.js installation. [Try the Studio walkthrough](studio.md). If WSL cannot launch a browser, open the address printed by the command in your Windows browser.
 
 For the command-line examples, close the server with **Ctrl+C** or open a second terminal. The examples use `python` for the interpreter in your virtual environment. On Windows substitute `.\.venv\Scripts\python.exe` or activate the environment with `.\.venv\Scripts\Activate.ps1`.
 
 ## Install from a wheel
 
-If you already have `kane3d-2.6.1rc3-py3-none-any.whl`, start in its directory with a clean virtual environment. Verify the file before installing. The wheel used for the example notebook has this SHA-256 digest.
+If you already have `kane3d-2.6.1rc4-py3-none-any.whl`, start in its directory with a clean virtual environment. Verify the file before installing. The wheel used for the example notebook has this SHA-256 digest.
 
 ```text
-ed67e227ecca6a5f55610776078afa153230c9e979b3479e25b008602e1d256d
+bb7726361b907e1d54f177c30318bba6d42a841b42acd0010cb68eaba91caf96
 ```
 
 Windows PowerShell
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\kane3d-2.6.1rc3-py3-none-any.whl
+Get-FileHash -Algorithm SHA256 .\kane3d-2.6.1rc4-py3-none-any.whl
 ```
 
 Linux and WSL
 
 ```bash
-sha256sum kane3d-2.6.1rc3-py3-none-any.whl
+sha256sum kane3d-2.6.1rc4-py3-none-any.whl
 ```
 
 If the digest matches, install the wheel and verify the environment.
 
 ```console
-python -m pip install ./kane3d-2.6.1rc3-py3-none-any.whl
+python -m pip install ./kane3d-2.6.1rc4-py3-none-any.whl
 python -m pip check
 python -m kane3d --version
 ```

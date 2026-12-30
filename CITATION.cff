@@ -2,7 +2,7 @@ cff-version: 1.2.0
 message: "If you use this software, please cite it as below."
 type: software
 title: "Kane3D for quantum-dot superlattices, multiband electronic structure and matched transport"
-version: 2.6.1rc3
+version: 2.6.1rc4
 authors:
   - family-names: Guo
     given-names: Tianle

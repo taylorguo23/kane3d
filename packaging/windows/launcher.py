@@ -10,7 +10,7 @@ import re
 import sys
 import threading
 
-VERSION = "2.6.1rc3"
+VERSION = "2.6.1rc4"
 
 
 @contextmanager
@@ -99,7 +99,7 @@ def control_panel(address, *, test=False):
     root = tk.Tk()
     if test:
         root.withdraw()
-    root.title("Kane3D Studio")
+    root.title("Kane3D Studio " + VERSION)
     root.configure(bg="#ffffff")
     root.resizable(False, False)
     if getattr(sys, "frozen", False):
@@ -116,7 +116,7 @@ def control_panel(address, *, test=False):
     entry.insert(0, address)
     entry.configure(state="readonly")
     entry.pack(fill="x", ipady=8, pady=(16, 8))
-    message = tk.StringVar(value="Keep this window open while using Studio.")
+    message = tk.StringVar(value="Keep this open. Select Run Simulation in the browser.")
     tk.Label(body, textvariable=message, font=("Segoe UI", 10), fg="#52525b", **label).pack(fill="x")
 
     def launch():
@@ -134,12 +134,14 @@ def control_panel(address, *, test=False):
               fg="#18181b", **style).pack(side="right")
     if test:
         root.after_idle(root.destroy)
-    else:
+    elif "--no-browser" not in sys.argv:
         root.after(250, launch)
     root.mainloop()
 
 
 def main():
+    for key in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS"):
+        os.environ[key] = "1"
     check = sys.argv[1:2] == ["--self-test"]
     try:
         with session() as address:

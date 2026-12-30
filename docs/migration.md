@@ -1,6 +1,6 @@
-# Migrating from Kane3D 1.0.0 to 2.6.1rc3
+# Migrating from Kane3D 1.0.0 to 2.6.1rc4
 
-Kane3D 2.6.1rc3 follows a separate development line. Keep the [public 1.0.0 checkout](https://github.com/taylorguo23/kane3d/tree/84ac8463e5d1d2410fcfc3f1623b430d25c18d7f) in its own environment for existing studies. Install the 2.6.1rc3 wheel in a fresh environment and run `python -m kane3d --version` before porting scripts. Both versions use the same package and command names.
+Kane3D 2.6.1rc4 follows a separate development line. Keep the [public 1.0.0 checkout](https://github.com/taylorguo23/kane3d/tree/84ac8463e5d1d2410fcfc3f1623b430d25c18d7f) in its own environment for existing studies. Install the 2.6.1rc4 wheel in a fresh environment and run `python -m kane3d --version` before porting scripts. Both versions use the same package and command names.
 
 ## Command line
 
@@ -16,7 +16,7 @@ The new commands cover different tasks from the three v1 commands. Check inputs 
 
 ## Optional v1 installation
 
-Use an activated virtual environment with the 2.6.1rc3 wheel. Install the public 1.0.0 wheel into a separate directory under its prefix. These commands work in PowerShell and Bash. Use an empty target and a trusted copy of the [public baseline](https://github.com/taylorguo23/kane3d/commit/84ac8463e5d1d2410fcfc3f1623b430d25c18d7f).
+Use an activated virtual environment with the 2.6.1rc4 wheel. Install the public 1.0.0 wheel into a separate directory under its prefix. These commands work in PowerShell and Bash. Use an empty target and a trusted copy of the [public baseline](https://github.com/taylorguo23/kane3d/commit/84ac8463e5d1d2410fcfc3f1623b430d25c18d7f).
 
 ~~~console
 python -m pip install --no-deps --target "$(python -c 'import sys;print(sys.prefix)')/kane3d-v1" ./kane3d-1.0.0-py3-none-any.whl
@@ -46,7 +46,7 @@ from kane3d.schema.crystal_contract import RealizedCrystalSpec
 from kane3d.solvers.cqd_superlattice_transport import SuperlatticeQualitySpec
 ```
 
-The inventories compare v1 package `__all__` lists with the 2.6.1rc3 wheel. The first two lists group former package exports by their original modules. All 33 direct imports were checked. Matching names do not guarantee identical results.
+The inventories compare v1 package `__all__` lists with the 2.6.1rc4 wheel. The first two lists group former package exports by their original modules. All 33 direct imports were checked. Matching names do not guarantee identical results.
 
 <details>
 <summary>33 names restored in both namespaces</summary>

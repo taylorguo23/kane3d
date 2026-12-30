@@ -4,9 +4,9 @@ build-backend = "hatchling.build"
 
 [project]
 name = "kane3d"
-version = "2.6.1rc3"
+version = "2.6.1rc4"
 description = "Three-dimensional Kane and atomistic tight-binding solvers for quantum dots, with matched disorder transport and reproducible optical and numerical benchmarks."
-# Keep the rc3 long description stable for the digest pinned in the notebook.
+# Keep the wheel description independent of screenshots and release links.
 readme = "NUMERICAL_NOTES.md"
 requires-python = ">=3.11"
 license = { file = "LICENSE" }
