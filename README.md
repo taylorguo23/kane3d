@@ -2,6 +2,8 @@
 
 **Explore semiconductor quantum dots in 3D, calculate their electronic states and compare transport through disordered arrays.**
 
+**[Download Kane3D Studio for Windows x64](https://github.com/taylorguo23/kane3d/releases/download/v2.6.1rc3/Kane3D-Studio-2.6.1rc3-Setup.exe)** · [SHA-256 checksum](https://github.com/taylorguo23/kane3d/releases/download/v2.6.1rc3/SHA256SUMS.txt) · [Release notes](https://github.com/taylorguo23/kane3d/releases/tag/v2.6.1rc3)
+
 [Open Studio](#open-studio) · [Worked examples](#worked-examples) · [Manuscripts](#manuscripts) · [Upgrading from v1](docs/migration.md) · [Verification](docs/validation.md)
 
 [![Kane3D Studio showing a 2 × 2 × 2 array of necked HgTe/CdTe dots, diameter and tiling controls, and the simulation preview toolbar](docs/assets/studio-periodic.png)](docs/studio.md)
@@ -10,7 +12,7 @@
 
 ## Open Studio
 
-**Windows desktop.** If you have the standalone `Kane3D-Studio-2.6.1rc3-Setup.exe`, follow the [Windows guide](packaging/windows/User%20guide.md). It includes Python and runs CPU previews offline. The unsigned installer is distributed separately. This repository contains the [installer source and build instructions](packaging/windows/README.md).
+**Windows desktop.** The [2.6.1rc3 installer](https://github.com/taylorguo23/kane3d/releases/download/v2.6.1rc3/Kane3D-Studio-2.6.1rc3-Setup.exe) is an unsigned preview for Windows 10 or 11 x64. Verify the [SHA-256 checksum](https://github.com/taylorguo23/kane3d/releases/download/v2.6.1rc3/SHA256SUMS.txt), run setup and select **Install**, then **Launch**. Studio includes Python and runs CPU previews offline. You need .NET Framework 4.8 and a browser with WebGL 2. See the [Windows guide](packaging/windows/User%20guide.md) or [build from source](packaging/windows/README.md).
 
 **From source.** Download and extract the repository, or clone it with Git. Open a terminal in the folder containing `pyproject.toml`. Use Python 3.11 or 3.12 and a browser with WebGL 2. No CUDA or Node.js installation is needed for Studio.
 
