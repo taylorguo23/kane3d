@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import { FALLBACK_CATALOG } from "./data/fallbackCatalog.js";
 import { generateProceduralScene } from "./data/proceduralScenes.js";
 import {
@@ -20,15 +20,34 @@ import MethodologyTab from "./components/MethodologyTab.jsx";
 import BenchmarksTab from "./components/BenchmarksTab.jsx";
 import DeviceBadge from "./components/DeviceBadge.jsx";
 
+import { useRuns } from "./api/useRuns.js";
+import { RunBar, Results, History, CAGE } from "./components/RunViews.jsx";
+import "./styles/runs.css";
+
 const TABS = [
   { id: "studio", label: "3D Studio & Upload", Icon: CubeIcon },
+  { id: "results", label: "Results", Icon: ChartBarsIcon },
+  { id: "history", label: "History", Icon: HistoryIcon },
   { id: "atlas", label: "System Atlas", Icon: GridAtlasIcon },
-  { id: "methodology", label: "Methodology Scheme", Icon: PipelineIcon },
-  { id: "benchmarks", label: "Peer Comparison & Benchmarks", Icon: ChartBarsIcon },
+  { id: "methodology", label: "Methods", Icon: PipelineIcon },
+  { id: "benchmarks", label: "Benchmarks", Icon: ChartBarsIcon },
 ];
+
+function HistoryIcon({size}) {
+  return <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+    <circle cx="12" cy="12" r="9" /><path d="M12 7v5l4 2" />
+  </svg>;
+}
 
 export default function App() {
   const [activeTab, setActiveTab] = useState("studio");
+  const runs = useRuns(setActiveTab);
+  const sceneIndex = useRef(0);
+  const navigate = (id) => {
+    if (id === "history") runs.refresh();
+    setActiveTab(id);
+    window.scrollTo(0,0);
+  };
   const [catalog, setCatalog] = useState(FALLBACK_CATALOG);
   const [serverLive, setServerLive] = useState(false);
 
@@ -49,9 +68,10 @@ export default function App() {
   // Hydrate catalog + initial scene from live /api/* when available
   useEffect(() => {
     let cancelled = false;
+    const token = ++sceneIndex.current;
     (async () => {
       const catRes = await fetchCatalog();
-      if (cancelled) return;
+      if (cancelled || token !== sceneIndex.current) return;
       setServerLive(catRes.live);
       setCatalog(catRes.catalog);
 
@@ -63,7 +83,7 @@ export default function App() {
       setSelectedPresetId(first.id);
       setParams(firstParams);
       const sceneRes = await fetchParametricScene(first.id, firstParams);
-      if (cancelled) return;
+      if (cancelled || token !== sceneIndex.current) return;
       setServerLive((prev) => prev || sceneRes.live);
       setSceneData(sceneRes.scene);
       if (sceneRes.scene.default_render_mode) {
@@ -75,9 +95,15 @@ export default function App() {
     };
   }, []);
 
-  const loadPreset = async (presetId) => {
+  const loadPreset = async (presetId, restored = null) => {
+    const token = ++sceneIndex.current;
     const preset = catalog.presets.find((p) => p.id === presetId) || catalog.presets[0];
     const nextParams = { ...(preset.defaults || preset.params || {}) };
+    if (restored) {
+      for (const c of preset.controls) {
+        if (c.name in restored) nextParams[c.name] = restored[c.name];
+      }
+    }
     setSelectedPresetId(preset.id);
     setParams(nextParams);
     setUploadError("");
@@ -86,42 +112,50 @@ export default function App() {
 
     try {
       const res = await fetchParametricScene(preset.id, nextParams);
+      if (token !== sceneIndex.current) return;
       setServerLive(res.live);
       setSceneData(res.scene);
       setRenderMode(res.scene.default_render_mode || preset.defaultRenderMode || "regions");
     } finally {
-      setLoadingScene(false);
+      if (token === sceneIndex.current) setLoadingScene(false);
     }
   };
 
   const handleParamChange = async (key, value) => {
+    const token = ++sceneIndex.current;
+    setLoadingScene(true);
     const nextParams = { ...params, [key]: value };
     setParams(nextParams);
     setAuditResult(null);
     const res = await fetchParametricScene(selectedPresetId, nextParams);
+    if (token !== sceneIndex.current) return;
+    setLoadingScene(false);
     setServerLive(res.live);
     setSceneData(res.scene);
   };
 
   const handleUploadFile = async (filename, content) => {
+    const token = ++sceneIndex.current;
     setUploadError("");
     setAuditResult(null);
     setLoadingScene(true);
     try {
       const res = await uploadStructureFile(filename, content);
+      if (token !== sceneIndex.current) return;
       setServerLive(res.live);
       setSceneData(res.scene);
       if (res.scene.default_render_mode) {
         setRenderMode(res.scene.default_render_mode);
       }
     } catch (err) {
-      setUploadError(err?.message || "Failed to parse structure file.");
+      if (token === sceneIndex.current) setUploadError(err?.message || "Failed to parse structure file.");
     } finally {
-      setLoadingScene(false);
+      if (token === sceneIndex.current) setLoadingScene(false);
     }
   };
 
   const handleRunAudit = async () => {
+    const token = sceneIndex.current;
     setAuditLoading(true);
     try {
       const isUploaded =
@@ -136,11 +170,17 @@ export default function App() {
           : params.core_diameter_nm ?? params.diameter_nm ?? params.a_nm ?? 3.5,
         params: isUploaded ? {} : params,
       });
+      if (token !== sceneIndex.current) return;
       setServerLive((prev) => prev || res.live);
       setAuditResult(res.audit);
     } finally {
       setAuditLoading(false);
     }
+  };
+
+  const restore = (run) => {
+    navigate("studio");
+    loadPreset(run.preset_id, run.params);
   };
 
   const handleOpenFromAtlas = (presetId) => {
@@ -167,7 +207,7 @@ export default function App() {
                 key={id}
                 type="button"
                 className={`nav-tab${activeTab === id ? " active" : ""}`}
-                onClick={() => setActiveTab(id)}
+                onClick={() => navigate(id)}
               >
                 <Icon size={15} />
                 {label}
@@ -182,9 +222,17 @@ export default function App() {
       </header>
 
       <main className="studio-main">
-        <p className="page-lead" style={{ maxWidth: "none", marginBottom: 12 }}>
+        <RunBar runs={runs} inStudio={activeTab === "studio"}
+          presetId={String(sceneData?.source).includes("upload") ? null : selectedPresetId}
+          params={params} loading={loadingScene} sceneError={sceneData?.sceneError}
+          live={serverLive && sceneData?.source === "live_backend" && sceneData.preset_id === selectedPresetId}
+          onExample={() => loadPreset(CAGE)} />
+        {activeTab === "results" && <Results runs={runs} onRestore={restore}
+          onStudio={() => navigate("studio")} onHistory={() => navigate("history")} />}
+        {activeTab === "history" && <History runs={runs} onRestore={restore} onStudio={() => navigate("studio")} />}
+        {activeTab === "benchmarks" && <p className="page-lead">
           GPU benchmarks come from the v2.1.0 archive. GPU performance and scaling remain unverified for this release.
-        </p>
+        </p>}
         {activeTab === "studio" && (
           <StudioTab
             presets={catalog.presets}

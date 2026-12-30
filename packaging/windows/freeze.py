@@ -7,7 +7,7 @@ import sys
 import zipfile
 
 HERE = Path(__file__).resolve().parent
-WHEEL_SHA256 = "ed67e227ecca6a5f55610776078afa153230c9e979b3479e25b008602e1d256d"
+WHEEL_SHA256 = "bb7726361b907e1d54f177c30318bba6d42a841b42acd0010cb68eaba91caf96"
 
 
 def freeze(wheel, out):
@@ -15,7 +15,7 @@ def freeze(wheel, out):
 
     package = Path(kane3d.__file__).resolve().parent
     if hashlib.sha256(wheel.read_bytes()).hexdigest() != WHEEL_SHA256:
-        raise ValueError("Expected the pinned Kane3D 2.6.1rc3 wheel.")
+        raise ValueError("Expected the pinned Kane3D 2.6.1rc4 wheel.")
     with zipfile.ZipFile(wheel) as z:
         for entry in z.namelist():
             if not entry.startswith("kane3d/"):
@@ -31,7 +31,7 @@ def freeze(wheel, out):
         "--name", "Kane3D", "--icon", "icon.ico", "--hidden-import", "scipy.linalg",
         "--collect-data", "kane3d", "--version-file", HERE / "version.txt",
     ]
-    for package_name in ("pytest", "scipy.tests", "numpy.tests", "matplotlib",
+    for package_name in ("pydoc_data.topics", "pytest", "scipy.tests", "numpy.tests", "matplotlib",
                          "jax", "streamlit", "cupy", "plotly"):
         args.extend(["--exclude-module", package_name])
     subprocess.run([*args, HERE / "launcher.py"], cwd=out, check=True)

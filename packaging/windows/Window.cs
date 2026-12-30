@@ -169,7 +169,7 @@ internal sealed class SetupWindow : Form
             status.Text = (string)e.Result;
 #if SETUP
             headline.Text = "Kane3D Studio is ready";
-            summary.Text = "Launch Studio in your default browser or close setup.";
+            summary.Text = "Select Launch, then Run Simulation in the Studio browser tab.";
             close.Text = "Close";
             action.Text = "Launch";
 #else

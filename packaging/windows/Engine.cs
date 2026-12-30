@@ -13,16 +13,16 @@ using Microsoft.Win32;
 [assembly: AssemblyTitle("Kane3D Studio")]
 [assembly: AssemblyProduct("Kane3D Studio")]
 [assembly: AssemblyCompany("Tianle Guo")]
-[assembly: AssemblyVersion("2.6.1.3")]
-[assembly: AssemblyFileVersion("2.6.1.3")]
+[assembly: AssemblyVersion("2.6.1.4")]
+[assembly: AssemblyFileVersion("2.6.1.4")]
 
 internal static class Engine
 {
     internal const string Product = "Kane3D Studio";
-    internal const string Version = "2.6.1rc3";
+    internal const string Version = "2.6.1rc4";
     internal const string Publisher = "Tianle Guo";
     private const string App = "Kane3D.exe", Remover = "Uninstall.exe";
-    private const string Key = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\Kane3DStudio-2.6.1rc3";
+    private const string Key = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\Kane3DStudio-2.6.1rc4";
     private static readonly StringComparer IgnoreCase = StringComparer.OrdinalIgnoreCase;
 
     private static string Folder(Environment.SpecialFolder id)
@@ -40,7 +40,7 @@ internal static class Engine
 
     internal static string Executable { get { return Path.Combine(Home, App); } }
     private static string Uninstall { get { return Path.Combine(Home, Remover); } }
-    private static string Link(Environment.SpecialFolder id) { return Path.Combine(Folder(id), Product + ".lnk"); }
+    private static string Link(Environment.SpecialFolder id) { return Path.Combine(Folder(id), Product + " " + Version + ".lnk"); }
 
     private static Stream Resource(string name)
     {
@@ -307,7 +307,7 @@ internal static class Engine
             using (var settings = Registry.CurrentUser.CreateSubKey(Key))
             {
                 registered = true;
-                settings.SetValue("DisplayName", Product);
+                settings.SetValue("DisplayName", Product + " " + Version);
                 settings.SetValue("DisplayVersion", Version);
                 settings.SetValue("Publisher", Publisher);
                 settings.SetValue("InstallLocation", Home);

@@ -1,7 +1,7 @@
 """Zero-dependency Python stdlib HTTP/JSON backend server for kane3d Studio.
 
 Serves the compiled Three.js Studio bundle from ``src/kane3d/web/studio_dist``
-(with clean fallbacks for ``/renders/*`` and unbuilt dev setups) alongside 6
+(with clean fallbacks for ``/renders/*`` and unbuilt dev setups) alongside
 JSON REST API endpoints:
 
 - ``GET  /api/health``
@@ -10,6 +10,7 @@ JSON REST API endpoints:
 - ``POST /api/scene/parametric``
 - ``POST /api/scene/upload``
 - ``POST /api/simulate/preview``
+- ``GET|POST /api/runs``, ``GET /api/runs/<id>``, ``POST /api/runs/<id>/cancel``
 """
 from __future__ import annotations
 
@@ -22,12 +23,14 @@ import json
 import math
 import mimetypes
 from pathlib import Path
+import sqlite3
 import threading
 import urllib.parse
 import webbrowser
 from typing import Any, Dict, List, Mapping, Optional, Tuple
 
 import kane3d
+from .studio_runs import RunBusy, RunStore
 from kane3d.hamiltonians.materials_library import (
     ALL_MATERIAL_CARDS,
     PerovskiteSKParams,
@@ -681,9 +684,65 @@ def _make_handler_class(
             self.send_header("Content-Length", "0")
             self.end_headers()
 
+        def _runs(self, route, query):
+            # History is private, even when the scene viewer is shared over LAN.
+            port = self.server.server_port
+            host = self.headers.get("Host", "")
+            if (self.client_address[0] != "127.0.0.1" or
+                    host not in (f"localhost:{port}", f"127.0.0.1:{port}") or
+                    self.headers.get("Origin", "http://" + host) != "http://" + host or
+                    self.headers.get("Sec-Fetch-Site", "same-origin") not in {"same-origin", "none"} or
+                    self.headers.get("X-Kane3D-Studio") != "1"):
+                self._send_error_json(403, "Open Studio at its local address.", close_conn=True)
+                return
+            store = self.server.runs
+            parts = route.split("/")[3:]
+            try:
+                status = 200
+                if self.command == "GET":
+                    if not parts:
+                        args = urllib.parse.parse_qs(query)
+                        offset = int(args.get("offset", ["0"])[0])
+                        if not 0 <= offset <= 10_000_000:
+                            raise ValueError("Invalid history offset.")
+                        reply = store.history(offset)
+                    elif len(parts) == 1:
+                        reply = store.get(parts[0])
+                    else:
+                        raise KeyError("Unknown run.")
+                else:
+                    if (self.headers.get_content_type() != "application/json"
+                            or int(self.headers.get("Content-Length", "0")) > 8192):
+                        self._send_error_json(400, "Expected a small JSON request.", close_conn=True)
+                        return
+                    data = self._read_json_object()
+                    if data is None:
+                        return
+                    if len(parts) == 2 and parts[1] == "cancel":
+                        reply = store.cancel(parts[0])
+                    elif not parts:
+                        pid, params = _run_params(data)
+                        reply = store.start(pid, params)
+                        status = 202
+                    else:
+                        raise KeyError("Unknown run.")
+            except RunBusy as exc:
+                self._send_error_json(409, str(exc))
+            except KeyError:
+                self._send_error_json(404, "Unknown run.")
+            except (ValueError, TypeError, OverflowError) as exc:
+                self._send_error_json(400, str(exc), close_conn=True)
+            except (OSError, sqlite3.Error, RuntimeError):
+                self._send_error_json(500, "Could not start the solver or access local history.")
+            else:
+                self._send_json(status, reply)
+
         def do_GET(self) -> None:  # noqa: N802
             parsed = urllib.parse.urlsplit(self.path)
             route = parsed.path.rstrip("/") or "/"
+
+            if route == "/api/runs" or route.startswith("/api/runs/"):
+                return self._runs(route, parsed.query)
 
             if route == "/api/health":
                 self._send_json(
@@ -733,6 +792,9 @@ def _make_handler_class(
         def do_POST(self) -> None:  # noqa: N802
             parsed = urllib.parse.urlsplit(self.path)
             route = parsed.path.rstrip("/")
+
+            if route == "/api/runs" or route.startswith("/api/runs/"):
+                return self._runs(route, parsed.query)
 
             if route == "/api/scene/parametric":
                 data = self._read_json_object()
@@ -853,9 +915,43 @@ def _make_handler_class(
     return StudioRequestHandler
 
 
+def _run_params(data):
+    pid = data.get("preset_id")
+    params = data.get("params", {})
+    if pid not in ("single_qd_hgte", "core_shell_cdse_zns", "qdsl_3d_necked",
+                   "qdsl_2d_square", "qdsl_2d_honeycomb", "continuum_kane8_cage",
+                   "perovskite_cspbbr3_cube", "perovskite_cspbbr3_sl",
+                   "disordered_cqd_film", "trap_qd_supercrystal"):
+        raise ValueError("Select a supported simulation preset.")
+    if not isinstance(params, dict) or set(data) - {"preset_id", "params"}:
+        raise ValueError("Expected preset_id and a parameters object.")
+    preset = _find_preset(pid)
+    controls = {item["name"] for item in preset["controls"]}
+    defaults = preset["defaults"]
+    if pid == "continuum_kane8_cage" and params.get("grid_n") == 48:
+        params = {k: v for k, v in params.items() if k != "grid_n"}
+    for name, value in params.items():
+        if value is None or (name not in controls and defaults.get(name) != value):
+            raise ValueError(f"Invalid simulation parameter: {name}")
+    clean, warnings = sanitize_preset_params(preset, params)
+    if warnings:
+        raise ValueError(warnings[0])
+    config = {**defaults, **clean}
+    if pid == "continuum_kane8_cage":
+        if config["pw_cutoff_M"] > 4:
+            raise ValueError("Select M = 3 or 4 for a desktop calculation.")
+        config["grid_n"] = 48  # The interactive geometry preview uses a smaller mesh.
+    return pid, config
+
+
 class StudioHTTPServer(ThreadingHTTPServer):
     allow_reuse_address = True
     daemon_threads = True
+
+    def server_close(self):
+        if hasattr(self, "runs"):
+            self.runs.close()
+        super().server_close()
 
 
 def create_studio_server(
@@ -881,6 +977,7 @@ def create_studio_server(
     profile = probe_compute_device(device)
     handler_cls = _make_handler_class(sdir, int(max_upload_bytes), profile)
     server = StudioHTTPServer((str(host), int(port)), handler_cls)
+    server.runs = RunStore()
     server.compute_profile = profile
     return server
 

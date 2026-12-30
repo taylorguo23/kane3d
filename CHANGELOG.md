@@ -2,6 +2,12 @@
 
 All notable changes to `kane3d` are documented here.
 
+## 2.6.1rc4
+
+- Connect **Run Simulation** to local CPU solvers for ten built-in presets. Show progress, elapsed time, cancellation and numerical warnings.
+- Add **Results** with model-specific charts and CSV, JSON, PNG and printable reports. Store inputs and results in a local **History** for reopening, editing and comparing runs.
+- Ship a versioned Windows installer and shortcuts. Keep uploaded coordinates available for preview and separate the quick material readout from computed results.
+
 ## 2.6.1rc3
 
 - Preserve v1 defaults for null fields and provide an explicit v1 path for legacy simulation files.

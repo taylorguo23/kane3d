@@ -275,7 +275,10 @@ async function fetchJsonWithTimeout(url, options = {}, timeoutMs = 6000) {
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const res = await fetch(url, { ...options, signal: controller.signal });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    if (!res.ok) {
+      const detail = await res.json().catch(() => null);
+      throw new Error(detail?.error || `HTTP ${res.status}`);
+    }
     return await res.json();
   } finally {
     clearTimeout(timer);
@@ -294,7 +297,7 @@ export async function fetchCatalog() {
           name: sp.title || sp.name || local?.name || sp.id,
           title: sp.title || sp.name || local?.title || sp.id,
           renderImage: resolveRenderPath(sp.render_image || sp.renderImage || local?.renderImage),
-          defaults: { ...(local?.defaults || {}), ...(sp.defaults || sp.params || {}) },
+          defaults: { ...(sp.defaults || sp.params || local?.defaults || {}) },
           controls: Array.isArray(sp.controls) && sp.controls.length ? sp.controls : local?.controls || [],
         };
       });
@@ -342,10 +345,10 @@ export async function fetchParametricScene(presetId, params = {}) {
       live: true,
       scene: normalizeScenePayload({ ...data, source: "live_backend" }, presetId),
     };
-  } catch {
+  } catch (error) {
     return {
       live: false,
-      scene: generateProceduralScene(presetId, params),
+      scene: { ...generateProceduralScene(presetId, params), sceneError: error.message },
     };
   }
 }

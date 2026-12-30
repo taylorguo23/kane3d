@@ -1769,11 +1769,13 @@ def _build_continuum_scene(
         symbols, regions = [], []
         strain_pct = np.empty(0, dtype=np.float64)
 
-    # Exact spherical plane-wave count for pw_cutoff_M
+    # Match PlaneWaveKane8's automatic one-dimensional quantum well basis.
     M = max(1, min(12, int(pw_cutoff_M)))
     r_m = np.arange(-M, M + 1, dtype=np.int32)
     mx, my, mz = np.meshgrid(r_m, r_m, r_m, indexing="ij")
     n_pw = int(np.count_nonzero(mx * mx + my * my + mz * mz <= M * M))
+    if comp_field.morphology == "1d_qw":
+        n_pw = 2 * M + 1
     dim_pw = 8 * n_pw
     dense_c128_gib = float(dim_pw * dim_pw * 16) / _GIB
     mffft_2vec_gib = float(2 * dim_pw * 16 + (N ** 3) * 8) / _GIB
@@ -1811,7 +1813,7 @@ def _build_continuum_scene(
         "vram_saving_pct": round(100.0 * (1.0 - mffft_2vec_gib / max(dense_c128_gib, 1e-12)), 2),
         "recommended_solver": "PlaneWaveKane8 (Dense JAX c64_ritz128 for M<=7; MF-FFT c128 for M>=7)",
         "solver_notes": (
-            f"Zero fermion doubling (<0.003% outer-k at M>=7). "
+            f"Check high-momentum weight and convergence for each cutoff. "
             f"3D FFT Eshelby equilibrium residual = {eq_res:.2e}."
         ),
         "verified_benchmark": _match_verified_benchmark("continuum_kane8_cage", material_preset),

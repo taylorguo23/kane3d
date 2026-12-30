@@ -26,7 +26,7 @@ The following Bash example assumes that the wheel is in the current directory. S
 
 ~~~bash
 set -eu
-wheel=kane3d-2.6.1rc3-py3-none-any.whl
+wheel=kane3d-2.6.1rc4-py3-none-any.whl
 digest=${WHEEL_SHA256:?set the wheel digest from the release manifest}
 bench=benchmarks/release_26
 root=runs/edge

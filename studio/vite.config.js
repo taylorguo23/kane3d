@@ -25,6 +25,15 @@ export default defineConfig({
       "/api": {
         target: "http://127.0.0.1:8502",
         changeOrigin: true,
+        configure(proxy) {
+          proxy.on("proxyReq", (out, incoming) => {
+            // Forward only this dev server's own local page origin.
+            const { origin, host } = incoming.headers;
+            if (/^(localhost|127[.]0[.]0[.]1):[0-9]+$/.test(host) && origin === "http://" + host) {
+              out.setHeader("origin", "http://127.0.0.1:8502");
+            }
+          });
+        },
       },
     },
   },

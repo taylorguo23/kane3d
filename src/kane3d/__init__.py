@@ -1,7 +1,7 @@
 """Kane3D multiband, atomistic and quantum-dot transport calculations."""
 from __future__ import annotations
 
-__version__ = "2.6.1rc3"
+__version__ = "2.6.1rc4"
 
 from kane3d.materials.database import (
     HBAR2_OVER_2M0,
