@@ -68,4 +68,4 @@ python -m kane3d discover --zone all --lz 10 --seed 101 --tier cpu-ci --json --o
 python -m kane3d studio --device auto --print-limits-only
 ```
 
-This reports the selected device and local simulation budget, then exits. The optional web interfaces are `studio` and `ui`. Install the corresponding server dependencies before launching a local interface. Use `studio --no-browser` to suppress automatic browser launch. The numerical examples need neither server.
+This reports the selected device and local simulation budget, then exits. The base package includes [3D Studio](studio.md). Run `python -m kane3d studio` to launch it, or add `--no-browser` to print the local URL and open it manually. The separate `python -m kane3d ui` command uses Streamlit and Plotly. Install those optional dependencies with `python -m pip install ".[web]"` from the repository root. The numerical examples run directly in the terminal.

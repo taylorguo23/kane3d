@@ -6,7 +6,8 @@ build-backend = "hatchling.build"
 name = "kane3d"
 version = "2.6.1rc3"
 description = "Three-dimensional Kane and atomistic tight-binding solvers for quantum dots, with matched disorder transport and reproducible optical and numerical benchmarks."
-readme = "README.md"
+# Keep the rc3 long description stable for the digest pinned in the notebook.
+readme = "NUMERICAL_NOTES.md"
 requires-python = ">=3.11"
 license = { file = "LICENSE" }
 authors = [
@@ -118,6 +119,7 @@ include = [
   "/CITATION.cff",
   "/LICENSE",
   "/README.md",
+  "/NUMERICAL_NOTES.md",
   "/mkdocs.yml",
   "/pyproject.toml",
 ]
