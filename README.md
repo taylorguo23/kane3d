@@ -1,22 +1,78 @@
 # Kane3D 2.6.1rc4
 
-**Explore semiconductor quantum dots in 3D, calculate their electronic states and compare transport through disordered arrays.**
+**Simulate semiconductor quantum dots and arrays.** Build a structure in 3D, calculate its energy levels and see where the electrons concentrate. Use Python to compare charge transport through arrays with the same disorder.
 
-**[Download Kane3D Studio for Windows x64](https://github.com/taylorguo23/kane3d/releases/download/v2.6.1rc4/Kane3D-Studio-2.6.1rc4-Setup.exe)** · [SHA-256 checksum](https://github.com/taylorguo23/kane3d/releases/download/v2.6.1rc4/SHA256SUMS.txt) · [Release notes](https://github.com/taylorguo23/kane3d/releases/tag/v2.6.1rc4)
+**[Download Studio for Windows x64](https://github.com/taylorguo23/kane3d/releases/download/v2.6.1rc4/Kane3D-Studio-2.6.1rc4-Setup.exe)** · [SHA-256](https://github.com/taylorguo23/kane3d/releases/download/v2.6.1rc4/SHA256SUMS.txt) · [First run](#run-your-first-simulation) · [Python installation](#install-from-source) · [Worked examples](#worked-examples) · [Manuscripts](#manuscripts)
 
-[Open Studio](#open-studio) · [Worked examples](#worked-examples) · [Manuscripts](#manuscripts) · [Upgrading from v1](docs/migration.md) · [Verification](docs/validation.md)
+[![Two periodic HgTe cells with additional sites in gold. Increasing neck diameter from 1.20 to 1.40 nm reduces the calculated gap at Γ from 628 to 425 meV.](docs/assets/hgte-neck.svg)](docs/assets/hgte-neck.svg)
 
-[![Kane3D Studio showing a 2 × 2 × 2 array of necked HgTe dots, diameter and tiling controls, and Run Simulation](docs/assets/studio-periodic.png)](docs/studio.md)
-
-*The default HgTe superlattice in Studio with vacuum pores. Change the neck diameter, rotate the structure and inspect the interface between neighboring dots. [Follow the illustrated walkthrough](docs/studio.md).*
+**What happens when two dots share a wider neck?** In this HgTe array, widening the neck by 0.20 nm adds 24 sites per cell (gold). The gap at Γ, the center of the Brillouin zone, falls by **203 meV**.
 
 ## Open Studio
 
-**Windows desktop.** The [2.6.1rc4 installer](https://github.com/taylorguo23/kane3d/releases/download/v2.6.1rc4/Kane3D-Studio-2.6.1rc4-Setup.exe) is an unsigned preview for Windows 10 or 11 x64. Verify the [SHA-256 checksum](https://github.com/taylorguo23/kane3d/releases/download/v2.6.1rc4/SHA256SUMS.txt), run setup and select **Install**, then **Launch**. Studio includes Python and runs local CPU simulations offline. You need .NET Framework 4.8 and a browser with WebGL 2. See the [Windows guide](packaging/windows/User%20guide.md) or [build from source](packaging/windows/README.md).
+The [Windows installer](https://github.com/taylorguo23/kane3d/releases/download/v2.6.1rc4/Kane3D-Studio-2.6.1rc4-Setup.exe) includes Python. This prerelease is **unsigned**. Check the [checksum](https://github.com/taylorguo23/kane3d/releases/download/v2.6.1rc4/SHA256SUMS.txt), then select **Install** → **Launch**. Keep the control window open. Studio runs offline.
 
-**From source.** Download and extract the repository, or clone it with Git. Open a terminal in the folder containing `pyproject.toml`. Use Python 3.11 or 3.12 and a browser with WebGL 2. No CUDA or Node.js installation is needed for Studio.
+You need Windows 10 or 11 x64, .NET Framework 4.8 and a WebGL 2 browser. The installer was tested on Windows 11. If rc3 is still installed, open **Kane3D Studio 2.6.1rc4** from the Start menu. [Windows guide](packaging/windows/User%20guide.md) · [Release notes](https://github.com/taylorguo23/kane3d/releases/tag/v2.6.1rc4)
 
-**Windows PowerShell**
+### Run your first simulation
+
+| Set the geometry | Compare runs |
+| --- | --- |
+| [![The green Run Simulation button above the periodic array and the neck control at left](docs/assets/studio-periodic.png)](docs/assets/studio-periodic.png) | [![The comparison table shows both gaps, active sites and residuals](docs/assets/studio-compare.png)](docs/assets/studio-compare.png) |
+
+1. In **3D Studio & Upload**, keep the default **3D Periodic Necked QDSL** with **Vacuum Pores** checked. The solver uses a single periodic cell with a 2.60 nm HgTe dot in vacuum. Tiling repeats it on screen.
+2. Click **Run Simulation** above the 3D view on the right. Follow the progress bar or select **Cancel**. **Results** opens automatically with [energy levels and a density map](docs/assets/studio-results.png).
+3. Choose **Edit inputs**, set **Neck Diameter** to 1.40 nm and run again. In **History**, select **Compare** on the first run.
+
+| Neck diameter | Active sites per cell | Calculated gap at Γ |
+| --- | ---: | ---: |
+| 1.20 nm (default) | 290 | 0.627620 eV |
+| 1.40 nm | 314 | 0.424968 eV |
+| 1.60 nm | 314 | 0.424968 eV |
+
+The last two settings select the same lattice sites. This is why changing a slider can leave the spectrum unchanged.
+
+### Find and save results
+
+- **Results** offers **JSON** for the full run, **CSV** for plotted data, **PNG** for a chart and **Print / Save PDF** for a report. Your browser controls where files go.
+- **History** reopens runs after a restart. The Windows database is `%USERPROFILE%\.kane3d\studio.sqlite3`.
+
+All ten presets support local CPU calculations within [Studio’s size limits](docs/studio.md#what-each-preset-computes). Run one at a time for up to ten minutes. **Quick preview** shows estimates and references. Coordinate uploads are for viewing only. [Studio walkthrough](docs/studio.md)
+
+## Where do the electrons concentrate?
+
+In **3D Studio & Upload**, choose **Try band structure** → **Run Simulation**. This loads a separate model of a **14 nm strained HgTe/CdTe cage**. Keep the plane-wave cutoff at M = 4.
+
+[![Calculated energies along Γ–X–M–R–Γ, a ring of high probability density in a slice through the cage, and the x-polarized absorption spectrum at Γ](docs/assets/cage-spectrum.svg)](docs/assets/cage-spectrum.svg)
+
+- **Bands.** The spacing between sorted levels 10 and 11 falls from **194.7 meV at Γ** to **54.0 meV at R**. A single Γ calculation cannot establish the minimum gap. Lines join levels by energy rank at each sampled point.
+- **Density.** The bright ring marks high probability density for Γ levels 11–12. The plot averages the two states and scales the slice to its peak.
+- **Absorption.** For x-polarized light, the selected Γ transitions give a peak near 0.213 eV at 0 K with 15 meV Gaussian broadening.
+
+[Open the Studio results](docs/assets/studio-bands.png) · [Inspect strain and convergence](docs/tutorials.md#the-periodic-cage) · [Reproduce from the command line](#worked-examples)
+
+## Choosing and checking a model
+
+| Question | Model | Start here |
+| --- | --- | --- |
+| How does a neck or shell affect discrete levels? | Atomistic tight binding with spin–orbit coupling | [HgTe dots and arrays](docs/studio.md) |
+| How does strain redistribute states in a periodic cage? | Eight-band Kane model with plane waves | [Cage calculation](docs/tutorials.md#the-periodic-cage) |
+| How does disorder affect the distribution of energies? | Kernel polynomial estimate of a broadened density of states | [Film and trap presets](docs/studio.md#what-each-preset-computes) |
+| Can a valley phase change conductance at fixed disorder? | Four-valley PbSe/PbS transport with contacts and probes | [Matched columns](docs/paired.md) |
+
+The atomistic, continuum and transport calculations use different Hamiltonians. Specify the model when reporting results. The film and trap estimates cannot resolve individual levels or a gap. [Validation guide](docs/validation.md)
+
+## Install from source
+
+Use Python 3.11 or 3.12. Run the installation commands from the folder containing `pyproject.toml`. The browser interface comes prebuilt. These examples run without CUDA or Node.js.
+
+```console
+git clone https://github.com/taylorguo23/kane3d.git
+cd kane3d
+```
+
+<details>
+<summary><strong>Windows PowerShell</strong></summary>
 
 ```powershell
 py -3.12 -m venv .venv
@@ -24,7 +80,10 @@ py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m kane3d studio --device cpu
 ```
 
-**Linux or WSL**
+</details>
+
+<details>
+<summary><strong>Linux or WSL</strong></summary>
 
 ```bash
 python3 -m venv .venv
@@ -33,24 +92,15 @@ python -m pip install .
 python -m kane3d studio --device cpu
 ```
 
-The Python command opens [127.0.0.1:8502](http://127.0.0.1:8502). Keep the terminal open. Press **Ctrl+C** to stop the server. The desktop installer chooses an available port and provides a **Stop and exit** button.
+</details>
 
-### Run your first simulation
+Keep the terminal open. If the tab does not open, visit the printed local address, normally [127.0.0.1:8502](http://127.0.0.1:8502). Press **Ctrl+C** to stop. The Windows installer chooses an available port and provides **Stop and exit**.
 
-1. In **3D Studio & Upload**, keep the default 2.60 nm HgTe dots, 1.20 nm neck and **Vacuum Pores**. Click **Run Simulation** above the 3D view on the right. The progress bar shows the current step, elapsed time and **Cancel**.
-2. **Results** opens automatically. Look for a Γ gap near **0.627620 eV** and **290 active sites**. The calculation uses one periodic cell. Tiling repeats it on screen.
-3. Choose **Edit inputs**, change **Neck Diameter** to 1.40 nm and run again. Expect about **0.424968 eV**. Open **History** and click **Compare** on the first run.
-4. In **Results**, save a **CSV** of the plotted data or **JSON** with the inputs and results. Each chart has a **PNG** button. **Print / Save PDF** opens the print dialog. Files go to the location you choose in your browser. **History** keeps runs on this computer after a restart.
-
-For a band diagram, return to **3D Studio & Upload** and select **Try band structure** → **Run Simulation**. The 14 nm HgTe/CdTe cage uses a separate eight-band model. At cutoff M = 4 the Γ spacing is about **0.194721 eV**. Check the diagnostics before interpreting a run.
-
-[![Computed cage bands, optical absorption, energy levels and wavefunction density in Results](docs/assets/studio-bands.png)](docs/studio.md)
-
-All ten built-in presets support calculations within desktop size limits. Uploaded coordinates are for visualization. **Quick preview** shows material estimates and archived references. For the full workflow see [Run a simulation](docs/studio.md).
+[Install the release wheel](docs/installation.md#install-from-a-wheel) · [CPU settings](docs/installation.md#run-the-cpu-examples) · [Upgrade from v1](docs/migration.md) · [Run the tests](docs/installation.md#source-tests)
 
 ## Worked examples
 
-Run these from the source root in your virtual environment. On Windows replace `python` with `.\.venv\Scripts\python.exe` if the environment is inactive. Give each run a fresh output directory. See [installation and CPU settings](docs/installation.md) for wheel verification, thread limits and Windows troubleshooting.
+Run these commands from the repository root with the environment active. On Windows you can replace `python` with `.\.venv\Scripts\python.exe`. Use a fresh output directory for each calculation.
 
 ### 1. Find the gap of a strained periodic cage
 
@@ -59,7 +109,7 @@ python -m kane3d run examples/hgte_cdte_14nm_cage.yaml --out runs/cage
 python -m kane3d audit runs/cage --json
 ```
 
-The eight-band continuum calculation samples 13 wave vectors. At cutoff M = 4, the gap at Γ is about **0.19472 eV**. Check `passed` in the audit output. It verifies the saved files and numerical tolerances at this cutoff. [Check basis convergence separately](docs/tutorials.md#the-periodic-cage).
+The [input file](examples/hgte_cdte_14nm_cage.yaml) samples 13 points along Γ–X–M–R–Γ. Look for `passed` in the audit and a Γ spacing near **0.194721 eV**. The audit checks the saved arrays and numerical tolerances at this cutoff. [Test basis convergence separately](docs/tutorials.md#the-periodic-cage).
 
 ### 2. Test how the HgTe gap changes with direction
 
@@ -67,11 +117,16 @@ The eight-band continuum calculation samples 13 wave vectors. At cutoff M = 4, t
 python -m kane3d gamma --neck-nm 2.5 --direction 1 1 1 --out runs/gamma
 ```
 
-Open `runs/gamma/ray.json` for the requested [111] direction. In the projected atomistic model the gap slope is **−7.218 meV per reciprocal lattice unit**. The negative sign means the direct gap initially decreases away from Γ. It does not locate the global minimum.
+In `runs/gamma/ray.json`, the projected atomistic gap initially decreases along [111] with a slope of **−7.218 meV per reciprocal lattice unit**. This is a directional derivative near Γ. The command also saves the angular scan in CSV, PNG and PDF.
 
-[![The calculated slope follows the symmetry prediction, and the longitudinal polarization fraction vanishes along the body diagonal](docs/assets/hgte-meridian.png)](docs/gamma.md)
+<details>
+<summary>See the angular scan and polarization</summary>
 
-*The command also generates this angular scan as `meridian.png`, `meridian.pdf` and `meridian.csv`. [Read the derivation](docs/gamma.md).*
+[![Gap slope and polarization along an angular path from the cube axis through the body diagonal](docs/assets/hgte-meridian.png)](docs/gamma.md)
+
+[Read the derivation and symmetry checks](docs/gamma.md).
+
+</details>
 
 ### 3. Compare matched PbSe columns
 
@@ -79,16 +134,14 @@ Open `runs/gamma/ray.json` for the requested [111] direction. In the projected a
 python -m kane3d paired --material PbSe --nx 2 --ny 2 --lz 6 --seed 317 --refined --out runs/pair
 ```
 
-Open `runs/pair/pair.json`. Both columns use the same disorder. The odd step changes the relative signs of valley amplitudes while the classical hopping magnitudes stay fixed.
+The two columns share the same disorder. The odd step changes relative signs of valley amplitudes while keeping classical hopping magnitudes fixed. Open `runs/pair/pair.json` and check `pair.accepted` is `true`. A coarse-grid warning is expected. Use the refined values below for seed 317, with G₀ = 2e²/h.
 
-| Check | Expected for seed 317 |
-| --- | ---: |
-| Even quantum conductance, G/G₀ | 3.4968 × 10⁻⁸ |
-| Odd quantum conductance, G/G₀ | 7.1733 × 10⁻¹⁰ |
-| Absolute classical difference, G/G₀ | 0 |
-| `pair.accepted` | `true` |
+| G/G₀ | Even step | Odd step |
+| --- | ---: | ---: |
+| Quantum | 3.4968 × 10⁻⁸ | 7.1733 × 10⁻¹⁰ |
+| Classical | 1.1027 × 10⁻⁸ | 1.1027 × 10⁻⁸ |
 
-The calculation includes a coarse screening comparison, so a grid warning is expected. Interpret the refined results. The direction of the change is qualitative. The [matched transport guide](docs/paired.md) explains the reporting floor, leakage controls and quadrature checks.
+Treat the [odd-step trend](docs/paired.md) as qualitative. In the earlier [sensitivity study](NUMERICAL_NOTES.md), changing the reporting floor moved the contrast from 4012.1× to 9.02×. At 77 K and 40 mV, just 0.0231% of the area conducting in parallel through even steps halved the contrast.
 
 ### 4. Bound the effect of contact heating
 
@@ -96,16 +149,16 @@ The calculation includes a coarse screening comparison, so a grid warning is exp
 python examples/contact/eight_dot.py
 ```
 
-The eight-dot PbSe example holds the internal field fixed at **42.210 mV**. Each entry is a fraction of the **voltage-probe conductance G** at that field.
+This example replays a fixed eight-dot PbSe Hamiltonian. Each percentage is a fraction of the **voltage-probe conductance G at the fixed internal field of 42.210 mV**. The script prints JSON fractions. Multiply them by 100 for percentages.
 
-| Perturbation or comparison | JSON field | Fraction of G |
+| Case | JSON key | % of G |
 | --- | --- | ---: |
 | Uniform heating | `fine.thermal` | 1.00% |
 | Logistic filter at 80 meV | `split3.fraction` | 51.65% |
 | Optimal common filter | `fine.optimal` | 52.82% |
 | Full voltage-probe minus elastic gap | `fine.gap` | 98.54% |
 
-The JSON stores fractions. Multiply by 100 for percentages. The bounds describe changes in conductance. They cannot tell you how much energy dissipates. [See the contact calculation](docs/contact_response.md).
+These [contact bounds](docs/contact_response.md) describe conductance changes. They cannot determine the energy dissipated. In the separate [phonon example](examples/phonon/README.md), finite-coupling results still fail the mesh convergence test.
 
 ## Manuscripts
 
@@ -114,12 +167,11 @@ The JSON stores fractions. Multiply by 100 for percentages. The bounds describe 
 | Kane3D software guide for SciPost Physics Codebases | [PDF](papers/Kane3D_guide.pdf) | [LaTeX and figures](papers/Kane3D_guide_latex_source.zip) |
 | Bounding the conductance change from energy relaxation with contact currents | [PDF](papers/Contact_energy_relaxation.pdf) | [LaTeX and figures](papers/Contact_energy_relaxation_latex_source.zip) |
 
-The [manuscript drafts](papers/README.md) document the 2.6.1rc3 snapshot. See the [Studio guide](docs/studio.md) for the rc4 interface. Cite the software using [CITATION.cff](CITATION.cff) and report the version, configuration, numerical precision and random seed.
+The [drafts](papers/README.md) describe 2.6.1rc3. For the rc4 interface, use the [Studio guide](docs/studio.md). Cite the software with [CITATION.cff](CITATION.cff) and report your configuration, version, numerical precision and random seed.
 
-## Choosing and checking a model
+## Reference and validation
 
-The strained eight-band HgTe/CdTe cage, ten-orbital atomistic HgTe neck and four-valley PbSe/PbS columns have different Hamiltonians. Results do not transfer automatically between them. Studio displays historical v2.1 GPU benchmarks. This candidate makes no new GPU scaling claim.
-
-- [Validation limits](docs/validation.md) and [numerical notes](NUMERICAL_NOTES.md) cover convergence, floor sensitivity, the unsuccessful A2 fit and the withdrawn optical and switching interpretations. Recompute finite-field PbS and PbSe results before comparing versions.
-- [Command reference](docs/cli.md) · [Python API](docs/api.md) · [Colab notebook](notebooks/kane3d_neoai_anomaly_colab_campaign.ipynb) · [Test instructions](docs/installation.md#source-tests)
-- [Migration from 1.0.0](docs/migration.md) · [Changelog](CHANGELOG.md) · [MIT license](LICENSE)
+- [Command reference](docs/cli.md) · [Python API](docs/api.md) · [Colab notebook](notebooks/kane3d_neoai_anomaly_colab_campaign.ipynb)
+- [Numerical notes](NUMERICAL_NOTES.md) cover the unsuccessful A2 fit, withdrawn optical and switching interpretations, and integration limits. Recompute [finite-field PbS and PbSe results](docs/validation.md#finite-magnetic-field) before comparing versions.
+- Studio's GPU benchmarks are historical v2.1 results. This release makes no new GPU scaling claim.
+- [Build the installer](packaging/windows/README.md) · [Changelog](CHANGELOG.md) · [MIT license](LICENSE)
