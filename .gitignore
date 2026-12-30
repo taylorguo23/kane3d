@@ -14,3 +14,5 @@ paper/scipost_codebases/*.blg
 paper/scipost_codebases/*.log
 paper/scipost_codebases/*.out
 paper/scipost_codebases/*.toc
+packaging/windows/work/
+packaging/windows/*.exe

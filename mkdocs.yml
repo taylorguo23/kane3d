@@ -23,6 +23,7 @@ markdown_extensions:
 nav:
   - Home: index.md
   - Installation: installation.md
+  - 3D Studio: studio.md
   - Migration: migration.md
   - Validation scope: validation.md
   - Contact response: contact_response.md
